@@ -28,6 +28,7 @@ import {
   isValidIanaTimeZone,
 } from "../server/validation.ts";
 import { toPublicUserDTO, type PublicUserDTO } from "../server/dto.ts";
+import { getSpecialPlan, type SpecialPlan } from "../server/specialPlans.ts";
 import { getUserDateTimeContext } from "../server/time.ts";
 import { classifyQuestionIntent, type IntentCategory } from "../server/intent.ts";
 import {
@@ -4264,6 +4265,112 @@ app.post("/api/credits/buy", requireFirebaseAuth, requirePortalUser, async (req,
   }
 });
 
+// ======================================================
+// PLANO ESPECIAL (jogo de tarot com profissional)
+// Mesmo processo dos Planos Prata/Ouro: conta + Mercado Pago (Pix). Não credita Axé:
+// depois de pago, a pessoa envia o comprovante no WhatsApp (jogo em até 3 dias).
+// ======================================================
+const SPECIAL_ORDERS = "special_orders";
+
+app.post("/api/especial/buy", requireFirebaseAuth, requirePortalUser, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const portalUser = (req as any).portalUser;
+  const plan: SpecialPlan | null = getSpecialPlan(String(req.body?.planId || ""));
+  if (!plan) return res.status(400).json({ error: "Plano inválido." });
+  try {
+    if (!await checkDurableRateLimit(`buy_special_${portalUser.id}`, 10, 60 * 1000)) {
+      return res.status(429).json({ error: "Muitas solicitações de compra. Aguarde um instante." });
+    }
+    if (!process.env.MERCADO_PAGO_ACCESS_TOKEN?.trim()) throw new Error("PAYMENT_NOT_CONFIGURED");
+    const appUrl = new URL(process.env.APP_URL || "");
+    if (appUrl.protocol !== "https:" || appUrl.username || appUrl.password || appUrl.search || appUrl.hash || appUrl.pathname !== "/") {
+      throw new Error("PAYMENT_INVALID_APP_URL");
+    }
+    const amountCents = paymentCents(plan.price);
+    const orderId = "esp_" + crypto.randomUUID().replace(/-/g, "");
+    const orderRef = firestore.collection(SPECIAL_ORDERS).doc(orderId);
+    await orderRef.set({
+      orderId, userId: portalUser.id, planId: plan.id, price: plan.price, amountCents,
+      currency: "BRL", status: "pending", createdAt: new Date().toISOString(),
+    });
+    const back = (st: string) => `${appUrl.origin}/?especial=${orderId}&pagamento=${st}`;
+    const preference = await new Preference(mp).create({ body: {
+      external_reference: orderId,
+      items: [{ id: plan.id, title: `${plan.badge} — ${plan.title}`, quantity: 1, unit_price: plan.price, currency_id: "BRL" }],
+      metadata: { userId: portalUser.id, planId: plan.id, orderId, kind: "special_plan" },
+      back_urls: { success: back("sucesso"), failure: back("falhou"), pending: back("pendente") },
+      notification_url: `${appUrl.origin}/api/mercadopago/webhook`,
+      payment_methods: { excluded_payment_types: [{ id: "credit_card" }, { id: "debit_card" }, { id: "ticket" }], installments: 1 },
+    } });
+    if (!preference.id || !preference.init_point) throw new Error("PAYMENT_CHECKOUT_UNAVAILABLE");
+    const checkout = new URL(preference.init_point);
+    if (checkout.protocol !== "https:") throw new Error("PAYMENT_CHECKOUT_INVALID");
+    await orderRef.update({ preferenceId: preference.id, updatedAt: new Date().toISOString() });
+    return res.json({ success: true, orderId, checkoutUrl: preference.init_point });
+  } catch (error) {
+    console.error("[MP ESPECIAL] Falha ao criar pedido:", error);
+    return res.status(503).json({ error: "Não foi possível iniciar o pagamento. Tente novamente em instantes." });
+  }
+});
+
+/** Situação do pedido especial (tela "envie o comprovante"). Sem dados pessoais. */
+app.get("/api/especial/order", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const id = String(req.query?.id || "");
+  if (!/^esp_[a-f0-9]{32}$/.test(id)) return res.status(400).json({ error: "Pedido inválido." });
+  try {
+    const snap = await firestore.collection(SPECIAL_ORDERS).doc(id).get();
+    if (!snap.exists) return res.status(404).json({ error: "Pedido não encontrado." });
+    const o = snap.data() || {};
+    return res.json({ success: true, data: { orderId: id, planId: o.planId, status: o.status, paid: o.status === "paid", paymentId: o.paymentId || null } });
+  } catch (error) {
+    console.error("[MP ESPECIAL] Falha ao ler pedido:", error);
+    return res.status(503).json({ error: "Tente novamente em instantes." });
+  }
+});
+
+/** Pagamento do plano especial: cada pagamento conta uma vez; valor errado não vira pago. */
+async function settleSpecialPayment(paymentId: string, info: any): Promise<string> {
+  const orderId = paymentDocId(info.external_reference);
+  const orderRef = firestore.collection(SPECIAL_ORDERS).doc(orderId);
+  const paymentRef = firestore.collection("payments").doc(paymentId);
+  return firestore.runTransaction(async (transaction: any) => {
+    const [orderSnap, paymentSnap] = await Promise.all([transaction.get(orderRef), transaction.get(paymentRef)]);
+    if (!orderSnap.exists) throw new Error("PAYMENT_ORDER_NOT_FOUND");
+    const order = orderSnap.data() || {};
+    const recorded = paymentSnap.exists ? paymentSnap.data() || {} : {};
+    const now = new Date().toISOString();
+    const status = String(info.status || "");
+    if (status === "approved") {
+      if (recorded.status === "special_paid" || order.status === "paid") {
+        if (order.paymentId !== paymentId) throw new Error("PAYMENT_ALREADY_SETTLED_OR_INCONSISTENT");
+        return "already_processed";
+      }
+      if (info.currency_id !== "BRL") throw new Error("PAYMENT_CURRENCY_MISMATCH");
+      if (paymentCents(info.transaction_amount) !== paymentCents(order.price)) {
+        transaction.set(paymentRef, { paymentId, orderId, kind: "special_plan", status: "amount_mismatch", providerStatus: status, updatedAt: now }, { merge: true });
+        transaction.update(orderRef, { status: "amount_mismatch", paymentId, updatedAt: now });
+        return "amount_mismatch";
+      }
+      transaction.set(paymentRef, {
+        paymentId, orderId, kind: "special_plan", userId: order.userId, planId: order.planId,
+        amount: info.transaction_amount, currency: "BRL", status: "special_paid", providerStatus: status,
+        createdAt: recorded.createdAt || now, updatedAt: now,
+      }, { merge: true });
+      transaction.update(orderRef, { status: "paid", paymentId, paidAt: now, updatedAt: now });
+      return "paid";
+    }
+    const reversed = ["refunded", "charged_back", "cancelled"].includes(status) && order.status === "paid";
+    transaction.set(paymentRef, {
+      paymentId, orderId, kind: "special_plan",
+      status: recorded.status === "special_paid" && !reversed ? "special_paid" : status, providerStatus: status, updatedAt: now,
+    }, { merge: true });
+    if (reversed) transaction.update(orderRef, { status: "refunded", updatedAt: now });
+    else if (order.status !== "paid") transaction.update(orderRef, { status: status === "rejected" ? "rejected" : "pending_payment", paymentId, updatedAt: now });
+    return reversed ? "reversed" : `status_${status}`;
+  });
+}
+
 function validatePaymentNotification(req: any, secret: string): string | null {
   // A assinatura oficial utiliza data.id da URL, não o id do evento no corpo.
   const dataId = req.query?.["data.id"];
@@ -4386,6 +4493,11 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
     if (String(info.id) !== paymentId) throw new Error("PAYMENT_ID_MISMATCH");
     if (checkIsProduction() && info.live_mode !== true) throw new Error("PAYMENT_TEST_MODE_IN_PRODUCTION");
     if (typeof info.status !== "string" || !info.status) throw new Error("PAYMENT_STATUS_UNAVAILABLE");
+    // Plano Especial (tarot): pedido avulso, não credita Axé
+    if (typeof info.external_reference === "string" && info.external_reference.startsWith("esp_")) {
+      const result = await settleSpecialPayment(paymentId, info);
+      return res.status(200).json({ received: true, credited: false, special: true, result });
+    }
     if (info.status !== "approved") {
       const ref = firestore.collection("payments").doc(paymentId);
       await firestore.runTransaction(async (transaction: any) => {

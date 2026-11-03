@@ -19,6 +19,7 @@ import { parseApiResponse, apiFetch, generateIdempotencyKey } from "./api";
 import PortalEntrance from "./components/PortalEntrance";
 import UserProfilePanel from "./components/UserProfile";
 import PremiumCredits from "./components/PremiumCredits";
+import SpecialTarotPlan, { SpecialOrderReturn } from "./components/SpecialTarotPlan";
 import AdminPanel from "./components/AdminPanel";
 import LegalModal, { LegalTab } from "./components/LegalModal";
 
@@ -74,6 +75,13 @@ const SESSION_KEY = "exu_responde_chat_session";
   // Modal controllers
   const [showEntranceModal, setShowEntranceModal] = useState(true);
   const [activeModal, setActiveModal] = useState<"profile" | "library" | "credits" | "admin" | null>(null);
+  const [showSpecialPlan, setShowSpecialPlan] = useState(false);
+  // O Plano Especial pede login com o mesmo portal de entrada do site
+  useEffect(() => {
+    const abrir = () => { setShowSpecialPlan(false); setActiveModal(null); setShowEntranceModal(true); };
+    window.addEventListener("exu:abrir-entrada", abrir);
+    return () => window.removeEventListener("exu:abrir-entrada", abrir);
+  }, []);
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalTab>("termos");
@@ -669,6 +677,16 @@ const SESSION_KEY = "exu_responde_chat_session";
 
         {/* BOTAO LOGIN / USER PROFILE HUB */}
         <div className="flex items-center gap-2 sm:gap-4.5">
+          {/* Plano Especial: jogo de tarot com profissional */}
+          <button
+            type="button"
+            data-testid="special-plan-open"
+            onClick={() => { AudioEngine.playCrystalBell(); setShowSpecialPlan(true); }}
+            className="px-3 py-1.5 rounded-full border border-yellow-500/40 bg-gradient-to-r from-red-950/40 to-amber-900/30 text-yellow-300 text-[10px] sm:text-xs font-bold font-mono tracking-wider hover:border-yellow-400 transition cursor-pointer whitespace-nowrap"
+            title="Plano Especial: Magia do Tarot com o Cigano"
+          >
+            ✨ TAROT <span className="hidden sm:inline">COM O CIGANO</span>
+          </button>
           {user && (
             <>
               {/* Wallet indicator */}
@@ -1272,6 +1290,22 @@ const SESSION_KEY = "exu_responde_chat_session";
         initialTab={legalModalTab}
         onClose={() => setLegalModalOpen(false)}
       />
+      {/* Plano Especial: janela com o cartão completo */}
+      {showSpecialPlan && (
+        <div className="fixed inset-0 z-[70] bg-black/90 overflow-y-auto p-3 sm:p-6" role="dialog" aria-modal="true" data-testid="special-plan-dialog">
+          <div className="max-w-5xl mx-auto">
+            <div className="flex justify-end">
+              <button onClick={() => setShowSpecialPlan(false)} className="px-4 py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-xs font-mono font-bold cursor-pointer bg-black/60">
+                ✕ VOLTAR AO ORÁCULO
+              </button>
+            </div>
+            <SpecialTarotPlan />
+          </div>
+        </div>
+      )}
+
+      {/* Volta do Mercado Pago do Plano Especial: envio do comprovante no WhatsApp */}
+      <SpecialOrderReturn />
     </main>
   );
 }

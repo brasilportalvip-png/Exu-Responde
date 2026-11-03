@@ -4,6 +4,7 @@ import { AudioEngine } from "./AudioEngine";
 import { UserProfile, CreditPlan } from "../types";
 import { auth } from "../firebase";
 import { apiFetch } from "../api";
+import SpecialTarotPlan from "./SpecialTarotPlan";
 
 interface PremiumCreditsProps {
   user: UserProfile;
@@ -188,6 +189,9 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
           </div>
         ))}
       </div>
+
+      {/* Plano Especial: jogo de tarot com profissional (mesmo checkout) */}
+      <SpecialTarotPlan />
     </div>
   );
 }
