@@ -70,6 +70,8 @@ export interface ChatMessage {
   isFavorite?: boolean;
   xpAwarded?: number;
   creditCharged?: number;
+  /** O que saiu no jogo desta resposta. */
+  mesa?: string[];
 }
 
 export interface KnowledgeItem {
