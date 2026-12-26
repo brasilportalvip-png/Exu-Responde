@@ -1,4 +1,4 @@
-export { abrirMesa, lerComLivro, pecasDaMesa, pecasQueFaltam, pediuJogo } from "../serverlib/leitura";
+export { abrirMesa, finalidadeDoLivro, lerComLivro, pecasDaMesa, pecasQueFaltam, pediuJogo } from "../serverlib/leitura";
 export { nomeDaOutraPessoa, perfilNatal, instanteDoNascimento } from "../serverlib/pessoa";
 export { ligarBanco } from "../serverlib/_firebaseAdmin";
 export { isCrisisMessage } from "../serverlib/services/careService";

@@ -97,11 +97,18 @@ const POR_MODO: Record<Modo, string> = {
 - Para cada um: **para que serve**; o material inteiro, com as quantidades que o livro dá; como se faz, passo a passo, na ordem; quando fazer e onde entregar, se o livro disser. Aqui pode usar título em negrito e lista.
 - FIEL AO LIVRO: todo material, quantidade, bicho, lugar, hora e finalidade tem que estar no trecho. Confira um por um antes de escrever.
 - A finalidade é a que o livro dá. Se ele diz só "para ire" ou "para o bem", diga assim; não transforme em dinheiro, amor ou outra coisa.
-- Não crie condição, motivo nem detalhe ("só se houver risco grave"). Se o livro não diz como se faz ou onde se entrega, diga com franqueza: "o livro não conta esta parte" ou "o jogo é que marca o lugar".
-- Os cuidados que o livro põe no trabalho entram todos, em uma parte **Cuidados**: quem pode passar, o que não vai na cabeça, a ordem do que se passa e o que fica por último, o que não se faz na volta, o resguardo e o que se dá nos dias seguintes.
+- Não crie condição, motivo nem detalhe. A condição que o livro põe vai com a palavra dele: se ele diz que a bala de revólver "só se usa quando o cliente está ameaçado de morte", é isso que você escreve, e não "se houver perigo".
+- **Como se faz** só tem o que o trecho conta. Muitos trabalhos do livro trazem só a lista do material: nesses, escreva "o livro dá o material e não conta o passo a passo" e pare. Não acrescente a posição da pessoa, se vai quente ou frio, o tipo de chão, reza nem "conforme o rito".
+- Diga para onde vai cada coisa da lista. Quando o livro diz "o resto para Exu", diga qual é o resto, um por um.
+- Só vão do pescoço para baixo as coisas que o livro separa (faca, bala, prego, vela, moeda, charuto, pano preto e vermelho…). As outras passam de cima para baixo, da esquerda para a direita, como ele manda.
+- Se o livro não diz onde se entrega, diga com franqueza: "o livro não conta esta parte" ou "o jogo é que marca o lugar".
+- Os cuidados que o livro põe no trabalho entram todos, em uma parte **Cuidados**: quem pode passar, o que não vai na cabeça, se a ave se mata ou não, a ordem do que se passa e o que fica por último, o que não se faz na volta, o resguardo e o que se dá nos dias seguintes.
 - Não junte dois trabalhos diferentes em um. Diga o número do ebó quando o livro numerar.
 - Melhor três inteiros do que quatro resumidos. Nenhum material, passo ou cuidado fica de fora.
-- Sem corte e sem enfeite: bicho, matança, cemitério, Egum e lado pesado são ditos como o livro diz. Não amacie, não troque por metáfora e não esconda.
+- SEM CORTES: a religião é dita como ela é. Bicho, matança, sangue (ẹ̀jẹ̀), cemitério, Egum, feitiço, prisão, doença e morte vão com a palavra do livro. Se o livro diz que se sacrifica e que o sangue corre no igbá, escreva isso. É proibido trocar por "é oferecida", "dar o destino às aves", "conforme o rito", "perigo", "dificuldade" ou outra palavra mansa.
+- O mesmo trabalho às vezes aparece em dois trechos: na lista dos 666 ebós, resumido, e nos "Trabalhos" do capítulo do odù, inteiro. Junte os dois do mesmo trabalho e conte pela versão mais completa.
+- Se ela pediu também o significado, diga antes o ire e o osogbo do odù inteiros, com o que anuncia de pior e de melhor.
+- Depois dos que você ensinou inteiros, escreva **O livro traz ainda** e liste, só com o número e para que serve, os outros trabalhos que vieram nos trechos para o mesmo assunto, para ela saber que existem e pedir o que quiser.
 - Onde o próprio livro põe um cuidado ou deixa um trabalho só pelo resumo, diga também isso, do jeito dele, e não complete a receita.
 - Feche perguntando qual deles toca no que ela está vivendo.`,
   ensino: `TIPO DE RESPOSTA: ENSINAR O FUNDAMENTO

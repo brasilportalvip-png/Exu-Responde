@@ -362,3 +362,11 @@ test("Exu abre o capítulo pedido, o verbete do sonho e o ensino dos dezesseis f
     process.env.GEMINI_API_KEY = chave ?? "";
   }
 });
+
+test("Para que serve o ebó numerado: vale a palavra do livro", () => {
+  const livro = `1. [Livro | 7º Odu: Odi Meji › Abertura | p. 1]: "Nº — Para quê | O que se faz 248 — problemas conjugais | uma galinha 249 — evitar uma ação judicial dois preás para Exu (de | criação) 251 — ebó em Odi Meji para o bem | três frangos"`;
+  const escrito = "Ebó 248: Problemas no lar\n• Para que serve: Reatar laços desgastados.\n• Material: 1 galinha.\n\n**Ebó nº 251**\n**Para que serve:** Trazer estabilidade.\n\nEbó 249: Justiça\n• Para que serve: Evitar ação na justiça.\n\n**Banho de Oxum**\n**Para que serve:** adoçar.";
+  const saiu = "Ebó 248: Problemas no lar\n• Para que serve: Problemas conjugais.\n• Material: 1 galinha.\n\n**Ebó nº 251**\n**Para que serve:** Para o bem.\n\nEbó 249: Justiça\n• Para que serve: Evitar ação na justiça.\n\n**Banho de Oxum**\n**Para que serve:** adoçar.";
+  assert.equal(L.finalidadeDoLivro(escrito, livro), saiu);
+  assert.equal(L.finalidadeDoLivro(escrito, ""), escrito);
+});

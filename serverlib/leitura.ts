@@ -153,6 +153,30 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
   };
 }
 
+// Coluna do PDF que se misturou com a do lado: nesses, vale o que foi escrito.
+const FINALIDADE_MISTURADA = /\b(um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|\d+)\s+(gal(o|inha)|pombo|pre[aá]|frang|pint|peix|coco|velas?\b|ovos?\b|obi|pedaç|prato|folha|cabr|bode|carneir|akuk|quiab|pano|garraf|pena|cabaç|alguid|inhame|bol|filhote|pomada|galho)|\((de|a|um|indicad)\b|água de|saquinho|caderno|dando-lhe|andar sempre|pessoa sente|com uma língua|com o igbá|mata;|(^|\s)(para|por|de|um|uma|o|a|e|com|da|do|no|na|em)$/i;
+
+/** "Para que serve" dos ebós numerados sai com as palavras do livro, não com as de quem escreve. */
+export function finalidadeDoLivro(texto: string, livro: string): string {
+  const doLivro = new Map<string, string>();
+  for (const trecho of livro.split('\n').filter((l) => /\d+º Odu/.test(l))) {
+    for (const m of trecho.matchAll(/(?<!\d)(\d{1,3}) — ([^|]{3,90}?) \|/g)) if (!FINALIDADE_MISTURADA.test(m[2].trim())) doLivro.set(m[1], m[2].trim().replace(/^eb[oó] (em|de) .*? (para .+)$/i, '$2'));
+  }
+  if (!doLivro.size) return texto;
+  let atual: string | undefined;
+  return texto.split('\n').map((linha) => {
+    const serve = /^(.*?para que serve\s*(?:\*\*)?\s*:?\s*(?:\*\*)?\s*)(\S.*)$/i.exec(linha);
+    // O número só vale no título do trabalho, não no meio de uma explicação.
+    const titulo = /^[\s#*•\d.)-]{0,8}eb[oó]\s*(?:n[º°o.]{1,2}\s*)?(\d{1,3})\b/i.exec(linha);
+    if (titulo) atual = titulo[1];
+    else if (!serve && /^\s*(#{1,4}\s|\*\*[^*:]+\*\*\s*$)/.test(linha)) atual = undefined;
+    const certa = serve && atual ? doLivro.get(atual) : undefined;
+    if (!serve || !certa) return linha;
+    atual = undefined;
+    return `${serve[1]}${certa[0].toUpperCase()}${certa.slice(1)}.`;
+  }).join('\n');
+}
+
 /** A Vercel encerra em 60 s; depois da escrita ainda é preciso gravar a resposta ou devolver os créditos. */
 const LIMITE_MS = 52_000;
 
@@ -187,5 +211,6 @@ Escreva agora só a continuação, com a mesma voz e em texto corrido, sem sauda
     if (mais.trim()) texto = `${texto}\n\n${mais.trim()}`;
     faltam = pecasQueFaltam(texto, pecas);
   }
+  texto = finalidadeDoLivro(texto, livro);
   return faltam.length ? `${texto}\n\nNa mesa também saiu: ${faltam.map((f) => f.titulo).join('; ')}.` : texto;
 }
