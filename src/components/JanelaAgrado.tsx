@@ -23,7 +23,7 @@ export function JanelaAgrado({ nome, tema, onFechar }: { nome: string; tema?: Te
         <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-4 sm:px-7 sm:pt-6">
           <div>
             <h2 id="agrado_titulo" className="text-2xl font-black leading-tight text-white sm:text-4xl">{nome ? `${nome}, o que você põe na porteira?` : 'O que você põe na porteira?'}</h2>
-            <p className="mt-1 text-base leading-snug text-zinc-200 sm:text-lg">{combina ? 'O primeiro é o que combina com o que você me perguntou.' : 'Só se a palavra ajudou e o coração pedir.'}</p>
+            <p className="mt-1 text-base leading-snug text-zinc-200 sm:text-lg">{combina ? 'O primeiro é o que combina com o que você me perguntou.' : 'Exu recebe com alegria o que vem com respeito.'}</p>
           </div>
           <button ref={fechar} type="button" onClick={onFechar} aria-label="Fechar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-zinc-900 text-white hover:bg-red-900 cursor-pointer"><X className="h-6 w-6" /></button>
         </header>

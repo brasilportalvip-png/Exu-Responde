@@ -40,35 +40,35 @@ const LIVRO: Linha[] = [
 ];
 
 const AGRADO: Linha[] = [
-  ['Agrado de Exu', 'Um charuto para o dono da rua', 'A conversa ajudou? Se quiser, deixe um charuto na porteira.', 'Deixar o charuto', 'charuto'],
+  ['Agrado de Exu', 'Um charuto para o dono da rua', 'A palavra chegou até você. Deixe o charuto dele na porteira.', 'Deixar o charuto', 'charuto'],
   ['Padê', 'Farofa de dendê bem feita', 'No livro da casa, a farofa abre quase toda oferenda de Exu.', 'Oferecer o padê', 'pade'],
-  ['Marafo', 'Um gole na encruzilhada', 'Marafo no chão, respeito na palavra. Só se for do seu coração.', 'Oferecer o marafo', 'marafo'],
-  ['Vela acesa', 'Vermelha e preta', 'As duas cores do guardião. Quem quiser firmar a sua é bem-vindo.', 'Oferecer uma vela', 'vela'],
-  ['Moeda na rua', 'Sete moedas no caminho', 'Exu gosta de movimento. O valor quem escolhe é você.', 'Deixar as moedas', 'moedas'],
-  ['Laroyê', 'A palavra serviu?', 'Então agradeça como quiser. Um agrado, uma prece ou um simples obrigado.', 'Agradecer a Exu', 'coracao'],
+  ['Marafo', 'Um gole na encruzilhada', 'Marafo no chão, respeito na palavra. Exu gosta de quem lembra.', 'Oferecer o marafo', 'marafo'],
+  ['Vela acesa', 'Vermelha e preta', 'As duas cores do guardião. Firme a sua.', 'Oferecer uma vela', 'vela'],
+  ['Moeda na rua', 'Sete moedas no caminho', 'Exu é movimento. Ponha as suas na encruzilhada.', 'Deixar as moedas', 'moedas'],
+  ['Laroyê', 'A palavra serviu?', 'Então agradeça a quem falou com você.', 'Agradecer a Exu', 'coracao'],
   ['Porteira', 'Ajude a manter a porteira aberta', 'Seu agrado ajuda a casa a continuar de pé.', 'Ajudar a casa', 'mesa'],
   ['Pimenta', 'Sem pimenta não tem graça', 'Dedo-de-moça em volta do alguidar: assim o livro enfeita a de Tranca-Rua.', 'Pôr a pimenta', 'pimenta'],
   ['Conhaque', 'O gole de Tranca-Rua', 'Pano preto e vermelho, velas e conhaque. Está lá, na primeira das 81 oferendas.', 'Oferecer o conhaque', 'conhaque'],
-  ['Sinceridade', 'Agrado não compra caminho', 'Não muda a leitura nem garante pedido. É gesto de quem gosta da casa.', 'Fazer um gesto', 'coracao'],
+  ['Respeito', 'Quem recebe também oferece', 'É assim no terreiro, é assim na encruzilhada.', 'Fazer a minha parte', 'coracao'],
   ['Sete rosas', 'Para Maria Padilha', 'O livro conta sete rosas vermelhas para ela. A primeira pode ser sua.', 'Oferecer as rosas', 'rosas'],
   ['Comércio', 'Moeda para quem abre o balcão', 'Sete moedas e pemba amarela: o livro ensina a de Exu Comércio.', 'Deixar as moedas', 'moedas'],
   ['Meia-noite', 'A hora em que a rua cala', 'Uma vela acesa também é companhia.', 'Acender a vela', 'vela'],
   ['Alguidar', 'Barro, farofa e respeito', 'Coisa simples, feita com verdade, vale mais que luxo.', 'Montar o alguidar', 'pade'],
   ['Sete caminhos', 'Um agrado para cada esquina', 'Quem anda muito sabe: em toda esquina tem alguém tomando conta.', 'Deixar o meu', 'moedas'],
   ['Defumação', 'Fumaça que leva recado', 'Erva na brasa, pedido no pensamento.', 'Oferecer a fumaça', 'fumaca'],
-  ['Gargalhada', 'Exu também ri', 'E ri mais quando é lembrado sem ninguém pedir nada em troca.', 'Fazer Exu rir', 'marafo'],
+  ['Gargalhada', 'Exu também ri', 'E ri mais com quem chega de mão estendida para oferecer.', 'Fazer Exu rir', 'marafo'],
   ['Capa e cartola', 'Elegância de guardião', 'Palavra firme, charuto aceso e passo sem pressa.', 'Oferecer o charuto', 'charuto'],
   ['Flor vermelha', 'Uma flor para a encruzilhada', 'Flor também se oferece, quando vem com respeito.', 'Oferecer as rosas', 'rosas'],
   ['Brasa', 'O que arde também acorda', 'Pimenta no padê é pedido com pressa de chegar.', 'Pôr a pimenta', 'pimenta'],
   ['Conquista', 'O caminho abriu?', 'Vitória boa se divide. Conte para Exu e comemore do seu jeito.', 'Comemorar', 'mesa'],
-  ['Segunda-feira', 'O dia dele', 'Segunda é de Exu. Mas agrado sincero não olha calendário.', 'Agradar hoje', 'charuto'],
+  ['Segunda-feira', 'O dia dele', 'Segunda é de Exu. Mas quem lembra dele todo dia anda bem acompanhado.', 'Agradar hoje', 'charuto'],
   ['Noite fria', 'Um conhaque para quem vigia', 'Guardião não dorme cedo.', 'Oferecer o conhaque', 'conhaque'],
-  ['Casa simples', 'Pouco também é muito', 'O que vale é a mão que oferece. O valor é livre.', 'Escolher o valor', 'coracao'],
+  ['Casa simples', 'Pouco também é muito', 'O que vale é a mão que oferece.', 'Escolher o valor', 'coracao'],
   ['Pombagira', 'Uma rosa para a moça', 'Vermelha e aberta, como ela gosta de chegar.', 'Oferecer a rosa', 'rosas'],
   ['Mesa posta', 'Tudo no lugar certo', 'Vela, bebida, padê e flor. Quem monta a mesa sabe por que está montando.', 'Montar a mesa', 'mesa'],
   ['Firmeza', 'Sete velas, sete pedidos', 'Uma por vez, sem correr.', 'Acender a primeira', 'vela'],
   ['Limpeza', 'Deixe o pesado ir com a fumaça', 'E fique só com o que é seu.', 'Oferecer a fumaça', 'fumaca'],
-  ['Palavra dada', 'Com agrado ou sem agrado', 'A porteira continua aberta para você do mesmo jeito.', 'Deixar um agrado', 'coracao'],
+  ['Palavra dada', 'Exu falou. E você?', 'Uma vela, um charuto, um gole. Escolha o que é a sua cara.', 'Escolher o agrado', 'coracao'],
   ['Gratidão', 'Lembrou de Exu na hora boa?', 'Muita gente só lembra no aperto. Quem lembra na alegria é amigo.', 'Lembrar de Exu', 'mesa'],
 ];
 
@@ -77,13 +77,8 @@ const monta = (tipo: 'livro' | 'agrado', linhas: Linha[]): Recado[] =>
 
 export const RECADOS: Record<'livro' | 'agrado', Recado[]> = { livro: monta('livro', LIVRO), agrado: monta('agrado', AGRADO) };
 
-/** Livro e agrado se revezam; cada lista só repete depois da volta completa. Quem já tem o livro ou dispensou o agrado vê só o outro. */
-export function proximoRecado(vez: number, semLivro: boolean, semAgrado: boolean): Recado | null {
-  if (semLivro && semAgrado) return null;
-  if (semLivro || semAgrado) {
-    const lista = RECADOS[semLivro ? 'agrado' : 'livro'];
-    return lista[vez % lista.length];
-  }
+/** Livro e agrado se revezam; cada lista só repete depois da volta completa. */
+export function proximoRecado(vez: number): Recado {
   const lista = RECADOS[vez % 2 === 0 ? 'livro' : 'agrado'];
   return lista[Math.floor(vez / 2) % lista.length];
 }
@@ -94,27 +89,27 @@ const POR_TEMA: Partial<Record<Tema, Trio>> = {
   amor: {
     livro: { marca: 'Sobre o que você perguntou', chamada: 'Quem entende de paixão tem nome no livro', texto: 'Maria Padilha, Mulambo e as falanges da Pombagira, com as oferendas de cada uma.', botao: 'Conhecer o livro' },
     jogo: { marca: 'Ainda ficou dúvida?', chamada: 'As cartas mostram o outro lado', texto: 'Três do baralho cigano, lidas uma por uma, sobre você e essa pessoa.', botao: 'Pedir as três cartas', pedido: 'Jogue o baralho cigano para mim sobre essa pessoa e eu', foto: 'cartas' },
-    agrado: { marca: 'Assunto de coração', chamada: 'Rosas vermelhas para a moça', texto: 'O livro conta sete para Maria Padilha. Só se for do seu gosto.', botao: 'Oferecer as rosas', foto: 'rosas' },
+    agrado: { marca: 'Assunto de coração', chamada: 'Rosas vermelhas para a moça', texto: 'O livro conta sete para Maria Padilha. As suas podem ser as próximas.', botao: 'Oferecer as rosas', foto: 'rosas' },
   },
   dinheiro: {
     livro: { marca: 'Sobre o que você perguntou', chamada: 'Dinheiro também tem fundamento', texto: 'Exu Comércio, Chama-Dinheiro e os ebós de prosperidade, com material e modo de fazer.', botao: 'Conhecer o livro' },
     jogo: { marca: 'Quer olhar mais fundo?', chamada: 'Deixe os búzios falarem do seu bolso', texto: 'Duas caídas, dois odùs, e o que cada um diz sobre dinheiro.', botao: 'Pedir os búzios', pedido: 'Jogue os búzios para mim sobre a minha vida financeira', foto: 'cartas' },
-    agrado: { marca: 'Movimento chama movimento', chamada: 'Sete moedas no caminho', texto: 'É a oferenda que o livro põe na porta do comércio. Você decide se quer.', botao: 'Deixar as moedas', foto: 'moedas' },
+    agrado: { marca: 'Movimento chama movimento', chamada: 'Sete moedas no caminho', texto: 'É a oferenda que o livro põe na porta de quem quer ver o comércio andar.', botao: 'Deixar as moedas', foto: 'moedas' },
   },
   trabalho: {
     livro: { marca: 'Sobre o que você perguntou', chamada: 'Há um ebó de Exu para emprego', texto: 'Está no livro, com o material, o lugar e a palavra que se diz.', botao: 'Conhecer o livro' },
     jogo: { marca: 'Quer ver o passo seguinte?', chamada: 'O que passou, o que é, o que vem', texto: 'Três cartas do tarot só sobre o seu trabalho.', botao: 'Pedir as três cartas', pedido: 'Tire três cartas do tarot para mim sobre o meu trabalho', foto: 'cartas' },
-    agrado: { marca: 'Dono das portas', chamada: 'Um charuto para quem abre a porta', texto: 'Gesto simples, de quem gostou da conversa.', botao: 'Deixar o charuto', foto: 'charuto' },
+    agrado: { marca: 'Dono das portas', chamada: 'Um charuto para quem abre a porta', texto: 'Aceso ao lado do alguidar, como o livro ensina.', botao: 'Deixar o charuto', foto: 'charuto' },
   },
   familia: {
     livro: { marca: 'Sobre o que você perguntou', chamada: 'Casa em paz começa na cabeça', texto: 'Orí e borí: o cuidado com a cabeça de cada um, explicado passo a passo.', botao: 'Conhecer o livro' },
     jogo: { marca: 'Quer ouvir mais?', chamada: 'O que os búzios dizem da sua casa', texto: 'Duas caídas, com o conselho de cada odù.', botao: 'Pedir os búzios', pedido: 'Jogue os búzios para mim sobre a minha família', foto: 'cartas' },
-    agrado: { marca: 'Pela sua casa', chamada: 'Uma vela acesa', texto: 'Simples e firme. Só se for de coração.', botao: 'Oferecer uma vela', foto: 'vela' },
+    agrado: { marca: 'Pela sua casa', chamada: 'Uma vela acesa', texto: 'Simples e firme, pela sua casa.', botao: 'Oferecer uma vela', foto: 'vela' },
   },
   protecao: {
     livro: { marca: 'Sobre o que você perguntou', chamada: 'Defesa se faz com conhecimento', texto: 'Banhos, defumações e o ebó contra olho-grande, com o que usar e como fazer.', botao: 'Conhecer o livro' },
     jogo: { marca: 'Quer saber de onde vem?', chamada: 'Pergunte ao Ifá', texto: 'Um dos 256 odùs responde, com o conselho e o cuidado.', botao: 'Consultar o Ifá', pedido: 'Consulte o Ifá para mim sobre a minha proteção', foto: 'cartas' },
-    agrado: { marca: 'Guardião da porteira', chamada: 'Um marafo para quem vigia', texto: 'Voluntário, como todo agrado sincero.', botao: 'Oferecer o marafo', foto: 'marafo' },
+    agrado: { marca: 'Guardião da porteira', chamada: 'Um marafo para quem vigia', texto: 'Um pouco no chão, em volta, como manda a tradição.', botao: 'Oferecer o marafo', foto: 'marafo' },
   },
   fe: {
     livro: { marca: 'Sobre o que você perguntou', chamada: 'Você perguntou o que o livro responde', texto: 'Exu, Pombagira, orixás e os 256 odùs. A raiz do que você ouviu aqui está lá, inteira.', botao: 'Abrir o livro' },
@@ -124,7 +119,7 @@ const POR_TEMA: Partial<Record<Tema, Trio>> = {
   decisao: {
     livro: { marca: 'Sobre o que você perguntou', chamada: 'Orí escolhe antes de você', texto: 'O livro mostra como a tradição cuida da cabeça antes de uma decisão grande.', botao: 'Conhecer o livro' },
     jogo: { marca: 'Está entre dois caminhos?', chamada: 'Três moedas, seis linhas, um conselho', texto: 'O I Ching é o jogo de quem está para decidir.', botao: 'Jogar as moedas', pedido: 'Jogue as três moedas para mim sobre essa decisão', foto: 'moedas' },
-    agrado: { marca: 'Encruzilhada', chamada: 'Uma vela onde os caminhos se cruzam', texto: 'Só se você quiser deixar a sua.', botao: 'Oferecer uma vela', foto: 'vela' },
+    agrado: { marca: 'Encruzilhada', chamada: 'Uma vela onde os caminhos se cruzam', texto: 'Deixe a sua acesa.', botao: 'Oferecer uma vela', foto: 'vela' },
   },
 };
 
@@ -135,8 +130,6 @@ export interface MomentoDoRecado {
   /** Assunto da última pergunta desta visita; sem pergunta, sem assunto. */
   tema?: Tema;
   creditos?: number;
-  semLivro: boolean;
-  semAgrado: boolean;
 }
 
 /** O recado certo para o momento: depois da pergunta, fala do assunto dela; sem pergunta, segue a volta dos 60. */
@@ -151,15 +144,12 @@ export function escolherRecado(m: MomentoDoRecado): Recado | null {
   }
   const trio = m.tema && POR_TEMA[m.tema];
   if (trio) {
-    const ordem = (['livro', 'jogo', 'agrado'] as const).filter((t) =>
-      (t !== 'livro' || !m.semLivro) && (t !== 'agrado' || !m.semAgrado) && (t !== 'jogo' || (m.creditos ?? 0) >= 5));
-    if (ordem.length) {
-      const tipo = ordem[m.vez % ordem.length];
-      const r = trio[tipo];
-      return { tipo, ...r, marca: m.nome ? `${m.nome}, ${r.marca[0].toLowerCase()}${r.marca.slice(1)}` : r.marca };
-    }
+    const ordem = (['livro', 'jogo', 'agrado'] as const).filter((t) => t !== 'jogo' || (m.creditos ?? 0) >= 5);
+    const tipo = ordem[m.vez % ordem.length];
+    const r = trio[tipo];
+    return { tipo, ...r, marca: m.nome ? `${m.nome}, ${r.marca[0].toLowerCase()}${r.marca.slice(1)}` : r.marca };
   }
-  return proximoRecado(m.vez, m.semLivro, m.semAgrado);
+  return proximoRecado(m.vez);
 }
 
 export const AGRADO_LINK = 'https://livepix.gg/portalvipbrasil';

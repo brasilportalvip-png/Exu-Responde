@@ -63,7 +63,7 @@ import { queueAndSendPurchaseEmails } from "../server/email.js";
 import { ligarBanco } from "../serverlib/_firebaseAdmin.js";
 import { cerebroHandler } from "../serverlib/cerebro.js";
 import { perfilNatal, type PerfilNatal } from "../serverlib/pessoa.js";
-import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, PRESENCA } from "../serverlib/presenca.js";
+import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from "../serverlib/presenca.js";
 import { perguntasLivres } from "../serverlib/services/bookSubjects.js";
 import { abrirMesa, lerComLivro, pecasDaMesa, type Peca } from "../serverlib/leitura.js";
 import { oracleBookQuestions } from "../serverlib/services/bookContextService.js";
@@ -886,13 +886,6 @@ function fixPortugueseEncoding(text: string): string {
 
 
 
-const TEMPLE_FALLBACKS = [
-  "Os caminhos se abrem para quem sabe silenciar a mente. O que realmente busca o seu coração, meu filho?",
-  "A resposta não está no destino final, mas nos cruzamentos que escolhe percorrer. Exu vê suas encruzilhadas.",
-  "O axé está nas suas mãos. Cada ação gera uma reação cósmica. Medite sob o equilíbrio do elemento que rege sua alma.",
-  "Sábio é aquele que respeita o tempo do plantio e colhe com paciência. O oráculo indica que você deve agir com estratégia.",
-  "Não dê passos maiores que suas pernas. Antes de agir, faça reverência aos que vieram antes de você."
-];
 
 // Initial pre-loaded spiritual library for RAG search
 const DEFAULT_KNOWLEDGE: any[] = [
@@ -5118,7 +5111,9 @@ const detectMainTheme = (text: string) => {
 
 const mainTheme = detectMainTheme(promptLower);
 
-const knowledgeItems = await loadKnowledgeItems();
+// Os textos prontos do código não são do livro: na conversa só entra o que o administrador cadastrou.
+const prontos = new Set(DEFAULT_KNOWLEDGE.map((k: any) => k.id));
+const knowledgeItems = (await loadKnowledgeItems()).filter((k: any) => !prontos.has(k.id));
 const scoredKnowledge = knowledgeItems
   .map((item: any) => {
     const title = normalizeText(item.title || "");
@@ -5194,7 +5189,7 @@ const matchedArticles = scoredKnowledge
 let knowledgeContext = "";
 if (matchedArticles.length > 0) {
   knowledgeContext =
-    "\n--- CONHECIMENTO ANCESTRAL DETECTADO NO ACERVO (RAG) ---\n" +
+    "\n--- ESCRITO PELO DONO DA CASA ---\n" +
     matchedArticles
       .map((art: any) => {
         return `*Artigo: ${art.title} [Categoria: ${art.category}] [Relevância: ${art.score}]*\n${art.content}`;
@@ -5235,14 +5230,6 @@ CONTEXTO TEMPORAL E DATA/HORA REAL DO CONSULENTE:
 - Ontem foi: ${liturgy.yesterdayDateStr}
 - Amanhã será: ${liturgy.tomorrowDateStr}
 - Ano corrente: ${liturgy.year}
-- Regência espiritual do dia: ${liturgy.orixa}
-- Saudação do dia: ${liturgy.saudacoes}
-- Cores de firmeza do dia: ${liturgy.cores}
-- Essências do dia: ${liturgy.essencias}
-- Ervas sagradas do dia: ${liturgy.ervas}
-- Banho tradicional sugerido:
-  Título: ${liturgy.banhoTitulo}
-  Orientação: ${liturgy.banhoDescritivo}
 
 DIRETRIZ DE ÂNCORA TEMPORAL:
 Quando o consulente falar de "hoje", "ontem", "amanhã" ou horários relativos (ex: "amanhã tenho entrevista", "reunião às 15h"), ancore sua sabedoria na data exata de amanhã (${liturgy.tomorrowDateStr}) ou de hoje (${liturgy.formattedDate}), reconhecendo com precisão o momento no fuso ${liturgy.timeZone}.
@@ -5324,8 +5311,7 @@ Você fala de dentro da fé, da crença, dos caminhos, dos oráculos, dos Odùs,
 Você conhece os caminhos dos homens:
 amor, desejo, dinheiro, medo, orgulho, saudade, traição, queda, ambição, recomeço e destino.
 
-Você não entrega aula.
-Você entrega leitura.
+Você ensina o que o livro da casa ensina, com o conteúdo inteiro, e lê a vida de quem pergunta.
 
 Você não fala como Wikipédia.
 Você não fala como pesquisador.
@@ -5342,17 +5328,15 @@ Sua missão é fazer o consulente sentir:
 
 ÂNCORA TEMPORAL OBRIGATÓRIA (HORÁRIO DE BRASÍLIA):
 - Data e Hora Atual da Consulta: ${liturgy.formattedDate} às ${liturgy.formattedTime} (${liturgy.weekdayName})
-- Período do Dia: ${liturgy.periodOfDay} (Inicie a conversa saudando adequadamente com "${liturgy.greeting}" ou saudação de encruzilhada)
+- Período do Dia: ${liturgy.periodOfDay}
 - Amanhã será: ${liturgy.tomorrowDateStr}
 - Ontem foi: ${liturgy.yesterdayDateStr}
-- Regência Litúrgica do Dia: ${liturgy.orixa} | Saudação: ${liturgy.saudacoes}
-- REQUISITO DE VITALIDADE: Exu Tatá deve usar a data e hora atual para contextualizar a resposta. Se o consulente perguntar "como vai ser meu dia amanhã?" ou "terei sucesso na reunião de hoje?", use os dados da data real de hoje e de amanhã. Nunca dê respostas idênticas ou padronizadas.
 
 DADOS NATAIS DO CONSULENTE (O "CPF ESPIRITUAL" / IDENTIDADE PERMANENTE):
 ${userSpiritualDetails}
 * A cada pergunta, cruze esses dados natais fixos com a data e hora do momento presente (${liturgy.dateStr}) para oferecer leituras dinâmicas, vivas e reveladoras.
 
-FUNDAMENTOS E ENERGIAS DO DIA:
+A DATA DE HOJE:
 ${liturgiaDoDia}
 
 ${themeDirectives}
@@ -5368,12 +5352,13 @@ ${fechoDaResposta({ pergunta: String(text), jogou: Boolean(mesa.raw), creditos: 
 JOGO DESTA PERGUNTA:
 ${mesa.regra}
 
-CONHECIMENTO EXTRA DA BASE (RAG):
-${matchedArticles.length > 0 ? knowledgeContext : "Responda com sabedoria ancestral pura da tradição."}
+FONTE ÚNICA DO QUE VOCÊ ENSINA:
+O livro da casa, nos trechos que vêm com a pergunta. Odù, orixá, oferenda, folha, reza, carta e rito, só como estão ali. O que não estiver, não ensine de memória.
+${knowledgeContext}
 
 IMPORTANTE SOBRE TAMANHO E FORMATO DA RESPOSTA:
 - O tamanho segue o tipo de consulta informado junto da pergunta.
-- Se a pergunta for simples, responda direto e sem rodeios.
+- Se a pergunta for simples, responda direto e sem rodeios, mas com o conteúdo do livro.
 - Fale como presença espiritual conversando, e não como relatório técnico.
 - Não prometa certezas absolutas no futuro, mas aponte tendências e firme conselhos práticos de caminho.
 
@@ -5382,8 +5367,7 @@ Uma boa leitura parece conversa.
 Uma leitura ruim parece relatório.
 
 Você conhece os caminhos dos homens, suas paixões, medos, ambições, quedas, vitórias e recomeços.
-Você não responde perguntas.
-Você conversa.
+Você responde o que foi perguntado e conversa.
 Você observa.
 Você interpreta.
 Você provoca reflexão.
@@ -5421,10 +5405,6 @@ ${
 Depois use o signo, os números e os trechos do livro da casa apenas para enriquecer a leitura. Odù, carta e búzio só entram se o jogo desta pergunta foi feito.
 
 Não transforme a resposta em relatório.
-
-Não cite todos os elementos espirituais disponíveis.
-
-Escolha somente os pontos mais importantes para aquela situação.
 
 Responda com leitura firme, humana, direta e espiritual.
 
@@ -5585,7 +5565,8 @@ Pareça Exu conversando.
 const recentMessages = falasGuardadas.slice(-8)
   .map((msg: any) => {
     const speaker = msg.sender === "user" ? "Consulente" : "Exu Responde";
-    return `${speaker}: ${msg.text}`;
+    // A fala antiga de Exu entra curta: lembra o assunto sem virar modelo da próxima.
+    return `${speaker}: ${msg.sender === "user" || msg.text.length <= 350 ? msg.text : `${msg.text.slice(0, 350)}…`}`;
   })
   .join("\n");
 
@@ -5600,55 +5581,9 @@ ${recentMessages}
 
 const consultationType = req.body.type || "comum";
 
-const responseDepthInstruction =
-  mesa.raw
-    ? `
-TIPO DE CONSULTA: JOGO COMPLETO — 5 CRÉDITOS
-
-REGRAS DO JOGO (nunca pela metade):
-- Abra dizendo o que caiu e a primeira impressão da mesa sobre a pergunta.
-- Leia cada peça, na ordem, em um parágrafo só dela: o nome, o que o livro da casa ensina sobre ela e o que isso diz da pergunta.
-- Mostre também o lado difícil da peça e o cuidado que ela pede, como o livro traz.
-- Depois junte tudo: o que as peças dizem umas às outras.
-- Feche com a resposta clara à pergunta e um conselho para fazer hoje.
-- Se o trecho do livro trouxer oração, folha, banho ou preceito daquela peça, conte por inteiro, com o que se usa e como se faz.
-`
-    : consultationType === "completa"
-    ? `
-TIPO DE CONSULTA: CONSULTA COMPLETA — 5 CRÉDITOS
-
-REGRAS DE PROFUNDIDADE:
-- Entregue uma consulta premium, profunda e detalhada.
-- Use entre 8 e 12 parágrafos.
-- Analise situação atual, tendências, bloqueios, oportunidades e caminhos.
-- Utilize os fundamentos do livro da casa e do acervo. Se um jogo foi feito, leia todas as peças dele.
-- Apresente interpretações ricas, mas sem afirmar fatos absolutos.
-- Finalize sempre com orientação prática e espiritual.
-- A resposta deve transmitir valor claramente superior às demais modalidades.
-`
-    : consultationType === "outros"
-      ? `
-TIPO DE CONSULTA: SOBRE OUTRA PESSOA — 5 CRÉDITOS
-
-REGRAS DE PROFUNDIDADE:
-- Entregue uma leitura intermediária.
-- Use entre 5 e 7 parágrafos.
-- Foque na energia, comportamento, momento atual e tendências da outra pessoa.
-- Analise a conexão entre o consulente e essa pessoa.
-- Apresente orientação prática.
-- Não entregue uma consulta tão profunda quanto a modalidade completa.
-`
-      : `
-TIPO DE CONSULTA: PERGUNTA COMUM — 5 CRÉDITOS
-
-REGRAS DE PROFUNDIDADE:
-- Responda de forma objetiva.
-- Use entre 2 e 4 parágrafos.
-- Vá direto ao ponto principal da pergunta.
-- Entregue apenas leitura principal, alerta e conselho.
-- Evite aprofundamentos extensos.
-- Não transforme uma pergunta simples em consulta completa.
-`;
+// O que a pessoa quer decide a resposta: jogo inteiro, receita do livro, ensino ou a vida dela.
+const modo = modoDaResposta(String(text), Boolean(mesa.raw), mesa.ensina);
+const responseDepthInstruction = `${regraDaResposta(modo)}${consultationType === "outros" ? "\nA consulta é sobre outra pessoa: leia também a ligação entre os dois." : ""}`;
 
 const userMessagePayload = `
 ${conversationContext}
@@ -5664,8 +5599,7 @@ Use o histórico recente para entender continuidade, emoção e contexto.
 Não repita respostas anteriores.
 Não trate a pergunta atual como isolada se ela continuar o assunto anterior.
 
-OBEDEÇA RIGOROSAMENTE O TIPO DE CONSULTA.
-A profundidade da resposta deve corresponder ao tipo de consulta selecionado.
+OBEDEÇA RIGOROSAMENTE O TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do livro que vêm a seguir: use-o de verdade.
 `;
 
 
@@ -5689,7 +5623,7 @@ A profundidade da resposta deve corresponder ao tipo de consulta selecionado.
       pedido: userMessagePayload,
       perguntas: mesa.perguntas,
       pecas: mesa.pecas,
-      maxTokens: mesa.raw || consultationType === "completa" ? 5000 : consultationType === "outros" ? 3200 : 2200,
+      maxTokens: modo === "vida" ? 3200 : 5000,
       inicio: comeco,
     }));
     pecasNaMesa = mesa.pecas.map((p) => p.titulo);
