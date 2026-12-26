@@ -48,7 +48,7 @@ export function namedOdu(message: string): AskedOdu | undefined {
   const so = text.replace(/\b(exu|o|a|me|de|do|da)\b/g, ' ').replace(/\s+/g, ' ').trim();
   for (const [open, names] of BUZIOS_NAMES) {
     // "Oxe" também é interjeição: sozinho, só vale depois da palavra odù.
-    const hit = names.map(plain).some((n) => text.includes(` odu ${n} `) || (explains && n !== 'oxe' && text.includes(` ${n} `)) || (n !== 'oxe' && so === n));
+    const hit = names.map(plain).some((n) => text.includes(` odu ${n} `) || (explains && n !== 'oxe' && text.includes(` ${n} `)) || (n === 'oxe' && /\b(ebos?|trabalhos?|filh[oa]s?|significado) d[eo] oxe\b/.test(text)) || (n !== 'oxe' && so === n));
     if (hit) return { name: MERINDILOGUN_ODUS[open].name, raw: { buzios: { openCount: open, oduName: MERINDILOGUN_ODUS[open].name } as BuziosResult } };
   }
   const single = IFA_ODUS.findIndex((o) => text.includes(` odu ${plain(o.name)} `));

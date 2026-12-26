@@ -20,7 +20,7 @@ export interface BookQuestion {
   /** Lê o capítulo inteiro com esse nome e escolhe as partes úteis para consulta. */
   wholeChapter?: boolean;
   /** Lê a seção inteira cujo título começa assim (ex.: "13 —"), dentro do capítulo certo. */
-  wholeSection?: { chapter: RegExp; start: RegExp; keep?: RegExp; radius?: number };
+  wholeSection?: { chapter: RegExp; start: RegExp; keep?: RegExp; radius?: number; /** Capítulos numerados em sequência ("7º Odu"): parte do vizinho mais perto. */ numero?: number };
   /** Pergunta livre num jogo de odù: não traz o capítulo de outro odù. */
   onlyOdus?: string[];
 }
@@ -252,8 +252,13 @@ async function chapterPassages(hits: RagSearchHit[], q: BookQuestion): Promise<P
 
 /** A seção inteira, na ordem do livro. Se o livro não tiver, volta para a busca comum. */
 async function sectionPassages(hits: RagSearchHit[], q: BookQuestion): Promise<Passage[]> {
-  const { chapter, start, keep, radius = 35 } = q.wholeSection!;
-  const found = hits.find((h) => chapter.test(h.chapter) && start.test(h.section)) || hits.find((h) => chapter.test(h.chapter));
+  const { chapter, start, keep, numero } = q.wholeSection!;
+  let { radius = 35 } = q.wholeSection!;
+  const ordem = (h: { chapter: string }) => Number(/^(\d+)º/.exec(h.chapter)?.[1] || 0);
+  const longe = (h: { chapter: string }) => Math.abs(ordem(h) - (numero || 0));
+  const vizinho = numero ? hits.filter(ordem).sort((a, b) => longe(a) - longe(b))[0] : undefined;
+  if (vizinho) radius = 14 + 11 * longe(vizinho);
+  const found = hits.find((h) => chapter.test(h.chapter) && start.test(h.section)) || hits.find((h) => chapter.test(h.chapter)) || vizinho;
   if (!found) return pickPassages(hits, { ...q, take: 1 });
   const index = Number(/_c(\d+)$/.exec(found.chunkId)?.[1] || 0);
   const around = isCloudBrain()
@@ -394,7 +399,9 @@ export async function getBookContext(questions: BookQuestion[], correlationId?: 
   try {
     const found = await Promise.race([
       Promise.all(questions.map(async (q) => {
-          const { hits } = await search(q.query, q.wholeChapter || q.wholeSection ? 60 : 20);
+          const { hits: achados } = await search(q.query, q.wholeChapter || q.wholeSection ? 60 : 20);
+          // Os relatos de quem tirou a própria vida não servem de conselho para outra pergunta.
+          const hits = achados.filter((h) => !/suicid/i.test(h.chapter));
           if (q.wholeSection) return sectionPassages(hits, q);
           if (q.line) return pickPassages(await wholeEntries(hits, q.line), q);
           if (!q.wholeChapter) return pickPassages(q.onlyOdus ? hits.filter((h) => !isOtherOdu(h, q.onlyOdus!)) : hits, q);

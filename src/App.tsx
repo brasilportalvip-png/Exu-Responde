@@ -581,13 +581,16 @@ const SESSION_KEY = "exu_responde_chat_session";
     }
   };
 
-  const handleFavorite = (id: string) => {
-    if (favorites.includes(id)) {
-      setFavorites(prev => prev.filter(f => f !== id));
-    } else {
-      setFavorites(prev => [...prev, id]);
-      AudioEngine.playCrystalBell();
-    }
+  // A estrela fica guardada neste aparelho, por conta. A hora da resposta é a marca: não muda ao recarregar.
+  useEffect(() => {
+    if (!user?.id) { setFavorites([]); return; }
+    try { setFavorites(JSON.parse(localStorage.getItem(`exu_marcados:${user.id}`) || "[]")); } catch { setFavorites([]); }
+  }, [user?.id]);
+  const handleFavorite = (marca: string) => {
+    const nova = favorites.includes(marca) ? favorites.filter(f => f !== marca) : [...favorites, marca].slice(-300);
+    setFavorites(nova);
+    if (nova.length > favorites.length) AudioEngine.playCrystalBell();
+    try { localStorage.setItem(`exu_marcados:${user?.id}`, JSON.stringify(nova)); } catch { /* sem armazenamento */ }
   };
 
   if (!checkedAuth) {
@@ -668,7 +671,7 @@ const SESSION_KEY = "exu_responde_chat_session";
 >
   <img
   id="vinhete_video"
-  src="/images/Exu Responde Fundo.png"
+  src="/images/fundo.webp"
   alt=""
   className="w-full h-full object-cover"
 />
@@ -781,7 +784,7 @@ const SESSION_KEY = "exu_responde_chat_session";
               >
                 <div className="w-6.5 h-6.5 rounded-full overflow-hidden border border-yellow-500/30">
   <img
-    src="/images/Exu Responde Logo.png"
+    src="/images/logo.webp"
     alt="Exu Responde"
     className="w-full h-full object-cover"
   />
@@ -836,7 +839,7 @@ const SESSION_KEY = "exu_responde_chat_session";
           }`}>
             <div className="w-full h-full rounded-full overflow-hidden bg-zinc-950 border border-black relative">
  <img
-  src="/images/Exu Responde Logo.png"
+  src="/images/logo.webp"
   alt="Exu Responde"
   className="relative z-10 w-full h-full object-cover"
 />
@@ -880,7 +883,7 @@ const SESSION_KEY = "exu_responde_chat_session";
             ) : (
               messages.map((msg, index) => {
                 const isExu = msg.sender === "exu";
-                const isFav = favorites.includes(msg.id);
+                const isFav = favorites.includes(msg.timestamp);
                 const uniqueKey = `${msg.id || "msg"}-${msg.timestamp || ""}-${index}`;
 
                 return (
@@ -895,7 +898,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                     }`}>
                       {isExu ? (
                         <img 
-                          src="/images/Exu Responde Logo.png" 
+                          src="/images/logo.webp" 
                           alt="Exu Responde" 
                           className="w-full h-full object-cover" 
                         />
@@ -911,12 +914,14 @@ const SESSION_KEY = "exu_responde_chat_session";
                         : "bg-red-900 border border-red-700 text-white rounded-tr-none"
                     }`}>
                       {/* Action buttons drawer inside bot bubble */}
-                      {isExu && (
-                        <div className="absolute top-2.5 right-2 px-1 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      {isExu && !msg.id.startsWith("exu_welcome") && (
+                        <div className="absolute top-2.5 right-2 px-1 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           <button
-                            title="Favoritar conselho"
-                            onClick={() => handleFavorite(msg.id)}
-                            className={`p-1 rounded hover:bg-black/40 transition cursor-pointer ${isFav ? "text-yellow-500" : "text-zinc-300"}`}
+                            title="Marcar este conselho"
+                            aria-label="Marcar este conselho"
+                            aria-pressed={isFav}
+                            onClick={() => handleFavorite(msg.timestamp)}
+                            className={`grid h-10 w-10 place-items-center rounded text-lg hover:bg-black/40 transition cursor-pointer ${isFav ? "text-yellow-500" : "text-zinc-300"}`}
                           >
                             ★
                           </button>
@@ -1170,7 +1175,7 @@ const SESSION_KEY = "exu_responde_chat_session";
           >
             <div className="fixed inset-0 select-none pointer-events-none opacity-40 bg-[radial-gradient(circle_at_center,rgba(115,10,10,0.4)_0%,transparent_100%)]">
               <img
-  src="/images/Exu Responde Fundo.png"
+  src="/images/fundo.webp"
   alt=""
   className="w-full h-full object-cover filter brightness-[0.7] contrast-[1.15]"
 />
@@ -1257,7 +1262,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                 <div className="text-center mb-8">
                   <h3 className="text-xl font-bold uppercase tracking-wider text-amber-100 font-mono">Energize suas Correntes</h3>
                   <p className="text-sm text-zinc-300 mt-1 max-w-md mx-auto">
-                    Escolha um pacote de créditos Axé para consultar Exu e jogar os oráculos.
+                    A conversa com Exu continua daqui.
                   </p>
                 </div>
                 <PremiumCredits 

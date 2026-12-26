@@ -12,7 +12,7 @@ export const fotoDe = (foto: FotoAgrado) => `/images/agrados/${foto}.webp`;
 export const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const PALAVRAS: Array<[Tema, RegExp]> = [
-  ['saude', /\b(saude|doenc\w+|doente|cirurgia|exame|hospital|medic[oa]|cancer|remedio|depress\w+|ansiedade|luto|falec\w+|morreu|faleceu|enterro|velorio|gravid\w+|aborto)\b/],
+  ['saude', /\b(saude|doenc\w+|doente|cirurgia|exame|hospital|medic[oa]|cancer|remedio|depress\w+|ansiedade|luto|falec\w+|morreu|faleceu|enterro|velorio|gravid\w+|aborto)\b|\b(mae|pai|filh[oa]|marido|esposa|irmao|irma|avo|amig[oa]) (ja )?(mort[oa]|que morreu)\b/],
   ['protecao', /\b(protec\w+|demanda|macumba|feitic\w+|inveja|olho gordo|mau olhado|inimig\w+|amarra\w+|encosto|descarrego|perseguic\w+)\b/],
   ['trabalho', /\b(trabalho|emprego|entrevista|chefe|carreira|vaga|concurso|demiss\w+|demitid\w+|promocao|profiss\w+)\b/],
   ['dinheiro', /\b(dinheiro|divida\w*|financ\w+|prosperidade|negocio\w*|empresa|loja|vend\w+|client\w+|socio|socia|sociedade|riqueza|pagar|emprestimo|investi\w+)\b/],

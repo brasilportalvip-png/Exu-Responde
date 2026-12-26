@@ -54,7 +54,7 @@ export default function LegalModal({ initialTab = "termos", isOpen, onClose }: L
           </div>
 
           {/* Sub Navigation */}
-          <div className="flex gap-2 py-3 overflow-x-auto border-b border-zinc-900 select-none">
+          <div className="flex shrink-0 gap-2 py-3 overflow-x-auto border-b border-zinc-900 select-none">
             {[
               { id: "termos", label: "Termos de Uso", icon: <FileText className="w-3.5 h-3.5" /> },
               { id: "privacidade", label: "Privacidade & LGPD", icon: <Lock className="w-3.5 h-3.5" /> },
@@ -64,7 +64,7 @@ export default function LegalModal({ initialTab = "termos", isOpen, onClose }: L
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as LegalTab)}
-                className={`px-3 py-1.5 rounded-xl text-sm font-mono font-bold tracking-wider cursor-pointer shrink-0 transition-all flex items-center gap-1.5 ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-xl text-sm font-mono font-bold tracking-wider cursor-pointer shrink-0 transition-all flex items-center gap-1.5 ${
                   activeTab === tab.id
                     ? "bg-yellow-500 text-black shadow-md shadow-yellow-500/20"
                     : "bg-zinc-900 text-zinc-300 hover:text-zinc-200 hover:bg-zinc-850"
@@ -107,11 +107,11 @@ export default function LegalModal({ initialTab = "termos", isOpen, onClose }: L
                 </p>
                 <h4 className="text-sm font-bold text-amber-200 uppercase font-mono">1. Dados Natais e Finalidade</h4>
                 <p>
-                  Coletamos seu nome completo de batismo/solteiro, data e hora de nascimento exclusivamente para calcular o signo, a posição dos astros e os números da sua consulta. Esses dados constituem sua "assinatura natal espiritual" permanente e nunca são comercializados com terceiros.
+                  Coletamos seu nome completo de batismo/solteiro, data e hora de nascimento para calcular o signo, a posição dos astros e os números da sua consulta. As perguntas e as respostas ficam guardadas na sua conta, para você rever a conversa e para Exu lembrar do que já foi falado. Esses dados constituem sua "assinatura natal espiritual" permanente e nunca são comercializados com terceiros.
                 </p>
                 <h4 className="text-sm font-bold text-amber-200 uppercase font-mono">2. Dados de Terceiros</h4>
                 <p>
-                  Quando o consulente insere voluntariamente dados de outra pessoa (nome e nascimento para consulta de afinidade, sociedade ou terceiros), esses dados são processados transitoriamente para a interpretação e não geram cadastro de perfil de terceiros em nossa base.
+                  Quando o consulente insere voluntariamente dados de outra pessoa (nome e nascimento para consulta de afinidade, sociedade ou terceiros), eles ficam na sua conversa, como parte da pergunta, e não geram cadastro de perfil dessa pessoa.
                 </p>
                 <h4 className="text-sm font-bold text-amber-200 uppercase font-mono">3. Direitos do Titular (Art. 18 LGPD)</h4>
                 <p>
@@ -145,15 +145,16 @@ export default function LegalModal({ initialTab = "termos", isOpen, onClose }: L
               <div className="space-y-3">
                 <h3 className="text-sm font-bold text-yellow-400 uppercase font-mono">Política de Cookies e Armazenamento Local</h3>
                 <p>
-                  Utilizamos cookies e armazenamento local (`localStorage`) estritamente necessários para o funcionamento e a segurança da plataforma:
+                  Utilizamos cookies e armazenamento local (`localStorage`) para o funcionamento, a segurança e a medição de acessos do site:
                 </p>
                 <ul className="list-disc pl-5 space-y-1.5 text-zinc-300">
                   <li><strong>Cookies de Autenticação:</strong> Gerenciados pelo Firebase Auth para manter sua sessão com segurança ativa durante a navegação.</li>
                   <li><strong>Identificador de Dispositivo (`exu_device_id`):</strong> Utilizado exclusivamente pelo nosso sistema anti-abuso e prevenção a fraudes no resgate indevido de créditos promocionais.</li>
-                  <li><strong>Preferências de Áudio:</strong> Para memorizar suas preferências de som e trilha ambiente no templo.</li>
+                  <li><strong>Recados e conselhos marcados:</strong> Para não repetir os recados e lembrar as respostas que você marcou com a estrela.</li>
+                  <li><strong>Google Analytics:</strong> Para saber quantas pessoas visitam o site e quais telas abrem. Você pode bloquear no seu navegador.</li>
                 </ul>
                 <p className="text-zinc-300 mt-2">
-                  Não utilizamos cookies de terceiros para rastreamento de anúncios cruzados ou invasivos.
+                  Não usamos cookies para mostrar anúncios de outras empresas.
                 </p>
               </div>
             )}

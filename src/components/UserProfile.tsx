@@ -27,10 +27,10 @@ const LEVEL_THRESHOLDS: Record<string, number> = {
 };
 
 const MILESTONES_DATA = [
-  { id: "m_1", title: "Iniciação Sutil", desc: "Abriu as cortinas do portal Exu Responde.", xp: 50, req: 0 },
-  { id: "m_2", title: "Primeiro Cruzamento", desc: "Realizou sua consulta inicial ao terreiro virtual.", xp: 100, req: 15 },
-  { id: "m_3", title: "Cabalista de Ifá", desc: "Calculou seu mapa de destino natalicio completo.", xp: 150, req: 100 },
-  { id: "m_4", title: "Guardião dos Mistérios", desc: "Subiu além do nível Iniciado de sabedoria.", xp: 300, req: 1200 }
+  { id: "m_1", title: "Iniciação Sutil", desc: "Abriu as cortinas do portal Exu Responde.", req: 0 },
+  { id: "m_2", title: "Primeiro Cruzamento", desc: "Fez a primeira consulta com Exu.", req: 15 },
+  { id: "m_3", title: "Pé na Encruzilhada", desc: "Voltou à porteira várias vezes e juntou 100 XP.", req: 100 },
+  { id: "m_4", title: "Guardião dos Mistérios", desc: "Passou do nível Iniciado.", req: 2500 }
 ];
 
 export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProps) {
@@ -91,7 +91,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Ocorreu uma falha ao atualizar perfil.");
       onUpdateUser(data.user);
-      setSuccessMsg("Seu perfil astral e de identidade foi re-gravado nas águas sagradas!");
+      setSuccessMsg("Perfil salvo. Exu já refez a sua conta.");
       setTimeout(() => setSuccessMsg(""), 4000);
     } catch (err: any) {
       setErrorMsg(err.message || "Falha na atualização do perfil.");
@@ -125,7 +125,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
             <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-yellow-600 via-yellow-400 to-amber-700 p-0.5 flex items-center justify-center shadow-[0_4px_15px_rgba(234,179,8,0.25)]">
   <div className="w-full h-full rounded-full overflow-hidden bg-zinc-950">
     <img
-      src="/images/Exu Responde Logo.png"
+      src="/images/logo.webp"
       alt="Exu Responde"
       className="w-full h-full object-cover"
     />
@@ -221,7 +221,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
 
                   <div className="text-right shrink-0">
                     <span className="text-xs font-mono px-2 py-1 rounded bg-black/80 border border-yellow-500/20 text-yellow-400 uppercase font-bold">
-                      +{item.xp} XP
+                      {item.req} XP
                     </span>
                   </div>
                 </div>
@@ -233,7 +233,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
       </div>
 
       {/* Right Column: Profile details form update */}
-      <div className="lg:col-span-1">
+      <div className="max-lg:order-first lg:col-span-1">
         <div className="bg-zinc-950/80 border border-red-950/40 p-6 rounded-3xl backdrop-blur-md relative">
           
           <h3 className="text-sm font-mono font-bold tracking-wide text-yellow-500 uppercase mb-4 border-b border-red-950/30 pb-2">Identidade Cósmica</h3>
@@ -316,7 +316,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
               disabled={updating}
               className="w-full py-2.5 font-bold bg-zinc-900 hover:bg-zinc-800 border border-yellow-500/30 hover:border-yellow-500 text-yellow-400 rounded-lg transition-all cursor-pointer uppercase text-sm"
             >
-              {updating ? "RE-ASSINANDO NAS FOLHAS..." : "SALVAR ALTERAÇÕES"}
+              {updating ? "SALVANDO…" : "SALVAR ALTERAÇÕES"}
             </button>
 
           </form>
