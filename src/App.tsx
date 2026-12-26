@@ -753,7 +753,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                   AudioEngine.playCrystalBell();
                   setActiveModal("profile");
                 }}
-                className="flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-800 bg-zinc-950/80 hover:border-yellow-500/30 transition-all cursor-pointer text-left"
+                className="flex max-[359px]:hidden items-center gap-2 px-3 py-1 rounded-full border border-zinc-800 bg-zinc-950/80 hover:border-yellow-500/30 transition-all cursor-pointer text-left"
               >
                 <div className="w-6.5 h-6.5 rounded-full overflow-hidden border border-yellow-500/30">
   <img
@@ -792,8 +792,8 @@ const SESSION_KEY = "exu_responde_chat_session";
 
 
       {tela === "conversa" && (
-      <section className="relative z-20 mx-auto grid w-full max-w-7xl gap-3 px-3 py-3 sm:px-6 lg:h-[calc(100dvh-64px)] lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8 lg:py-5">
-        <div className="flex items-center gap-3 lg:flex-col lg:justify-center lg:gap-6 lg:pb-10 lg:text-center">
+      <section className="relative z-20 mx-auto flex h-[calc(100dvh-128px)] min-h-[400px] w-full max-w-7xl flex-col gap-2.5 px-2.5 py-2.5 sm:px-6 lg:grid lg:h-[calc(100dvh-64px)] lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8 lg:py-5">
+        <div className="flex shrink-0 items-center gap-3 max-lg:[@media(max-height:720px)]:hidden lg:flex-col lg:justify-center lg:gap-6 lg:pb-10 lg:text-center">
 {/* AVATAR EXU CINEMATOGRAFICO */}
         <div id="avatar_exu_cinematografico" className="relative shrink-0 flex items-center justify-center select-none w-14 h-14 sm:w-20 sm:h-20 lg:w-[270px] lg:h-[270px]  transition-all origin-center">
           
@@ -835,7 +835,7 @@ const SESSION_KEY = "exu_responde_chat_session";
         </div>
 
           <div className="min-w-0 rounded-2xl lg:bg-black/80 lg:p-4">
-            <h1 className="text-xl font-extrabold leading-tight text-white drop-shadow-[0_2px_4px_#000] lg:text-3xl">Salve sua banda, filho de fé.</h1>
+            <h1 className="text-xl max-[375px]:text-lg font-extrabold leading-tight text-white drop-shadow-[0_2px_4px_#000] lg:text-3xl">Salve sua banda, filho de fé.</h1>
             <p className="mt-1 text-base text-zinc-100 drop-shadow-[0_2px_3px_#000] lg:text-lg">Em que posso ajudar?</p>
           </div>
           <a href="#agrado" className="hidden min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border-2 border-yellow-500 bg-red-900 px-4 text-lg font-extrabold text-white hover:bg-red-800 lg:flex">
@@ -843,7 +843,7 @@ const SESSION_KEY = "exu_responde_chat_session";
           </a>
         </div>
 
-        <div className="flex h-[calc(100dvh-218px)] min-h-[440px] flex-col rounded-2xl border border-red-900 bg-[#0b0706] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.92)] sm:p-5 lg:h-full lg:min-h-0">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-red-900 bg-[#0b0706] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.92)] sm:p-5 lg:h-full lg:min-h-0">
 
           <div id="chat_container" ref={chatContainerRef} className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2 space-y-5 select-text" tabIndex={0} aria-label="Conversa com Exu" style={{ scrollbarGutter: "stable", overflowAnchor: "none" }}>
             
@@ -962,17 +962,17 @@ const SESSION_KEY = "exu_responde_chat_session";
 
           {/* BARRA DE CAMINHOS - FLOATING KEY CONTROLLERS */}
           {user && (
-            <div className="flex gap-1.5 sm:gap-2 pb-2 pt-3 border-t border-zinc-900 select-none w-full">
+            <div className="flex gap-1 sm:gap-2 pb-2 pt-3 border-t border-zinc-900 select-none w-full">
               <button
                 type="button"
                 onClick={() => {
                   AudioEngine.playCrystalBell();
                   setActiveModal("profile");
                 }}
-                className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-xs sm:text-base font-bold text-zinc-300 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
+                className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-xs min-[375px]:text-[13px] sm:text-base font-bold text-zinc-300 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
               >
                 <User className="hidden sm:block w-4 h-4 shrink-0" />
-                <span className="truncate">PERFIL</span>
+                <span className="truncate">Perfil</span>
               </button>
 
               <button
@@ -981,10 +981,10 @@ const SESSION_KEY = "exu_responde_chat_session";
                   AudioEngine.playCrystalBell();
                   setActiveModal("credits");
                 }}
-                className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-xs sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-amber-500 transition-all"
+                className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-xs min-[375px]:text-[13px] sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-amber-500 transition-all"
               >
                 <Coins className="hidden sm:block w-4 h-4 shrink-0" />
-                <span className="truncate">RECARGA</span>
+                <span className="truncate">Recarga</span>
               </button>
 
 
@@ -996,10 +996,10 @@ const SESSION_KEY = "exu_responde_chat_session";
     AudioEngine.playCrystalBell();
     setShowSupportModal(true);
   }}
-  className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-green-950/20 border border-zinc-700 hover:border-green-500/30 text-xs sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-green-400 transition-all"
+  className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-zinc-950 hover:bg-green-950/20 border border-zinc-700 hover:border-green-500/30 text-xs min-[375px]:text-[13px] sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-green-400 transition-all"
 >
   <HelpCircle className="hidden sm:block w-4 h-4 shrink-0" />
-  <span className="truncate">SUPORTE</span>
+  <span className="truncate">Suporte</span>
 </button>
 
 <button
@@ -1008,10 +1008,10 @@ const SESSION_KEY = "exu_responde_chat_session";
     AudioEngine.playCrystalBell();
     openLegalModal("termos");
   }}
-  className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-yellow-950/20 border border-zinc-700 hover:border-yellow-500/30 text-xs sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-yellow-500/90 transition-all"
+  className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-zinc-950 hover:bg-yellow-950/20 border border-zinc-700 hover:border-yellow-500/30 text-xs min-[375px]:text-[13px] sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-yellow-500/90 transition-all"
 >
   <ShieldCheck className="hidden sm:block w-4 h-4 shrink-0" />
-  <span className="truncate">LEGAL</span>
+  <span className="truncate">Legal</span>
 </button>
 
 
@@ -1024,10 +1024,10 @@ const SESSION_KEY = "exu_responde_chat_session";
                     AudioEngine.playCrystalBell();
                     setActiveModal("admin");
                   }}
-                  className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-red-950/20 border border-red-500/20 hover:border-red-500 text-xs sm:text-base font-bold text-red-100 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
+                  className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-red-950/20 border border-red-500/20 hover:border-red-500 text-xs min-[375px]:text-[13px] sm:text-base font-bold text-red-100 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
                 >
                   <Terminal className="hidden sm:block w-4 h-4 shrink-0" />
-                  <span className="truncate">PAINEL</span>
+                  <span className="truncate">Painel</span>
                 </button>
               )}
             </div>
@@ -1063,8 +1063,8 @@ const SESSION_KEY = "exu_responde_chat_session";
                 aria-label="Sua pergunta para Exu"
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void handleSendMessage(); } }}
-                placeholder={!user || user.credits >= 5 ? "Escreva sua pergunta para Exu" : "Você precisa de 5 créditos. Toque em Recarga."}
-                className="min-w-0 flex-1 resize-none rounded-xl border-2 border-red-900 bg-black px-4 py-3 text-[17px] leading-6 text-white placeholder-zinc-400 focus:border-yellow-500 focus:outline-none disabled:opacity-60"
+                placeholder={!user || user.credits >= 5 ? "Pergunte a Exu" : "Você precisa de 5 créditos. Toque em Recarga."}
+                className="w-full min-w-0 flex-1 resize-none rounded-xl border-2 border-red-900 bg-black px-4 py-3 text-[17px] leading-6 text-white placeholder-zinc-400 focus:border-yellow-500 focus:outline-none disabled:opacity-60"
               />
               <button
                 id="gpt_send_submit_btn"
@@ -1082,7 +1082,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                 
                 <span className="text-yellow-400">Cada consulta usa 5 créditos</span>
               </div>
-              <div className="flex items-center gap-2 text-zinc-300">
+              <div className="hidden items-center gap-2 text-zinc-300 sm:flex">
                 <button
                   type="button"
                   onClick={() => openLegalModal("termos")}
