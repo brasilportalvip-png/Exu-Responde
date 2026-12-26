@@ -83,6 +83,7 @@ test("Recados: 30 do livro e 30 de agrado, sem repetir antes da volta completa",
   const textos = JSON.stringify(L.RECADOS) + JSON.stringify(L.LIVRO_PARTES);
   assert.doesNotMatch(textos, /\bIA\b|intelig[eê]ncia artificial|simb[oó]lic|rob[oô]/i);
   assert.match(L.AGRADO_AVISO, /voluntário/);
+  assert.ok(L.RECADOS.agrado.every((r) => r.desenho), "todo agrado tem desenho");
 });
 
 test("Sofrimento grave não vira consulta", () => {
@@ -94,7 +95,6 @@ test("Tela: Magia do Tarot só nos Planos, livro e agrado na inicial, Cérebro s
   const app = ler("src/App.tsx");
   assert.doesNotMatch(app, /TAROT|<SpecialTarotPlan/);
   assert.match(app, /<SpecialOrderReturn \/>/);
-  assert.match(app, /<BookOffer \/>/);
   assert.match(app, /<RecadosDeExu/);
   assert.match(ler("src/components/PremiumCredits.tsx"), /<SpecialTarotPlan/);
   assert.doesNotMatch(app, /KnowledgeBrain|Cérebro/);
@@ -112,10 +112,21 @@ test("O baralho da casa tem as 78 cartas do livro, com O Louco", () => {
   assert.ok(!nomes.includes("O Cometa"));
 });
 
-test("Oráculos na tela: visitante entra na conta, cliente abre os quatro", () => {
+test("Cada assunto na sua página: a conversa não divide espaço com livro, oráculos nem agrado", () => {
   const app = ler("src/App.tsx");
-  assert.match(app, /activeModal === "oraculos" && user && \(/);
-  assert.match(app, /if \(user\) setActiveModal\("oraculos"\); else setShowEntranceModal\(true\)/);
+  const i = app.indexOf('{tela === "conversa" && (');
+  const conversa = app.slice(i, app.indexOf('{tela !== "conversa" && (', i));
+  assert.ok(i > 0 && conversa.includes("chat_container") && conversa.includes("campo_pergunta_gpt"));
+  assert.doesNotMatch(conversa, /<BookOffer|<Oraculos|<PaginaAgrado/);
+  for (const janela of new Set([...app.matchAll(/setActiveModal\("(\w+)"\)/g)].map((m) => m[1]))) {
+    assert.ok(app.includes(`{activeModal === "${janela}" && user`), `botão sem tela: ${janela}`);
+  }
+  assert.match(app, /tela === "livro" && <BookOffer \/>/);
+  assert.match(app, /tela === "agrado" && <PaginaAgrado \/>/);
+  assert.match(app, /tela === "oraculos" && \(user \?/);
+  for (const f of ["App.tsx", "components/Oraculos.tsx", "components/PortalEntrance.tsx", "components/PremiumCredits.tsx", "components/PaginaAgrado.tsx"]) {
+    assert.doesNotMatch(ler(`src/${f}`), /text-\[(\d|10|11)(\.\d)?px\]/, `${f}: letra pequena demais`);
+  }
   const tela = ler("src/components/Oraculos.tsx");
   for (const id of ["draw_tarot_action", "launch_buzios_action", "calc_numerology_action", "calc_astrology_action"]) assert.ok(tela.includes(id), id);
   for (const campo of ["personalityNumber", "karmicLessons", "moonSign"]) assert.ok(tela.includes(campo), campo);

@@ -93,7 +93,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
       className="space-y-6 font-sans select-none"
     >
       <div className="text-center max-w-xl mx-auto space-y-1 select-none">
-        <span className="text-[10px] font-mono tracking-widest text-red-500 font-bold uppercase">
+        <span className="text-xs font-mono tracking-wide text-red-500 font-bold uppercase">
           Abundância & Câmbio de Axé
         </span>
 
@@ -101,7 +101,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
           Créditos de Consulta Espiritual
         </h2>
 
-        <p className="text-xs text-zinc-400 leading-normal">
+        <p className="text-sm text-zinc-300 leading-normal">
           Para garantir o equilíbrio ético de Ifá, todas as consultas e
           análises profundas exigem uma fração de axé. Adquira créditos
           e evolua seus níveis.
@@ -109,7 +109,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
       </div>
 
       {checkoutError && (
-        <div className="max-w-xl mx-auto p-3 bg-red-950/40 border border-red-900/50 rounded-xl text-red-400 text-xs font-mono text-center">
+        <div className="max-w-xl mx-auto p-3 bg-red-950/40 border border-red-900/50 rounded-xl text-red-400 text-sm font-mono text-center">
           ⚠️ {checkoutError}
         </div>
       )}
@@ -125,13 +125,13 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
             }`}
           >
             {plan.popular && (
-              <span className="absolute top-3 right-3 text-[8.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-yellow-500 text-black tracking-wider uppercase shadow-sm">
+              <span className="absolute top-3 right-3 text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-yellow-500 text-black tracking-wider uppercase shadow-sm">
                 Mais Solicitado
               </span>
             )}
 
             <div>
-              <span className="text-zinc-500 font-mono text-[9px] uppercase tracking-wider block mb-1">
+              <span className="text-zinc-300 font-mono text-xs uppercase tracking-wider block mb-1">
                 Carga Astral
               </span>
 
@@ -146,14 +146,14 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
                   <span className="text-xl font-mono font-black text-yellow-400">
                     {plan.credits + plan.bonus}
                   </span>
-                  <span className="text-[10px] text-zinc-400 font-mono block">
+                  <span className="text-xs text-zinc-300 font-mono block">
                     Créditos Totais
                   </span>
                 </div>
               </div>
 
               {plan.bonus > 0 && (
-                <p className="text-[10px] text-yellow-500 font-mono uppercase font-bold flex items-center gap-1 mb-4 select-none">
+                <p className="text-xs text-yellow-500 font-mono uppercase font-bold flex items-center gap-1 mb-4 select-none">
                   <Gift className="w-3.5 h-3.5" />
                   Inclui +{plan.bonus} Bônus do Terreiro
                 </p>
@@ -162,7 +162,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
 
             <div className="mt-4 pt-4 border-t border-zinc-900 space-y-3">
               <div className="flex items-baseline gap-1">
-                <span className="text-xs font-mono text-zinc-500">
+                <span className="text-sm font-mono text-zinc-300">
                   R$
                 </span>
 
@@ -170,7 +170,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
                   {plan.price.toFixed(2).replace(".", ",")}
                 </span>
 
-                <span className="text-[10px] text-zinc-500 font-mono">
+                <span className="text-xs text-zinc-300 font-mono">
                   pix
                 </span>
               </div>
@@ -179,7 +179,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
                 id={`buy_plan_${plan.id}`}
                 onClick={() => checkoutPlan(plan)}
                 disabled={loadingPlanId === plan.id}
-                className="w-full py-2.5 font-bold bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black text-xs rounded-xl transition-all cursor-pointer select-none uppercase tracking-widest shadow-sm disabled:opacity-50"
+                className="w-full py-2.5 font-bold bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black text-sm rounded-xl transition-all cursor-pointer select-none uppercase tracking-wide shadow-sm disabled:opacity-50"
               >
                 {loadingPlanId === plan.id
                   ? "ABRINDO MERCADO PAGO..."

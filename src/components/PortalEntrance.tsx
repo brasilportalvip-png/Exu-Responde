@@ -435,11 +435,11 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
             >
               {/* Branding Titles */}
               <div className="text-center">
-                <span className="text-[11px] font-mono tracking-[0.45em] text-red-500 uppercase font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+                <span className="text-xs font-mono tracking-[0.45em] text-red-500 uppercase font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
                   Conselho Estratégico & Sabedoria Ancestral
                 </span>
                 <h1 
-                  className="text-5xl sm:text-6xl font-black tracking-[0.25em] text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-700 uppercase mt-4 select-none"
+                  className="text-5xl sm:text-6xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-700 uppercase mt-4 select-none"
                   style={{ textShadow: "0 0 25px rgba(245, 158, 11, 0.5), 0 5px 12px rgba(0,0,0,0.9)" }}
                 >
                   EXU RESPONDE
@@ -491,7 +491,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                     AudioEngine.playCrystalBell();
                   }
                 }}
-                className="group relative flex items-center justify-center gap-4 px-12 py-5 font-black text-xs tracking-[0.25em] text-black bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 hover:from-yellow-200 hover:to-amber-500 rounded-full shadow-[0_0_35px_rgba(245,158,11,0.45)] cursor-pointer overflow-hidden transition-all duration-300"
+                className="group relative flex items-center justify-center gap-4 px-12 py-5 font-black text-sm tracking-wider text-black bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 hover:from-yellow-200 hover:to-amber-500 rounded-full shadow-[0_0_35px_rgba(245,158,11,0.45)] cursor-pointer overflow-hidden transition-all duration-300"
               >
                 {/* Internal slide gloss decoration */}
                 <div className="absolute inset-0 w-1/2 h-full bg-white/20 transform -skew-x-[25deg] -translate-x-full group-hover:translate-x-[300%] transition-transform duration-1000" />
@@ -504,14 +504,14 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
               <div className="flex gap-4 items-center justify-center pt-2">
                 <button
                   onClick={() => setViewState("login")}
-                  className="text-xs font-mono font-bold tracking-widest text-yellow-500 hover:text-yellow-400 underline transition cursor-pointer"
+                  className="text-sm font-mono font-bold tracking-wide text-yellow-500 hover:text-yellow-400 underline transition cursor-pointer"
                 >
                   MINHA CONTA
                 </button>
               </div>
 
               {/* Disclaimer */}
-              <p className="text-[10px] text-zinc-500 max-w-xs leading-relaxed uppercase tracking-wider font-mono">
+              <p className="text-xs text-zinc-300 max-w-xs leading-relaxed uppercase tracking-wider font-mono">
                 Portal místico de sabedoria ancestral, numerologia sagrada & Ifá diaspórico.
               </p>
             </motion.div>
@@ -528,22 +528,22 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
               className="w-full relative mt-2 bg-black/55 border border-yellow-500/25 p-6 sm:p-8 rounded-3xl shadow-[0_25px_60px_rgba(0,0,0,0.98)] backdrop-blur-md transition-all duration-500"
             >
               {/* Corner Symbols */}
-              <div className="absolute top-4 left-4 text-xs text-yellow-500/70 font-bold">🔱</div>
-              <div className="absolute top-4 right-4 text-xs text-yellow-500/70 font-bold">🔱</div>
-              <div className="absolute bottom-4 left-4 text-xs text-yellow-500/70 font-bold">🔱</div>
-              <div className="absolute bottom-4 right-4 text-xs text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute top-4 left-4 text-sm text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute top-4 right-4 text-sm text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute bottom-4 left-4 text-sm text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute bottom-4 right-4 text-sm text-yellow-500/70 font-bold">🔱</div>
 
               <div className="text-center mb-6">
-                <h2 className="text-xl font-extrabold uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-500">
+                <h2 className="text-xl font-extrabold uppercase tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-500">
                   Cadastrar Identidade Sagrada
                 </h2>
-                <p className="text-xs text-zinc-400 mt-1 font-mono">
-                  Inscreva-se para obter seu perfil espiritual, mapa vibracional e Odu.
+                <p className="text-sm text-zinc-300 mt-1 font-mono">
+                  Cadastre-se para receber sua leitura inicial: signo, Lua e números.
                 </p>
               </div>
 
               {error && (
-                <div className="mb-4 text-red-500 text-xs font-mono bg-red-950/60 py-2.5 px-4 border border-red-900/60 rounded-xl text-center">
+                <div className="mb-4 text-red-500 text-sm font-mono bg-red-950/60 py-2.5 px-4 border border-red-900/60 rounded-xl text-center">
                   ⚠️ {error}
                 </div>
               )}
@@ -551,7 +551,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
               <form onSubmit={handleInitiateRegister} className="space-y-4 text-left">
                 {/* Nome completo de solteiro */}
                 <div>
-                  <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
+                  <label className="block text-xs font-mono font-bold tracking-wide text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
                     <User className="w-3 h-3 text-red-500" /> Nome Completo de Solteiro
                   </label>
                   <input
@@ -561,7 +561,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                     disabled={loading}
                     onChange={(e) => setBirthName(e.target.value)}
                     placeholder="Seu nome sem alterações de casamento"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black/70 text-amber-100 placeholder-zinc-600 focus:outline-none focus:border-yellow-500/70 transition-all font-mono text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black/70 text-amber-100 placeholder-zinc-400 focus:outline-none focus:border-yellow-500/70 transition-all font-mono text-sm"
                   />
                 </div>
 
@@ -569,7 +569,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Data de nascimento */}
                   <div>
-                    <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
+                    <label className="block text-xs font-mono font-bold tracking-wide text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
                       <Calendar className="w-3 h-3 text-red-500" /> Data de Nascimento
                     </label>
                     <input
@@ -584,8 +584,8 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
 
                   {/* Horário de nascimento */}
                   <div>
-                    <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
-                      <Clock className="w-3 h-3 text-zinc-500" /> Hora de seu nascimento (Opcional)
+                    <label className="block text-xs font-mono font-bold tracking-wide text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
+                      <Clock className="w-3 h-3 text-zinc-300" /> Hora de seu nascimento (Opcional)
                     </label>
                     <input
                       type="time"
@@ -599,7 +599,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
 
                 {/* Email */}
                 <div>
-                  <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
+                  <label className="block text-xs font-mono font-bold tracking-wide text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
                     <Mail className="w-3 h-3 text-red-500" /> E-mail de Contato
                   </label>
                   <input
@@ -609,13 +609,13 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                     disabled={loading}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="seu.email@exemplo.com"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black/70 text-amber-100 placeholder-zinc-600 focus:outline-none focus:border-yellow-500/70 transition-all font-mono text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black/70 text-amber-100 placeholder-zinc-400 focus:outline-none focus:border-yellow-500/70 transition-all font-mono text-sm"
                   />
                 </div>
 
                 {/* Senha */}
                 <div>
-                  <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
+                  <label className="block text-xs font-mono font-bold tracking-wide text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
                     <Lock className="w-3 h-3 text-red-500" /> Senha Segura
                   </label>
                   <div className="relative">
@@ -626,12 +626,12 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                       disabled={loading}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Crie sua senha sagrada"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black/70 text-amber-100 placeholder-zinc-700 focus:outline-none focus:border-yellow-500/70 transition-all font-mono text-sm"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black/70 text-amber-100 placeholder-zinc-400 focus:outline-none focus:border-yellow-500/70 transition-all font-mono text-sm"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-3 text-zinc-500 hover:text-zinc-300"
+                      className="absolute right-3.5 top-3 text-zinc-300 hover:text-zinc-300"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -661,7 +661,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                       onChange={(e) => setAgeConfirmed(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded border-zinc-700 bg-black text-yellow-500 focus:ring-0 cursor-pointer accent-yellow-500 shrink-0"
                     />
-                    <span className="text-[11px] text-zinc-300 group-hover:text-amber-100 leading-tight">
+                    <span className="text-xs text-zinc-300 group-hover:text-amber-100 leading-tight">
                       Declaro expressamente ter <strong className="text-yellow-400">18 anos de idade ou mais</strong> e plena capacidade civil.
                     </span>
                   </label>
@@ -675,7 +675,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                       onChange={(e) => setTermsAccepted(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded border-zinc-700 bg-black text-yellow-500 focus:ring-0 cursor-pointer accent-yellow-500 shrink-0"
                     />
-                    <span className="text-[11px] text-zinc-300 group-hover:text-amber-100 leading-tight">
+                    <span className="text-xs text-zinc-300 group-hover:text-amber-100 leading-tight">
                       Li e concordo com os{" "}
                       <button
                         type="button"
@@ -700,7 +700,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                       onChange={(e) => setPrivacyAccepted(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded border-zinc-700 bg-black text-yellow-500 focus:ring-0 cursor-pointer accent-yellow-500 shrink-0"
                     />
-                    <span className="text-[11px] text-zinc-300 group-hover:text-amber-100 leading-tight">
+                    <span className="text-xs text-zinc-300 group-hover:text-amber-100 leading-tight">
                       Li e concordo com a{" "}
                       <button
                         type="button"
@@ -720,10 +720,10 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full relative flex items-center justify-center gap-3 py-4 mt-2 font-extrabold tracking-[0.2em] text-black bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 hover:from-yellow-250 hover:to-amber-500 rounded-xl shadow-[0_4px_30px_rgba(234,179,8,0.35)] active:scale-[0.98] transition-all duration-300 cursor-pointer disabled:opacity-50 overflow-hidden"
+                  className="w-full relative flex items-center justify-center gap-3 py-4 mt-2 font-extrabold tracking-wider text-black bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 hover:from-yellow-250 hover:to-amber-500 rounded-xl shadow-[0_4px_30px_rgba(234,179,8,0.35)] active:scale-[0.98] transition-all duration-300 cursor-pointer disabled:opacity-50 overflow-hidden"
                 >
                   <Sparkles className="w-4 h-4 text-black stroke-[2.5]" />
-                  <span className="text-xs uppercase">TRAÇAR MEUS CAMINHOS 🔱</span>
+                  <span className="text-sm uppercase">TRAÇAR MEUS CAMINHOS 🔱</span>
                   <div className="absolute inset-x-0 bottom-0 h-[2px] bg-red-600 animate-pulse" />
                 </button>
               </form>
@@ -731,7 +731,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
               <div className="mt-5 text-center pt-3 border-t border-zinc-900">
                 <button
                   onClick={() => setViewState("login")}
-                  className="text-xs font-mono text-zinc-400 hover:text-yellow-500 transition cursor-pointer"
+                  className="text-sm font-mono text-zinc-300 hover:text-yellow-500 transition cursor-pointer"
                 >
                   Já tem uma conta? <span className="underline font-bold text-yellow-500">Conecte-se</span>
                 </button>
@@ -750,16 +750,16 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
               className="w-full relative mt-2 bg-black/55 border border-yellow-500/25 p-6 sm:p-8 rounded-3xl shadow-[0_25px_60px_rgba(0,0,0,0.98)] backdrop-blur-md transition-all duration-500"
             >
               {/* Corner Symbols */}
-              <div className="absolute top-4 left-4 text-xs text-yellow-500/70 font-bold">🔱</div>
-              <div className="absolute top-4 right-4 text-xs text-yellow-500/70 font-bold">🔱</div>
-              <div className="absolute bottom-4 left-4 text-xs text-yellow-500/70 font-bold">🔱</div>
-              <div className="absolute bottom-4 right-4 text-xs text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute top-4 left-4 text-sm text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute top-4 right-4 text-sm text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute bottom-4 left-4 text-sm text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute bottom-4 right-4 text-sm text-yellow-500/70 font-bold">🔱</div>
 
               <div className="text-center mb-6">
-                <h2 className="text-xl font-extrabold uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-500">
+                <h2 className="text-xl font-extrabold uppercase tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-500">
                   Verificação de E-mail
                 </h2>
-                <p className="text-xs text-zinc-400 mt-1 font-mono">
+                <p className="text-sm text-zinc-300 mt-1 font-mono">
                   Ativação segura e anti-fraude de novo buscador.
                 </p>
               </div>
@@ -768,19 +768,19 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
 
 
 <div className="mb-4 bg-amber-950/45 border border-amber-500/35 p-4 rounded-xl text-left">
-  <div className="flex items-center gap-2 text-yellow-500 text-xs font-mono font-bold uppercase mb-2">
+  <div className="flex items-center gap-2 text-yellow-500 text-sm font-mono font-bold uppercase mb-2">
     <Mail className="w-4 h-4" />
     VERIFICAÇÃO REAL DE E-MAIL
   </div>
 
-  <p className="text-[11px] text-zinc-300 font-mono leading-relaxed">
+  <p className="text-xs text-zinc-300 font-mono leading-relaxed">
     Enviamos um link de confirmação para{" "}
     <span className="text-yellow-400 underline font-semibold">
       {email}
     </span>.
   </p>
 
-  <p className="text-[11px] text-zinc-400 font-mono leading-relaxed mt-2">
+  <p className="text-xs text-zinc-300 font-mono leading-relaxed mt-2">
     Abra seu e-mail, clique no link de confirmação e depois volte
     para esta tela para concluir sua entrada no portal.
   </p>
@@ -788,7 +788,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
 
 
               {error && (
-                <div className="mb-4 text-red-500 text-xs font-mono bg-red-950/60 py-2.5 px-4 border border-red-900/60 rounded-xl text-center">
+                <div className="mb-4 text-red-500 text-sm font-mono bg-red-950/60 py-2.5 px-4 border border-red-900/60 rounded-xl text-center">
                   ⚠️ {error}
                 </div>
               )}
@@ -803,19 +803,19 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
   <button
     type="submit"
     disabled={loading}
-    className="w-full relative flex items-center justify-center gap-3 py-4 mt-2 font-extrabold tracking-[0.2em] text-black bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 hover:from-yellow-250 hover:to-amber-500 rounded-xl shadow-[0_4px_30px_rgba(234,179,8,0.35)] active:scale-[0.98] transition-all duration-300 cursor-pointer disabled:opacity-50 overflow-hidden"
+    className="w-full relative flex items-center justify-center gap-3 py-4 mt-2 font-extrabold tracking-wider text-black bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 hover:from-yellow-250 hover:to-amber-500 rounded-xl shadow-[0_4px_30px_rgba(234,179,8,0.35)] active:scale-[0.98] transition-all duration-300 cursor-pointer disabled:opacity-50 overflow-hidden"
   >
     {loading ? (
       <>
         <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs">
+        <span className="text-sm">
           CONFIRMANDO IDENTIDADE...
         </span>
       </>
     ) : (
       <>
         <CheckCircle className="w-4 h-4 text-black stroke-[2.5]" />
-        <span className="text-xs uppercase">
+        <span className="text-sm uppercase">
           JÁ CONFIRMEI MEU E-MAIL
         </span>
       </>
@@ -828,7 +828,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
               <div className="mt-5 text-center pt-3 border-t border-zinc-900 flex flex-col gap-2">
                 <button
                   onClick={() => setViewState("register")}
-                  className="text-xs font-mono text-zinc-500 hover:text-zinc-300 transition cursor-pointer"
+                  className="text-sm font-mono text-zinc-300 hover:text-zinc-300 transition cursor-pointer"
                 >
                   ← Voltar e Corrigir Cadastro
                 </button>
@@ -847,22 +847,22 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
               className="w-full relative mt-2 bg-black/55 border border-yellow-500/25 p-6 sm:p-8 rounded-3xl shadow-[0_25px_60px_rgba(0,0,0,0.98)] backdrop-blur-md transition-all duration-500"
             >
               {/* Corner Symbols */}
-              <div className="absolute top-4 left-4 text-xs text-yellow-500/70 font-bold">🔱</div>
-              <div className="absolute top-4 right-4 text-xs text-yellow-500/70 font-bold">🔱</div>
-              <div className="absolute bottom-4 left-4 text-xs text-yellow-500/70 font-bold">🔱</div>
-              <div className="absolute bottom-4 right-4 text-xs text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute top-4 left-4 text-sm text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute top-4 right-4 text-sm text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute bottom-4 left-4 text-sm text-yellow-500/70 font-bold">🔱</div>
+              <div className="absolute bottom-4 right-4 text-sm text-yellow-500/70 font-bold">🔱</div>
 
               <div className="text-center mb-6">
-                <h2 className="text-xl font-extrabold uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-500">
+                <h2 className="text-xl font-extrabold uppercase tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-500">
                   Minha Conta
                 </h2>
-                <p className="text-xs text-zinc-400 mt-1 font-mono">
+                <p className="text-sm text-zinc-300 mt-1 font-mono">
                   Identifique suas correntes para entrar em seu painel espiritual.
                 </p>
               </div>
 
               {error && (
-                <div className="mb-4 text-red-500 text-xs font-mono bg-red-950/60 py-2.5 px-4 border border-red-900/60 rounded-xl text-center">
+                <div className="mb-4 text-red-500 text-sm font-mono bg-red-950/60 py-2.5 px-4 border border-red-900/60 rounded-xl text-center">
                   ⚠️ {error}
                 </div>
               )}
@@ -870,7 +870,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
               <form onSubmit={handleLogin} className="space-y-4 text-left">
                 {/* Email */}
                 <div>
-                  <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
+                  <label className="block text-xs font-mono font-bold tracking-wide text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
                     <Mail className="w-3 h-3 text-red-500" /> E-mail Registrado
                   </label>
                   <input
@@ -886,7 +886,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
 
                 {/* Senha */}
                 <div>
-                  <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
+                  <label className="block text-xs font-mono font-bold tracking-wide text-zinc-300 uppercase mb-1.5 flex items-center gap-1.5">
                     <Lock className="w-3 h-3 text-red-500" /> Senha Espiritual
                   </label>
                   <div className="relative">
@@ -897,12 +897,12 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                       disabled={loading}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Sua senha de segurança"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black/70 text-amber-100 placeholder-zinc-700 focus:outline-none focus:border-yellow-500/70 transition-all font-mono text-sm"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black/70 text-amber-100 placeholder-zinc-400 focus:outline-none focus:border-yellow-500/70 transition-all font-mono text-sm"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-3 text-zinc-500 hover:text-zinc-300"
+                      className="absolute right-3.5 top-3 text-zinc-300 hover:text-zinc-300"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -915,17 +915,17 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full relative flex items-center justify-center gap-3 py-4 mt-2 font-extrabold tracking-[0.2em] text-black bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 hover:from-yellow-250 hover:to-amber-500 rounded-xl shadow-[0_4px_30px_rgba(234,179,8,0.35)] active:scale-[0.98] transition-all duration-300 cursor-pointer disabled:opacity-50 overflow-hidden"
+                  className="w-full relative flex items-center justify-center gap-3 py-4 mt-2 font-extrabold tracking-wider text-black bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 hover:from-yellow-250 hover:to-amber-500 rounded-xl shadow-[0_4px_30px_rgba(234,179,8,0.35)] active:scale-[0.98] transition-all duration-300 cursor-pointer disabled:opacity-50 overflow-hidden"
                 >
                   {loading ? (
                     <>
                       <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                      <span className="text-xs">CONECTANDO AO ORÁCULO...</span>
+                      <span className="text-sm">CONECTANDO AO ORÁCULO...</span>
                     </>
                   ) : (
                     <>
                       <LogIn className="w-4 h-4 text-black stroke-[2.5]" />
-                      <span className="text-xs uppercase">ENTRAR NO PORTAL</span>
+                      <span className="text-sm uppercase">ENTRAR NO PORTAL</span>
                     </>
                   )}
                   <div className="absolute inset-x-0 bottom-0 h-[2px] bg-red-600 animate-pulse" />
@@ -935,7 +935,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                   type="button"
                   onClick={handleForgotPassword}
                   disabled={loading}
-                  className="w-full text-center text-[10px] font-mono font-bold tracking-widest text-zinc-500 hover:text-yellow-500 transition cursor-pointer disabled:opacity-50"
+                  className="w-full text-center text-xs font-mono font-bold tracking-wide text-zinc-300 hover:text-yellow-500 transition cursor-pointer disabled:opacity-50"
                 >
                   ESQUECI MINHA SENHA
                 </button>
@@ -946,13 +946,13 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
               <div className="mt-5 text-center pt-3 border-t border-zinc-900 flex flex-col gap-2">
                 <button
                   onClick={() => setViewState("register")}
-                  className="text-xs font-mono text-zinc-400 hover:text-yellow-500 transition cursor-pointer"
+                  className="text-sm font-mono text-zinc-300 hover:text-yellow-500 transition cursor-pointer"
                 >
                   Novo peregrino? <span className="underline font-bold text-yellow-500">Faça o Cadastro Obrigatório</span>
                 </button>
                 <button
                   onClick={() => setViewState("splash")}
-                  className="text-[10px] font-mono text-zinc-650 hover:text-zinc-400 transition cursor-pointer font-bold mt-2"
+                  className="text-xs font-mono text-zinc-650 hover:text-zinc-300 transition cursor-pointer font-bold mt-2"
                 >
                   ← Voltar para a Tela Principal
                 </button>
@@ -962,18 +962,18 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
         </AnimatePresence>
 
         {/* Traditional Ethos Disclosure */}
-        <div className="mt-4 text-[10px] text-zinc-400 space-y-2.5 leading-relaxed max-w-sm px-4 bg-black/40 p-3.5 rounded-2xl backdrop-blur-md border border-zinc-900/60 uppercase font-mono tracking-wider text-center">
-          <p className="text-zinc-500">
+        <div className="mt-4 text-xs text-zinc-300 space-y-2.5 leading-relaxed max-w-sm px-4 bg-black/40 p-3.5 rounded-2xl backdrop-blur-md border border-zinc-900/60 uppercase font-mono tracking-wider text-center">
+          <p className="text-zinc-300">
             O oráculo de Exu oferece consultas e orientações ancestrais voltadas ao autoconhecimento, à tradição de terreiro e aos caminhos da vida.
           </p>
-          <div className="flex justify-center gap-4 text-[9px] text-zinc-500">
+          <div className="flex justify-center gap-4 text-xs text-zinc-300">
             <span>🛡️ SEGURO</span>
             <span>✨ ANCESTRAL</span>
             <span>⚖️ EQUILIBRADO</span>
           </div>
 
           {/* Legal Compliance and LGPD Links */}
-          <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[9px] font-mono text-zinc-400">
+          <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-mono text-zinc-300">
             <button
               type="button"
               onClick={() => openLegal("termos")}
@@ -981,7 +981,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
             >
               Termos de Uso
             </button>
-            <span className="text-zinc-600">•</span>
+            <span className="text-zinc-300">•</span>
             <button
               type="button"
               onClick={() => openLegal("privacidade")}
@@ -989,7 +989,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
             >
               Privacidade & LGPD
             </button>
-            <span className="text-zinc-600">•</span>
+            <span className="text-zinc-300">•</span>
             <button
               type="button"
               onClick={() => openLegal("responsabilidade")}

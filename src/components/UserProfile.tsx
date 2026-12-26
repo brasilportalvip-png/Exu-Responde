@@ -133,15 +133,15 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
 </div>
             
             <div>
-              <span className="text-[10px] font-mono tracking-widest text-red-500 font-bold uppercase">Patamar de Sabedoria</span>
+              <span className="text-xs font-mono tracking-wide text-red-500 font-bold uppercase">Patamar de Sabedoria</span>
               <h2 className="text-xl font-black text-amber-100 tracking-wider uppercase mt-0.5">{user.level}</h2>
-              <p className="text-xs text-zinc-400 font-mono tracking-wide mt-1">ACÚMULO DE ENERGIA: <strong className="text-yellow-400">{user.xp} XP</strong></p>
+              <p className="text-sm text-zinc-300 font-mono tracking-wide mt-1">ACÚMULO DE ENERGIA: <strong className="text-yellow-400">{user.xp} XP</strong></p>
             </div>
           </div>
 
           {/* Progress Bar of Evolution */}
           <div className="space-y-1.5 select-none">
-            <div className="flex justify-between text-[10px] font-mono text-zinc-500">
+            <div className="flex justify-between text-xs font-mono text-zinc-300">
               <span className="uppercase">Progresso da Coroa</span>
               <span>{user.xp} / {maxThreshold} XP</span>
             </div>
@@ -155,7 +155,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
               />
             </div>
 
-            <div className="flex justify-between text-[9px] font-mono text-zinc-600">
+            <div className="flex justify-between text-xs font-mono text-zinc-300">
               <span>{prevVal} XP</span>
               <span className="uppercase text-yellow-500/80 font-semibold">PRÓXIMO PATAMAR: {maxThreshold} XP</span>
             </div>
@@ -164,8 +164,8 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
 
         {/* Tactical Elemental Balancing Grid */}
         <div className="bg-zinc-950/80 border border-red-950/40 p-6 rounded-3xl backdrop-blur-md">
-          <h3 className="text-xs font-mono font-bold tracking-widest text-yellow-500 uppercase mb-1">Equilíbrio dos seus elementos</h3>
-          <p className="mb-4 text-xs leading-relaxed text-zinc-300">
+          <h3 className="text-sm font-mono font-bold tracking-wide text-yellow-500 uppercase mb-1">Equilíbrio dos seus elementos</h3>
+          <p className="mb-4 text-sm leading-relaxed text-zinc-300">
             {user.planetasNatais?.length
               ? `No seu nascimento: ${user.planetasNatais.map((a) => `${a.astro} em ${a.signo}`).join(", ")}.`
               : "Preencha nome de batismo e data de nascimento para ver onde estavam os astros."}
@@ -175,11 +175,11 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
             {elements.map((el, i) => (
               <div key={`elem_${i}_${el.name}`} className="bg-zinc-900/50 border border-zinc-900/80 p-4 rounded-xl space-y-2">
                 <div className="flex items-center gap-2 justify-between">
-                  <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="flex items-center gap-2 text-sm text-zinc-300">
                     {el.icon}
                     <span className="font-medium">{el.name}</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-yellow-400">{el.value}%</span>
+                  <span className="text-sm font-mono font-bold text-yellow-400">{el.value}%</span>
                 </div>
                 {/* Horizontal element progress bar */}
                 <div className="w-full h-1.5 bg-black rounded-lg overflow-hidden">
@@ -192,7 +192,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
 
         {/* Achievements list */}
         <div className="bg-zinc-950/80 border border-red-950/40 p-6 rounded-3xl backdrop-blur-md">
-          <h3 className="text-xs font-mono font-bold tracking-widest text-yellow-500 uppercase mb-4">Conquistas de Luz Astral</h3>
+          <h3 className="text-sm font-mono font-bold tracking-wide text-yellow-500 uppercase mb-4">Conquistas de Luz Astral</h3>
           
           <div className="space-y-3.5 select-none">
             {MILESTONES_DATA.map((item, mIdx) => {
@@ -209,18 +209,18 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center border text-base shadow-sm ${
-                      attained ? 'bg-black border-yellow-500/40 text-yellow-400' : 'bg-zinc-900 border-zinc-800 text-zinc-600'
+                      attained ? 'bg-black border-yellow-500/40 text-yellow-400' : 'bg-zinc-900 border-zinc-800 text-zinc-300'
                     }`}>
                       {attained ? "⚜️" : "🔒"}
                     </div>
                     <div>
-                      <h4 className="text-amber-100 font-bold text-xs tracking-wider uppercase">{item.title}</h4>
-                      <p className="text-[11px] text-zinc-400 mt-0.5 leading-normal">{item.desc}</p>
+                      <h4 className="text-amber-100 font-bold text-sm tracking-wider uppercase">{item.title}</h4>
+                      <p className="text-xs text-zinc-300 mt-0.5 leading-normal">{item.desc}</p>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-[9px] font-mono px-2 py-1 rounded bg-black/80 border border-yellow-500/20 text-yellow-400 uppercase font-bold">
+                    <span className="text-xs font-mono px-2 py-1 rounded bg-black/80 border border-yellow-500/20 text-yellow-400 uppercase font-bold">
                       +{item.xp} XP
                     </span>
                   </div>
@@ -236,36 +236,36 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
       <div className="lg:col-span-1">
         <div className="bg-zinc-950/80 border border-red-950/40 p-6 rounded-3xl backdrop-blur-md relative">
           
-          <h3 className="text-xs font-mono font-bold tracking-widest text-yellow-500 uppercase mb-4 border-b border-red-950/30 pb-2">Identidade Cósmica</h3>
+          <h3 className="text-sm font-mono font-bold tracking-wide text-yellow-500 uppercase mb-4 border-b border-red-950/30 pb-2">Identidade Cósmica</h3>
 
-          <form onSubmit={saveProfileData} className="space-y-4 font-mono text-xs text-left">
+          <form onSubmit={saveProfileData} className="space-y-4 font-mono text-sm text-left">
             
             <div className="space-y-1.5">
-              <label htmlFor="pref_name" className="block text-zinc-400 uppercase font-bold">Apelido Preferido</label>
+              <label htmlFor="pref_name" className="block text-zinc-300 uppercase font-bold">Apelido Preferido</label>
               <input
                 id="pref_name"
                 type="text"
                 required
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-red-950 bg-black text-amber-100 placeholder-zinc-700 focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
+                className="w-full px-3 py-2 rounded-lg border border-red-950 bg-black text-amber-100 placeholder-zinc-400 focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="birth_full_name" className="block text-zinc-400 uppercase font-bold">Nome de Batismo</label>
+              <label htmlFor="birth_full_name" className="block text-zinc-300 uppercase font-bold">Nome de Batismo</label>
               <input
                 id="birth_full_name"
                 type="text"
                 placeholder="Insira para calcular a Expressão"
                 value={birthName}
                 onChange={(e) => setBirthName(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-red-950 bg-black text-amber-100 placeholder-zinc-700 focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
+                className="w-full px-3 py-2 rounded-lg border border-red-950 bg-black text-amber-100 placeholder-zinc-400 focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="birth_date_pref" className="block text-zinc-400 uppercase font-bold">Data de Nascimento</label>
+              <label htmlFor="birth_date_pref" className="block text-zinc-300 uppercase font-bold">Data de Nascimento</label>
               <input
                 id="birth_date_pref"
                 type="date"
@@ -276,7 +276,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="birth_time_pref" className="block text-zinc-400 uppercase font-bold">Hora de seu nascimento</label>
+              <label htmlFor="birth_time_pref" className="block text-zinc-300 uppercase font-bold">Hora de seu nascimento</label>
               <input
                 id="birth_time_pref"
                 type="time"
@@ -287,25 +287,25 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="birth_place_pref" className="block text-zinc-400 uppercase font-bold">Local de Nascimento</label>
+              <label htmlFor="birth_place_pref" className="block text-zinc-300 uppercase font-bold">Local de Nascimento</label>
               <input
                 id="birth_place_pref"
                 type="text"
                 placeholder="Ex: Salvador, BA - Brasil"
                 value={birthPlace}
                 onChange={(e) => setBirthPlace(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-red-950 bg-black text-amber-100 placeholder-zinc-700 focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
+                className="w-full px-3 py-2 rounded-lg border border-red-950 bg-black text-amber-100 placeholder-zinc-400 focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
               />
             </div>
 
             {errorMsg && (
-              <div className="text-[11px] font-semibold text-red-400 bg-red-950/40 py-2 px-3 border border-red-900/40 rounded-lg text-center font-sans">
+              <div className="text-xs font-semibold text-red-400 bg-red-950/40 py-2 px-3 border border-red-900/40 rounded-lg text-center font-sans">
                 ⚠️ {errorMsg}
               </div>
             )}
 
             {successMsg && (
-              <div className="text-[11px] font-semibold text-emerald-400 bg-emerald-950/20 py-2 border border-emerald-900/30 rounded-lg text-center font-sans">
+              <div className="text-xs font-semibold text-emerald-400 bg-emerald-950/20 py-2 border border-emerald-900/30 rounded-lg text-center font-sans">
                 ✓ {successMsg}
               </div>
             )}
@@ -314,7 +314,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
               id="save_profile_settings"
               type="submit"
               disabled={updating}
-              className="w-full py-2.5 font-bold bg-zinc-900 hover:bg-zinc-800 border border-yellow-500/30 hover:border-yellow-500 text-yellow-400 rounded-lg transition-all cursor-pointer uppercase text-xs"
+              className="w-full py-2.5 font-bold bg-zinc-900 hover:bg-zinc-800 border border-yellow-500/30 hover:border-yellow-500 text-yellow-400 rounded-lg transition-all cursor-pointer uppercase text-sm"
             >
               {updating ? "RE-ASSINANDO NAS FOLHAS..." : "SALVAR ALTERAÇÕES"}
             </button>
