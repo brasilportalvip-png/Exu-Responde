@@ -77,6 +77,10 @@ const ANO: Record<number, [string, string]> = {
   7: ['introspecção, estudo, espiritualidade', 'o que o seu silêncio está tentando mostrar?'],
   8: ['colheita material, poder, negócios', 'o que você plantou e ainda não foi buscar?'],
   9: ['encerrar, limpar, perdoar e soltar', 'o que já acabou e você ainda carrega?'],
+  // 11, 22 e 33 não se reduzem: estão no capítulo dos significados dos números.
+  11: ['ajustar os ideais à realidade, com fé', 'que sonho seu ainda não encostou no chão?'],
+  22: ['pensar grande, sem ser só por interesse próprio', 'o que você quer construir que também serve aos outros?'],
+  33: ['voltar-se aos outros, com amor, tolerância e simpatia', 'quem está esperando a sua mão, e de quem você espera uma?'],
 };
 
 const DE_VOLTA: Record<Tema, string> = {
@@ -97,6 +101,23 @@ const faz = (dias: number) => (dias <= 0 ? 'Hoje mesmo' : dias === 1 ? 'Ontem' :
 const encurta = (t: string, n = 110) => { const l = t.replace(/\s+/g, ' ').trim(); return l.length <= n ? l : `${l.slice(0, n).replace(/\s+\S*$/, '')}…`; };
 const diaCivil = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / 864e5);
 export const ultimaPergunta = (mensagens: ChatMessage[]) => [...mensagens].reverse().find((m) => m.sender === 'user' && m.text.trim().length > 12);
+
+export const chamadoDaPorta = (agora = new Date()) =>
+  `Laroyê! ${horaDo(agora)}. Diga o dia em que você nasceu, e eu digo quem bateu na minha porteira.`;
+
+/** O que Exu diz a quem ainda não tem conta: só a conta do nascimento que a pessoa informou. */
+export function palavraDaPorta(dia: string, p: Pick<UserProfile, 'signoSolar' | 'elementoSigno' | 'planetaRegente' | 'luaNatal' | 'destinyNumber' | 'personalYear'>): { conta: string; pergunta: string } {
+  const semana = ['num **domingo**', 'numa **segunda-feira**, que é o meu dia', 'numa **terça-feira**', 'numa **quarta-feira**', 'numa **quinta-feira**', 'numa **sexta-feira**', 'num **sábado**'][new Date(`${dia}T12:00:00Z`).getUTCDay()];
+  const ano = p.personalYear ? ANO[p.personalYear] : undefined;
+  return {
+    conta: [
+      `Você nasceu ${semana}, com o Sol em **${p.signoSolar}**, signo de ${p.elementoSigno}, regido por ${(p.planetaRegente || '').replace('/', ' e ')}.${p.luaNatal ? ` A Lua estava em **${p.luaNatal}**.` : ''}`,
+      `O seu número de destino é o **${p.destinyNumber}**: ${NUMERO[p.destinyNumber || 0]}.`,
+      ano ? `Você está no seu ano pessoal **${p.personalYear}**: ${ano[0]}.` : '',
+    ].filter(Boolean).join('\n\n'),
+    pergunta: ano ? `Agora me responda: ${ano[1]}` : 'Agora me responda: o que trouxe você até a porteira?',
+  };
+}
 
 /** A primeira palavra de Exu na visita, feita só com o que a pessoa cadastrou ou já perguntou. */
 export function saudacaoDeExu(user: UserProfile, mensagens: ChatMessage[], agora = new Date()): string {
