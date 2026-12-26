@@ -1,4 +1,4 @@
-import { TAROT_PLAN, whatsappLink } from '../../server/specialPlans';
+import { TAROT_PLAN, whatsappLink } from '../../server/specialPlans.js';
 
 /** O livro da casa, vendido em PDF. Os números foram contados no próprio arquivo. */
 export const LIVRO = {

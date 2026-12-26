@@ -26,11 +26,11 @@ import {
   idempotencyKeySchema,
   parseBirthDateStrict,
   isValidIanaTimeZone,
-} from "../server/validation.ts";
-import { toPublicUserDTO, type PublicUserDTO } from "../server/dto.ts";
-import { getSpecialPlan, type SpecialPlan } from "../server/specialPlans.ts";
-import { getUserDateTimeContext } from "../server/time.ts";
-import { classifyQuestionIntent, type IntentCategory } from "../server/intent.ts";
+} from "../server/validation.js";
+import { toPublicUserDTO, type PublicUserDTO } from "../server/dto.js";
+import { getSpecialPlan, type SpecialPlan } from "../server/specialPlans.js";
+import { getUserDateTimeContext } from "../server/time.js";
+import { classifyQuestionIntent, type IntentCategory } from "../server/intent.js";
 import {
   checkAtomicDurableRateLimit,
   executeCreditDebitTransactional as executeCreditDebitTransactionalCore,
@@ -48,18 +48,18 @@ import {
   type IdempotencyRecord,
   type ReconcileOptions,
   type ReconcileResult,
-} from "../server/credits.ts";
+} from "../server/credits.js";
 import {
   getClientIp,
   createAppCheckMiddleware,
   recordSecurityAudit,
-} from "../server/security.ts";
+} from "../server/security.js";
 import {
   CREDIT_PLANS,
   getPlanById,
   verifyMercadoPagoSignature,
-} from "../server/mercadopago.ts";
-import { queueAndSendPurchaseEmails } from "../server/email.ts";
+} from "../server/mercadopago.js";
+import { queueAndSendPurchaseEmails } from "../server/email.js";
 import { ligarBanco } from "../serverlib/_firebaseAdmin.js";
 import { cerebroHandler } from "../serverlib/cerebro.js";
 import { perfilNatal, type PerfilNatal } from "../serverlib/pessoa.js";

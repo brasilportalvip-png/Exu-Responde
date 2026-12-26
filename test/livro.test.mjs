@@ -211,3 +211,20 @@ test("Toda chamada ao servidor leva sessão e selo antibot", () => {
   const arquivos = fs.readdirSync(path.join(raiz, "src"), { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f) && !/(^|[\\/])api\.ts$/.test(f));
   for (const f of arquivos) assert.doesNotMatch(ler(path.join("src", f)), /(^|[^\w.])fetch\(/m, `${f}: use apiFetch`);
 });
+
+test("Tudo que o servidor importa tem extensão .js, como a Vercel exige", () => {
+  const vistos = new Set();
+  const seguir = (arquivo) => {
+    if (vistos.has(arquivo)) return;
+    vistos.add(arquivo);
+    const codigo = fs.readFileSync(arquivo, "utf8");
+    for (const [linha, caminho] of codigo.matchAll(/^(?:import|export)\s(?!type\b)[^;]*?from\s*["'](\.[^"']+)["']/gm)) {
+      assert.match(caminho, /\.js$/, `${path.relative(raiz, arquivo)}: ${linha.slice(-80)}`);
+      const js = path.resolve(path.dirname(arquivo), caminho);
+      const ts = js.replace(/\.js$/, ".ts");
+      if (fs.existsSync(ts)) seguir(ts); else assert.ok(fs.existsSync(js), `não existe: ${caminho}`);
+    }
+  };
+  seguir(path.join(raiz, "api/index.ts"));
+  assert.ok(vistos.size > 20);
+});
