@@ -9,3 +9,6 @@ coverage/
 
 .vercel
 .env*.local
+
+# Livro da casa: nunca vai para o repositório
+data/rag-brain/

@@ -35,23 +35,15 @@ export interface UserProfile {
   legalConsentAt?: string;
 
   // Custom generated spiritual and astrological parameters
-  oduPrincipal?: string;
-  oduNumero?: string;
-  oduTipo?: string;
-  oduElemento?: string;
-  oduLicao?: string;
-
   signoSolar?: string;
   elementoSigno?: string;
   planetaRegente?: string;
 
+  luaNatal?: string;
+  faseLua?: string;
+  planetasNatais?: Array<{ astro: string; signo: string }>;
   elementoDominante?: string;
-  elementoNumerologico?: string;
-
-  orixaAfinidade?: string;
-  exuAfinidade?: string;
-  arquetipoDominante?: string;
-  assinaturaEnergetica?: string;
+  /** Parte dos astros do nascimento em cada elemento, em porcentagem. */
   mapaVibracional?: { Fogo: number; Terra: number; Ar: number; Agua: number };
 
   // Custom numerology parameters

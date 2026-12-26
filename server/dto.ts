@@ -19,24 +19,15 @@ export interface PublicUserDTO {
   createdAt: string;
   emailVerified: boolean;
 
-  // Parâmetros espirituais calculados legítimos
-  oduPrincipal?: string;
-  oduNumero?: string;
-  oduTipo?: string;
-  oduElemento?: string;
-  oduLicao?: string;
-
+  // Contas de nascimento, refeitas a cada resposta (ver contaPublica)
   signoSolar?: string;
   elementoSigno?: string;
   planetaRegente?: string;
 
+  luaNatal?: string;
+  faseLua?: string;
+  planetasNatais?: Array<{ astro: string; signo: string }>;
   elementoDominante?: string;
-  elementoNumerologico?: string;
-
-  orixaAfinidade?: string;
-  exuAfinidade?: string;
-  arquetipoDominante?: string;
-  assinaturaEnergetica?: string;
   mapaVibracional?: { Fogo: number; Terra: number; Ar: number; Agua: number };
 
   destinyNumber?: number;
@@ -61,25 +52,6 @@ export function toPublicUserDTO(docId: string, rawData: Record<string, any>): Pu
     avatarSeed: rawData.avatarSeed || "eleg_seed_1",
     createdAt: rawData.createdAt || new Date().toISOString(),
     emailVerified: Boolean(rawData.emailVerified),
-
-    oduPrincipal: rawData.oduPrincipal,
-    oduNumero: rawData.oduNumero,
-    oduTipo: rawData.oduTipo,
-    oduElemento: rawData.oduElemento,
-    oduLicao: rawData.oduLicao,
-
-    signoSolar: rawData.signoSolar,
-    elementoSigno: rawData.elementoSigno,
-    planetaRegente: rawData.planetaRegente,
-
-    elementoDominante: rawData.elementoDominante,
-    elementoNumerologico: rawData.elementoNumerologico,
-
-    orixaAfinidade: rawData.orixaAfinidade,
-    exuAfinidade: rawData.exuAfinidade,
-    arquetipoDominante: rawData.arquetipoDominante,
-    assinaturaEnergetica: rawData.assinaturaEnergetica,
-    mapaVibracional: rawData.mapaVibracional,
 
     destinyNumber: rawData.destinyNumber !== undefined ? Number(rawData.destinyNumber) : undefined,
     soulNumber: rawData.soulNumber !== undefined ? Number(rawData.soulNumber) : undefined,

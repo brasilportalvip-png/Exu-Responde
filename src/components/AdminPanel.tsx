@@ -3,19 +3,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from "react";
+import React, { lazy, Suspense, useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { Users, BarChart3, BookOpen, Settings, Plus, Key, Terminal, RefreshCw, Layers } from "lucide-react";
+import { Users, BarChart3, BookOpen, Brain, Terminal, RefreshCw } from "lucide-react";
 import { AudioEngine } from "./AudioEngine";
 import { UserProfile, KnowledgeItem } from "../types";
 import { auth } from "../firebase";
 import { apiFetch } from "../api";
 
+const KnowledgeBrain = lazy(() => import("./KnowledgeBrain").then((m) => ({ default: m.KnowledgeBrain })));
+
 interface AdminPanelProps {
   user: UserProfile;
 }
 
-type AdminSubTab = "analytics" | "knowledge" | "users" | "logs";
+type AdminSubTab = "analytics" | "cerebro" | "knowledge" | "users" | "logs";
 
 export default function AdminPanel({ user }: AdminPanelProps) {
   const [activeSubTab, setActiveSubTab] = useState<AdminSubTab>("analytics");
@@ -175,6 +177,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       <div className="flex gap-2 pb-1 overflow-x-auto select-none border-b border-red-950/20">
         {[
           { key: "analytics", label: "Analytics", icon: <BarChart3 className="w-3.5 h-3.5" /> },
+          { key: "cerebro", label: "Cérebro", icon: <Brain className="w-3.5 h-3.5" /> },
           { key: "knowledge", label: "Biblioteca RAG", icon: <BookOpen className="w-3.5 h-3.5" /> },
           { key: "users", label: "Buscadores", icon: <Users className="w-3.5 h-3.5" /> },
           { key: "logs", label: "Logs do Sistema", icon: <Terminal className="w-3.5 h-3.5" /> }
@@ -223,44 +226,13 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           ) : (
             <div className="text-center text-xs text-zinc-500">Mapeando estatísticas celestes...</div>
           )}
-
-          {/* Quick AI parameters tuning */}
-          <div className="bg-zinc-950/80 p-6 rounded-2xl border border-red-950/40">
-            <h3 className="text-xs font-mono font-bold text-yellow-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-yellow-500" />
-              Sincronia Áuria (Gemini Calibration)
-            </h3>
-            <p className="text-xs text-zinc-400 mb-4 leading-normal">
-              Ajuste as correntes de calor de respostas de Exu Responde. O modelo utiliza o conector de rede de luz `gemini-3.5-flash`.
-            </p>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 font-mono text-xs">
-              <div className="space-y-1">
-                <p className="text-zinc-400 font-bold uppercase">Temperatura (Heat): 0.85</p>
-                <div className="w-full bg-black h-2 rounded-lg border border-red-950">
-                  <div className="w-[85%] bg-yellow-500 h-full rounded-lg" />
-                </div>
-                <small className="text-[9px] text-zinc-500">Respostas poéticas com alto teor metafórico</small>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-zinc-400 font-bold uppercase">RAG Semantic Match threshold: 70%</p>
-                <div className="w-full bg-black h-2 rounded-lg border border-red-950">
-                  <div className="w-[70%] bg-yellow-500 h-full rounded-lg" />
-                </div>
-                <small className="text-[9px] text-zinc-500">Filtragem de tags no Terreiro base</small>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-zinc-400 font-bold uppercase">Tokens de Retorno: Dinâmico</p>
-                <div className="p-1 px-2.5 rounded border border-yellow-500/20 bg-black text-center text-yellow-400 font-mono text-[10.5px]">
-                  ATIVO EM TEMPO REAL
-                </div>
-                <small className="text-[9px] text-zinc-500">Auto ajustável por tamanho de Itan</small>
-              </div>
-            </div>
-          </div>
         </div>
+      )}
+
+      {activeSubTab === "cerebro" && (
+        <Suspense fallback={<p className="text-center text-sm text-zinc-400">Abrindo o Cérebro…</p>}>
+          <KnowledgeBrain />
+        </Suspense>
       )}
 
       {/* TAB 2: LIBRARY / SIMULATED PDF STORAGE FOR RAG */}
