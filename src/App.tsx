@@ -962,14 +962,14 @@ const SESSION_KEY = "exu_responde_chat_session";
 
           {/* BARRA DE CAMINHOS - FLOATING KEY CONTROLLERS */}
           {user && (
-            <div className="flex gap-1.5 sm:gap-2 pb-2 pt-3 border-t border-zinc-900 select-none w-full">
+            <div className="flex gap-1 sm:gap-2 pb-2 pt-3 border-t border-zinc-900 select-none w-full">
               <button
                 type="button"
                 onClick={() => {
                   AudioEngine.playCrystalBell();
                   setActiveModal("profile");
                 }}
-                className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-[13px] sm:text-base font-bold text-zinc-300 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
+                className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-xs min-[375px]:text-[13px] sm:text-base font-bold text-zinc-300 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
               >
                 <User className="hidden sm:block w-4 h-4 shrink-0" />
                 <span className="truncate">Perfil</span>
@@ -981,7 +981,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                   AudioEngine.playCrystalBell();
                   setActiveModal("credits");
                 }}
-                className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-[13px] sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-amber-500 transition-all"
+                className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-xs min-[375px]:text-[13px] sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-amber-500 transition-all"
               >
                 <Coins className="hidden sm:block w-4 h-4 shrink-0" />
                 <span className="truncate">Recarga</span>
@@ -996,7 +996,7 @@ const SESSION_KEY = "exu_responde_chat_session";
     AudioEngine.playCrystalBell();
     setShowSupportModal(true);
   }}
-  className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-green-950/20 border border-zinc-700 hover:border-green-500/30 text-[13px] sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-green-400 transition-all"
+  className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-zinc-950 hover:bg-green-950/20 border border-zinc-700 hover:border-green-500/30 text-xs min-[375px]:text-[13px] sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-green-400 transition-all"
 >
   <HelpCircle className="hidden sm:block w-4 h-4 shrink-0" />
   <span className="truncate">Suporte</span>
@@ -1008,7 +1008,7 @@ const SESSION_KEY = "exu_responde_chat_session";
     AudioEngine.playCrystalBell();
     openLegalModal("termos");
   }}
-  className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-yellow-950/20 border border-zinc-700 hover:border-yellow-500/30 text-[13px] sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-yellow-500/90 transition-all"
+  className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-zinc-950 hover:bg-yellow-950/20 border border-zinc-700 hover:border-yellow-500/30 text-xs min-[375px]:text-[13px] sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-yellow-500/90 transition-all"
 >
   <ShieldCheck className="hidden sm:block w-4 h-4 shrink-0" />
   <span className="truncate">Legal</span>
@@ -1024,7 +1024,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                     AudioEngine.playCrystalBell();
                     setActiveModal("admin");
                   }}
-                  className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-red-950/20 border border-red-500/20 hover:border-red-500 text-[13px] sm:text-base font-bold text-red-100 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
+                  className="min-w-0 flex-auto sm:flex-1 min-h-[44px] px-1 sm:px-2 rounded-xl bg-red-950/20 border border-red-500/20 hover:border-red-500 text-xs min-[375px]:text-[13px] sm:text-base font-bold text-red-100 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
                 >
                   <Terminal className="hidden sm:block w-4 h-4 shrink-0" />
                   <span className="truncate">Painel</span>
