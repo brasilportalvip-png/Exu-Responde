@@ -338,80 +338,80 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
       
       {/* Sidebar Selector Navigation Column */}
       <div className="lg:col-span-1 flex flex-col gap-2.5">
-        <div className="bg-zinc-950/70 border border-red-950/40 p-4 rounded-2xl flex flex-col gap-2 select-none backdrop-blur-md">
-          <span className="text-[9px] font-mono font-bold text-zinc-500 tracking-widest uppercase mb-1">Escolha o Oráculo Superior</span>
+        <div className="bg-zinc-950/70 border border-red-950/40 p-3 rounded-2xl grid grid-cols-2 gap-2 lg:flex lg:flex-col select-none">
+          <span className="text-sm font-bold text-zinc-300 tracking-wide uppercase mb-1 col-span-2">Escolha o oráculo</span>
           
           <button
             id="tab_tarot"
             onClick={() => setActiveTab("tarot")}
-            className={`w-full text-left px-4 py-3 rounded-xl border flex items-center gap-3 transition-all cursor-pointer ${
+            className={`w-full min-w-0 text-left px-3 py-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
               activeTab === "tarot"
                 ? "bg-red-950/40 border-yellow-500/40 text-yellow-400 shadow-[0_4px_15px_rgba(234,179,8,0.1)]"
-                : "bg-black/40 border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                : "bg-black/40 border-transparent text-zinc-300 hover:text-zinc-200 hover:bg-zinc-900"
             }`}
           >
-            <span className="text-sm">🃏</span>
-            <div className="text-xs">
-              <p className="font-bold tracking-wider">TARÔ DOS CAMINHOS</p>
-              <span className="text-[10px] text-zinc-500 font-mono">1 ou 3 Cartas • 5 Axé</span>
+            <span className="text-2xl">🃏</span>
+            <div className="text-sm">
+              <p className="text-base font-bold">Tarot</p>
+              <span className="hidden text-sm text-zinc-300 lg:block">1 ou 3 Cartas • 5 Axé</span>
             </div>
           </button>
 
           <button
             id="tab_buzios"
             onClick={() => setActiveTab("buzios")}
-            className={`w-full text-left px-4 py-3 rounded-xl border flex items-center gap-3 transition-all cursor-pointer ${
+            className={`w-full min-w-0 text-left px-3 py-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
               activeTab === "buzios"
                 ? "bg-red-950/40 border-yellow-500/40 text-yellow-400 shadow-[0_4px_15px_rgba(234,179,8,0.1)]"
-                : "bg-black/40 border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                : "bg-black/40 border-transparent text-zinc-300 hover:text-zinc-200 hover:bg-zinc-900"
             }`}
           >
-            <span className="text-sm">🐚</span>
-            <div className="text-xs">
-              <p className="font-bold tracking-wider">JOGO DE BÚZIOS</p>
-              <span className="text-[10px] text-zinc-500 font-mono">16 Conchas de Ifá • 5 Axé</span>
+            <span className="text-2xl">🐚</span>
+            <div className="text-sm">
+              <p className="text-base font-bold">Búzios</p>
+              <span className="hidden text-sm text-zinc-300 lg:block">16 Conchas de Ifá • 5 Axé</span>
             </div>
           </button>
 
           <button
             id="tab_numerology"
             onClick={() => setActiveTab("numerology")}
-            className={`w-full text-left px-4 py-3 rounded-xl border flex items-center gap-3 transition-all cursor-pointer ${
+            className={`w-full min-w-0 text-left px-3 py-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
               activeTab === "numerology"
                 ? "bg-red-950/40 border-yellow-500/40 text-yellow-400 shadow-[0_4px_15px_rgba(234,179,8,0.1)]"
-                : "bg-black/40 border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                : "bg-black/40 border-transparent text-zinc-300 hover:text-zinc-200 hover:bg-zinc-900"
             }`}
           >
-            <span className="text-sm">✨</span>
-            <div className="text-xs">
-              <p className="font-bold tracking-wider">MAPA NUMEROLÓGICO</p>
-              <span className="text-[10px] text-zinc-500 font-mono">Nome e nascimento • 5 Axé</span>
+            <span className="text-2xl">🔢</span>
+            <div className="text-sm">
+              <p className="text-base font-bold">Numerologia</p>
+              <span className="hidden text-sm text-zinc-300 lg:block">Nome e nascimento • 5 Axé</span>
             </div>
           </button>
 
           <button
             id="tab_astrology"
             onClick={() => setActiveTab("astrology")}
-            className={`w-full text-left px-4 py-3 rounded-xl border flex items-center gap-3 transition-all cursor-pointer ${
+            className={`w-full min-w-0 text-left px-3 py-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
               activeTab === "astrology"
                 ? "bg-red-950/40 border-yellow-500/40 text-yellow-400 shadow-[0_4px_15px_rgba(234,179,8,0.1)]"
-                : "bg-black/40 border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                : "bg-black/40 border-transparent text-zinc-300 hover:text-zinc-200 hover:bg-zinc-900"
             }`}
           >
-            <span className="text-sm">🪐</span>
-            <div className="text-xs">
-              <p className="font-bold tracking-wider">ASTROLOGIA</p>
-              <span className="text-[10px] text-zinc-500 font-mono">Signo & Elemento • 5 Axé</span>
+            <span className="text-2xl">🪐</span>
+            <div className="text-sm">
+              <p className="text-base font-bold">Astrologia</p>
+              <span className="hidden text-sm text-zinc-300 lg:block">Signo & Elemento • 5 Axé</span>
             </div>
           </button>
         </div>
 
         {/* Dynamic Tips Alert box */}
-        <div className="bg-red-950/25 border border-red-900/30 p-4 rounded-2xl">
-          <div className="flex gap-2 items-start text-xs text-zinc-400 leading-relaxed">
+        <div className="hidden lg:block bg-red-950/60 border border-red-900 p-4 rounded-2xl">
+          <div className="flex gap-2 items-start text-sm text-zinc-300 leading-relaxed">
             <Info className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
             <div>
-              <p className="font-mono font-bold text-yellow-500/90 mb-1 uppercase text-[10px]">REGRAS DOS PORTAIS</p>
+              <p className="font-bold text-yellow-500/90 mb-1 uppercase text-sm">REGRAS DOS PORTAIS</p>
               <p>A Numerologia e a Astrologia usam seu nome e nascimento. Preencha o Meu Perfil, com a hora se souber, para a conta sair completa.</p>
             </div>
           </div>
@@ -429,12 +429,12 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
-              className="bg-zinc-950/80 border border-red-950/40 p-6 sm:p-8 rounded-3xl backdrop-blur-md space-y-6"
+              className="bg-zinc-950 border border-red-950/40 p-4 sm:p-8 rounded-3xl space-y-6"
             >
               <div className="flex items-center justify-between border-b border-red-950/50 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold tracking-widest text-yellow-400 uppercase">Tarô Sagrado das Encruzilhadas</h2>
-                  <p className="text-xs text-zinc-500">Formule sua pergunta com mentalidade focada e receba a revelação guiada por Exu</p>
+                  <h2 className="text-lg font-bold tracking-wide text-yellow-400 uppercase">Tarô Sagrado das Encruzilhadas</h2>
+                  <p className="text-sm text-zinc-300">Formule sua pergunta com mentalidade focada e receba a revelação guiada por Exu</p>
                 </div>
                 <span className="text-2xl">🃏</span>
               </div>
@@ -442,7 +442,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
               {/* Form Input config */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label htmlFor="tarot_focus_input" className="block text-xs font-mono text-zinc-400 uppercase font-semibold">Qual a tormenta de sua mente no momento?</label>
+                  <label htmlFor="tarot_focus_input" className="block text-sm text-zinc-300 uppercase font-semibold">Qual a tormenta de sua mente no momento?</label>
                   <input
                     id="tarot_focus_input"
                     disabled={formLocked}
@@ -450,21 +450,21 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                     value={tarotQuestion}
                     onChange={(e) => setTarotQuestion(e.target.value)}
                     placeholder="Ex: Vida financeira próspera, união afetiva, proteção..."
-                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-700 text-sm focus:outline-none focus:border-yellow-500/60 transition-all"
+                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-yellow-500/60 transition-all"
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <label className="block text-xs font-mono text-zinc-400 uppercase font-semibold">Quantas cartas</label>
+                  <label className="block text-sm text-zinc-300 uppercase font-semibold">Quantas cartas</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       type="button"
                       disabled={formLocked}
                       onClick={() => setTarotOption(1)}
-                      className={`py-3 px-2 rounded-xl border text-[10.5px] sm:text-xs font-mono font-bold tracking-wider cursor-pointer transition-all ${
+                      className={`py-3 px-2 rounded-xl border text-sm sm:text-sm font-bold tracking-wider cursor-pointer transition-all ${
                         tarotOption === 1
                           ? "bg-red-950/40 border-yellow-500/50 text-yellow-400"
-                          : "bg-black border-red-950/50 text-zinc-500 hover:text-zinc-300"
+                          : "bg-black border-red-950/50 text-zinc-300 hover:text-zinc-300"
                       }`}
                     >
                       1 CARTA (Conselho Rápido • 5 Axé)
@@ -473,10 +473,10 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                       type="button"
                       disabled={formLocked}
                       onClick={() => setTarotOption(3)}
-                      className={`py-3 px-2 rounded-xl border text-[10.5px] sm:text-xs font-mono font-bold tracking-wider cursor-pointer transition-all ${
+                      className={`py-3 px-2 rounded-xl border text-sm sm:text-sm font-bold tracking-wider cursor-pointer transition-all ${
                         tarotOption === 3
                           ? "bg-red-950/40 border-yellow-500/50 text-yellow-400"
-                          : "bg-black border-red-950/50 text-zinc-500 hover:text-zinc-300"
+                          : "bg-black border-red-950/50 text-zinc-300 hover:text-zinc-300"
                       }`}
                     >
                       3 CARTAS (Passado/Pres/Fut • 5 Axé)
@@ -491,7 +491,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                   id="draw_tarot_action"
                   onClick={drawTarotCards}
                   disabled={paidDisabled}
-                  className="px-8 py-3.5 bg-gradient-to-r from-yellow-400 to-amber-600 hover:from-yellow-300 hover:to-amber-500 font-bold tracking-widest text-black text-xs rounded-xl shadow-[0_4px_20px_rgba(234,179,8,0.2)] hover:shadow-yellow-500/30 active:scale-95 transition-all cursor-pointer disabled:opacity-50 uppercase flex items-center gap-2"
+                  className="px-8 py-3.5 bg-gradient-to-r from-yellow-400 to-amber-600 hover:from-yellow-300 hover:to-amber-500 font-bold tracking-wide text-black text-sm rounded-xl shadow-[0_4px_20px_rgba(234,179,8,0.2)] hover:shadow-yellow-500/30 active:scale-95 transition-all cursor-pointer disabled:opacity-50 uppercase flex items-center gap-2"
                 >
                   {tarotLoading ? (
                     <>
@@ -516,7 +516,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                       
                       return (
                         <div key={`tarot_draw_${card.id || card.nome || idx}_${idx}`} className="w-36 h-56 [perspective:1000px] flex flex-col items-center">
-                          <span className="text-[10px] font-mono text-zinc-500 tracking-widest mb-1.5 uppercase">
+                          <span className="text-sm text-zinc-300 tracking-wide mb-1.5 uppercase">
                             {tarotResult.drawn.length === 3 ? (idx === 0 ? "Passado" : idx === 1 ? "Presente" : "Futuro") : "Direcionamento"}
                           </span>
 
@@ -524,16 +524,16 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                             
                             {/* FRONT Side (Card back texture) */}
                             <div className="absolute inset-0 bg-zinc-950 border-2 border-yellow-500/50 rounded-xl p-2 flex flex-col justify-between items-center [backface-visibility:hidden] shadow-lg">
-                              <div className="w-full text-left text-[8px] text-yellow-600 tracking-widest font-mono">EXE</div>
+                              <div className="w-full text-left text-sm text-yellow-600 tracking-wide font-mono">EXE</div>
                               <div className="w-14 h-14 rounded-full border border-red-900/60 flex items-center justify-center p-1 bg-black animate-pulse">
                                 <span className="text-xl">🔱</span>
                               </div>
-                              <div className="w-full text-right text-[8px] text-yellow-600 tracking-widest font-mono">LAROYE</div>
+                              <div className="w-full text-right text-sm text-yellow-600 tracking-wide font-mono">LAROYE</div>
                             </div>
 
                             {/* REVERSE Side (Flipped Card Value) */}
                             <div className="absolute inset-x-0 inset-y-0 bg-gradient-to-t from-red-950/40 via-zinc-900 to-black border-2 border-yellow-400 rounded-xl [transform:rotateY(180deg)] [backface-visibility:hidden] p-3 flex flex-col justify-between items-center shadow-xl">
-                              <span className="text-yellow-400 font-mono text-xs font-bold uppercase">
+                              <span className="text-yellow-400 text-sm font-bold uppercase">
   ✦ NORMAL
 </span>
 
@@ -542,11 +542,11 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
 </div>
 
 <div className="text-center">
-  <h4 className="text-amber-100 font-bold text-xs tracking-wider line-clamp-2">
+  <h4 className="text-amber-100 font-bold text-sm tracking-wider line-clamp-2">
     {card.nome || card.name}
   </h4>
 
-  <span className="text-[9px] font-mono text-zinc-500 uppercase">
+  <span className="text-sm text-zinc-300 uppercase">
     {card.arcano === "maior"
       ? "Arcano Maior"
       : `Arcano Menor${card.grupo ? ` • ${card.grupo}` : ""}`}
@@ -562,8 +562,8 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
 
                   {/* Leitura */}
                   <div className="bg-black/60 border border-red-950/40 p-5 rounded-2xl hover:border-yellow-500/20 transition-all select-text">
-                    <p className="text-[10px] font-mono tracking-widest text-yellow-500 uppercase font-bold mb-2">CONSELHO E REVELAÇÃO DO ORÁCULO DE EXU:</p>
-                    <div className="text-sm text-zinc-300 leading-relaxed selection:bg-red-900 select-text">
+                    <p className="text-sm tracking-wide text-yellow-500 uppercase font-bold mb-2">CONSELHO E REVELAÇÃO DO ORÁCULO DE EXU:</p>
+                    <div className="text-[17px] leading-7 text-white selection:bg-red-900 select-text">
                       <TextoDeExu texto={tarotResult.interpretation} />
                     </div>
                   </div>
@@ -580,25 +580,25 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
-              className="bg-zinc-950/80 border border-red-950/40 p-6 sm:p-8 rounded-3xl backdrop-blur-md space-y-6"
+              className="bg-zinc-950 border border-red-950/40 p-4 sm:p-8 rounded-3xl space-y-6"
             >
               {/* Header */}
               <div className="flex items-center justify-between border-b border-red-950/50 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold tracking-widest text-yellow-400 uppercase">
+                  <h2 className="text-lg font-bold tracking-wide text-yellow-400 uppercase">
                     Jogo Sagrado dos 16 Búzios de Ifá
                   </h2>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-sm text-zinc-300">
                     Os 16 búzios caem, o odù se mostra e Exu faz a leitura
                   </p>
                 </div>
-                <span className="text-2xl font-mono text-yellow-500">🐚</span>
+                <span className="text-2xl text-yellow-500">🐚</span>
               </div>
 
               {/* Consultation Input */}
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label htmlFor="buzios_focus_input" className="block text-xs font-mono text-zinc-400 uppercase font-semibold">
+                  <label htmlFor="buzios_focus_input" className="block text-sm text-zinc-300 uppercase font-semibold">
                     Pergunta ou Foco para os Búzios (Opcional)
                   </label>
                   <input
@@ -608,19 +608,19 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                     value={buziosQuestion}
                     onChange={(e) => setBuziosQuestion(e.target.value)}
                     placeholder="Ex: Qual Odù rege meus caminhos nesta fase? O que os búzios mostram para minha vida?"
-                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-700 text-sm focus:outline-none focus:border-yellow-500/60 transition-all"
+                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-yellow-500/60 transition-all"
                   />
                 </div>
 
                 {buziosError && (
-                  <div className="text-xs text-red-500 text-center font-mono">
+                  <div className="text-sm text-red-500 text-center font-mono">
                     ⚠️ {buziosError}
                   </div>
                 )}
 
                 {/* Throw Button */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                  <span className="text-xs font-mono text-yellow-500/80">
+                  <span className="text-sm text-yellow-500/80">
                     Custo do lançamento: <strong className="text-yellow-400 font-bold">5 Créditos Axé</strong>
                   </span>
 
@@ -628,7 +628,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                     id="launch_buzios_action"
                     onClick={triggerBuziosLocal}
                     disabled={paidDisabled}
-                    className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 hover:from-amber-300 hover:to-yellow-400 font-bold tracking-widest text-black text-xs rounded-xl shadow-[0_4px_25px_rgba(234,179,8,0.25)] hover:shadow-yellow-500/40 transition-all cursor-pointer disabled:opacity-50 uppercase flex items-center justify-center gap-2"
+                    className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 hover:from-amber-300 hover:to-yellow-400 font-bold tracking-wide text-black text-sm rounded-xl shadow-[0_4px_25px_rgba(234,179,8,0.25)] hover:shadow-yellow-500/40 transition-all cursor-pointer disabled:opacity-50 uppercase flex items-center justify-center gap-2"
                   >
                     {buziosLoading ? (
                       <>
@@ -651,7 +651,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                   
                   {/* The Altar / Tabuleiro of 16 Shells */}
                   <div className="bg-gradient-to-b from-stone-950 via-zinc-900 to-stone-950 border border-yellow-500/25 p-5 sm:p-7 rounded-2xl text-center shadow-[inset_0_0_40px_rgba(0,0,0,0.8)]">
-                    <span className="text-[10px] font-mono tracking-widest text-amber-500 uppercase font-bold block mb-4">
+                    <span className="text-sm tracking-wide text-amber-500 uppercase font-bold block mb-4">
                       TABULEIRO SAGRADO • CAÍDA DAS 16 CONCHAS
                     </span>
 
@@ -662,17 +662,17 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                         return (
                           <div
                             key={`buzios_shell_${concha.id || cIdx}_${cIdx}`}
-                            className={`flex flex-col items-center justify-center p-2.5 rounded-xl border transition-all ${
+                            className={`flex flex-col items-center justify-center px-0.5 py-2.5 rounded-xl border transition-all ${
                               isOpen
                                 ? "bg-amber-950/40 border-yellow-500/60 shadow-[0_0_15px_rgba(234,179,8,0.25)]"
-                                : "bg-black/60 border-zinc-800 text-zinc-600 opacity-60"
+                                : "bg-black/60 border-zinc-800 text-zinc-300 opacity-60"
                             }`}
                           >
                             <span className="text-2xl sm:text-3xl filter drop-shadow">
                               {isOpen ? "🐚" : "🌑"}
                             </span>
-                            <span className={`text-[8.5px] font-mono mt-1 font-bold uppercase ${
-                              isOpen ? "text-yellow-400" : "text-zinc-500"
+                            <span className={`text-xs mt-1 font-bold ${
+                              isOpen ? "text-yellow-400" : "text-zinc-300"
                             }`}>
                               {isOpen ? "Aberto" : "Fechado"}
                             </span>
@@ -682,11 +682,11 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                     </div>
 
                     {/* Counts tally */}
-                    <div className="flex justify-center gap-6 mt-4 pt-3 border-t border-zinc-800/60 text-xs font-mono">
+                    <div className="flex justify-center gap-6 mt-4 pt-3 border-t border-zinc-800/60 text-sm font-mono">
                       <span className="text-yellow-400 font-bold">
                         ✦ {buziosResult.abertosCount} Búzios Abertos (Luz)
                       </span>
-                      <span className="text-zinc-400">
+                      <span className="text-zinc-300">
                         • {buziosResult.fechadosCount} Búzios Fechados (Sombra)
                       </span>
                     </div>
@@ -696,7 +696,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                   <div className="bg-gradient-to-r from-red-950/60 via-zinc-900 to-amber-950/40 border border-yellow-500/40 p-5 rounded-2xl">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
                       <div>
-                        <span className="text-[10px] font-mono text-yellow-500 uppercase font-black tracking-widest block">
+                        <span className="text-sm text-yellow-500 uppercase font-black tracking-wide block">
                           ODÙ REVELADO NA CAÍDA (Nº {buziosResult.odu.numero})
                         </span>
                         <h3 className="text-xl sm:text-2xl font-black text-amber-200 uppercase tracking-wider font-mono">
@@ -704,14 +704,14 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                         </h3>
                       </div>
                       <div className="flex gap-2">
-                        <span className="px-3 py-1 bg-black/60 rounded-lg border border-yellow-500/30 text-yellow-400 text-xs font-mono font-bold">
+                        <span className="px-3 py-1 bg-black/60 rounded-lg border border-yellow-500/30 text-yellow-400 text-sm font-bold">
                           Orixá: {buziosResult.odu.orixa}
                         </span>
                       </div>
                     </div>
 
-                    <div className="pt-3 text-xs sm:text-sm text-zinc-300 font-sans leading-relaxed">
-                      <strong className="text-yellow-400 font-mono text-xs uppercase block mb-1">
+                    <div className="pt-3 text-sm sm:text-sm text-zinc-300 font-sans leading-relaxed">
+                      <strong className="text-yellow-400 text-sm uppercase block mb-1">
                         Do que este odù fala:
                       </strong>
                       <p>{buziosResult.odu.tema}</p>
@@ -720,10 +720,10 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
 
                   {/* Interpretation by Exu */}
                   <div className="bg-black/60 border border-red-950/40 p-5 rounded-2xl select-text">
-                    <p className="text-[10px] font-mono tracking-widest text-yellow-500 uppercase font-bold mb-2">
+                    <p className="text-sm tracking-wide text-yellow-500 uppercase font-bold mb-2">
                       LEITURA E ORIENTAÇÃO ESPIRITUAL DE EXU PELOS BÚZIOS:
                     </p>
-                    <div className="text-sm text-zinc-300 leading-relaxed selection:bg-red-900 select-text">
+                    <div className="text-[17px] leading-7 text-white selection:bg-red-900 select-text">
                       <TextoDeExu texto={buziosResult.interpretation} />
                     </div>
                   </div>
@@ -741,20 +741,20 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
-              className="bg-zinc-950/80 border border-red-950/40 p-6 sm:p-8 rounded-3xl backdrop-blur-md space-y-6"
+              className="bg-zinc-950 border border-red-950/40 p-4 sm:p-8 rounded-3xl space-y-6"
             >
               <div className="flex items-center justify-between border-b border-red-950/50 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold tracking-widest text-yellow-400 uppercase">Mapa Numerológico</h2>
-                  <p className="text-xs text-zinc-500">Descubra as forças dos números da sua data de nascimento e do nome de registro</p>
+                  <h2 className="text-lg font-bold tracking-wide text-yellow-400 uppercase">Mapa Numerológico</h2>
+                  <p className="text-sm text-zinc-300">Descubra as forças dos números da sua data de nascimento e do nome de registro</p>
                 </div>
-                <span className="text-2xl font-mono text-yellow-500">✨</span>
+                <span className="text-2xl text-yellow-500">✨</span>
               </div>
 
               {/* Form Input fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label htmlFor="num_name_input" className="block text-xs font-mono text-zinc-400 uppercase font-semibold">Nome de Nascimento de Registro</label>
+                  <label htmlFor="num_name_input" className="block text-sm text-zinc-300 uppercase font-semibold">Nome de Nascimento de Registro</label>
                   <input
                     id="num_name_input"
                     disabled={formLocked}
@@ -762,19 +762,19 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                     value={numName}
                     onChange={(e) => setNumName(e.target.value)}
                     placeholder="Nome completo, como no registro"
-                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-700 text-sm focus:outline-none focus:border-yellow-500/60 transition-all"
+                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-yellow-500/60 transition-all"
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <label htmlFor="num_date_input" className="block text-xs font-mono text-zinc-400 uppercase font-semibold">Data de nascimento</label>
+                  <label htmlFor="num_date_input" className="block text-sm text-zinc-300 uppercase font-semibold">Data de nascimento</label>
                   <input
                     id="num_date_input"
                     disabled={formLocked}
                     type="date"
                     value={numBirthDate}
                     onChange={(e) => setNumBirthDate(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-700 text-sm focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
+                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
                   />
                 </div>
               </div>
@@ -785,7 +785,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                   id="calc_numerology_action"
                   onClick={calculateNumerologyReport}
                   disabled={paidDisabled}
-                  className="px-8 py-3.5 bg-gradient-to-r from-yellow-400 to-amber-600 hover:from-yellow-300 hover:to-amber-500 font-bold tracking-widest text-black text-xs rounded-xl shadow-[0_4px_20px_rgba(234,179,8,0.15)] hover:shadow-yellow-500/35 transition-all cursor-pointer disabled:opacity-50 uppercase flex items-center gap-2"
+                  className="px-8 py-3.5 bg-gradient-to-r from-yellow-400 to-amber-600 hover:from-yellow-300 hover:to-amber-500 font-bold tracking-wide text-black text-sm rounded-xl shadow-[0_4px_20px_rgba(234,179,8,0.15)] hover:shadow-yellow-500/35 transition-all cursor-pointer disabled:opacity-50 uppercase flex items-center gap-2"
                 >
                   {numLoading ? (
                     <>
@@ -802,7 +802,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
               </div>
 
               {numError && (
-                <div className="p-3 bg-red-950/40 border border-red-900/50 rounded-xl text-red-400 text-xs font-mono text-center">
+                <div className="p-3 bg-red-950/40 border border-red-900/50 rounded-xl text-red-400 text-sm text-center">
                   ⚠️ {numError}
                 </div>
               )}
@@ -814,53 +814,53 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                   {/* Grid showing computed numbers */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pb-2">
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 rounded-xl border border-yellow-500/10 text-center flex flex-col justify-center items-center shadow-md">
-                      <span className="text-[9px] font-mono text-yellow-600 uppercase font-semibold tracking-wider">Caminho do Destino</span>
-                      <span className="text-3xl font-extrabold text-yellow-400 font-mono my-1.5">{numResult.destinyNumber}</span>
-                      <small className="text-[9px] text-zinc-500 font-mono">
+                      <span className="text-sm text-yellow-600 uppercase font-semibold tracking-wider">Caminho do Destino</span>
+                      <span className="text-3xl font-extrabold text-yellow-400 my-1.5">{numResult.destinyNumber}</span>
+                      <small className="text-sm text-zinc-300 font-mono">
 Missão desta encarnação
 </small>
                     </div>
 
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 rounded-xl border border-yellow-500/10 text-center flex flex-col justify-center items-center shadow-md">
-                      <span className="text-[9px] font-mono text-yellow-600 uppercase font-semibold tracking-wider">Número de Alma</span>
-                      <span className="text-3xl font-extrabold text-yellow-400 font-mono my-1.5">{numResult.soulNumber}</span>
-                      <small className="text-[9px] text-zinc-500 font-mono">
+                      <span className="text-sm text-yellow-600 uppercase font-semibold tracking-wider">Número de Alma</span>
+                      <span className="text-3xl font-extrabold text-yellow-400 my-1.5">{numResult.soulNumber}</span>
+                      <small className="text-sm text-zinc-300 font-mono">
 O que sua alma busca
 </small>
                     </div>
 
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 rounded-xl border border-yellow-500/10 text-center flex flex-col justify-center items-center shadow-md">
-                      <span className="text-[9px] font-mono text-yellow-600 uppercase font-semibold tracking-wider">Número de Expressão</span>
-                      <span className="text-3xl font-extrabold text-yellow-400 font-mono my-1.5">{numResult.expressionNumber}</span>
-                      <small className="text-[9px] text-zinc-500 font-mono">
+                      <span className="text-sm text-yellow-600 uppercase font-semibold tracking-wider">Número de Expressão</span>
+                      <span className="text-3xl font-extrabold text-yellow-400 my-1.5">{numResult.expressionNumber}</span>
+                      <small className="text-sm text-zinc-300 font-mono">
 Forças naturais
 </small>
                     </div>
 
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 rounded-xl border border-yellow-500/10 text-center flex flex-col justify-center items-center shadow-md">
-                      <span className="text-[9px] font-mono text-yellow-600 uppercase font-semibold tracking-wider">Ano Pessoal</span>
-                      <span className="text-3xl font-extrabold text-yellow-400 font-mono my-1.5">{numResult.personalYear}</span>
-                      <small className="text-[9px] text-zinc-500 font-mono">
+                      <span className="text-sm text-yellow-600 uppercase font-semibold tracking-wider">Ano Pessoal</span>
+                      <span className="text-3xl font-extrabold text-yellow-400 my-1.5">{numResult.personalYear}</span>
+                      <small className="text-sm text-zinc-300 font-mono">
 Energia do ano atual
 </small>
                     </div>
 
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 rounded-xl border border-yellow-500/10 text-center flex flex-col justify-center items-center shadow-md">
-                      <span className="text-[9px] font-mono text-yellow-600 uppercase font-semibold tracking-wider">Personalidade</span>
-                      <span className="text-3xl font-extrabold text-yellow-400 font-mono my-1.5">{numResult.personalityNumber}</span>
-                      <small className="text-[9px] text-zinc-500 font-mono">Como os outros veem você</small>
+                      <span className="text-sm text-yellow-600 uppercase font-semibold tracking-wider">Personalidade</span>
+                      <span className="text-3xl font-extrabold text-yellow-400 my-1.5">{numResult.personalityNumber}</span>
+                      <small className="text-sm text-zinc-300 font-mono">Como os outros veem você</small>
                     </div>
 
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 rounded-xl border border-yellow-500/10 text-center flex flex-col justify-center items-center shadow-md">
-                      <span className="text-[9px] font-mono text-yellow-600 uppercase font-semibold tracking-wider">Lições cármicas</span>
-                      <span className="text-xl font-extrabold text-yellow-400 font-mono my-1.5">{numResult.karmicLessons?.length ? numResult.karmicLessons.join(", ") : "Nenhuma"}</span>
-                      <small className="text-[9px] text-zinc-500 font-mono">Números que faltam no nome</small>
+                      <span className="text-sm text-yellow-600 uppercase font-semibold tracking-wider">Lições cármicas</span>
+                      <span className="text-xl font-extrabold text-yellow-400 my-1.5">{numResult.karmicLessons?.length ? numResult.karmicLessons.join(", ") : "Nenhuma"}</span>
+                      <small className="text-sm text-zinc-300 font-mono">Números que faltam no nome</small>
                     </div>
                   </div>
 
                   {/* Interpretive text section */}
                   <div className="bg-black/60 border border-red-950/40 p-5 rounded-2xl select-text">
-                    <p className="text-[10px] font-mono tracking-widest text-yellow-500 uppercase font-bold mb-2">LEITURA NUMEROLÓGICA DOS CAMINHOS:</p>
+                    <p className="text-sm tracking-wide text-yellow-500 uppercase font-bold mb-2">LEITURA NUMEROLÓGICA DOS CAMINHOS:</p>
                     <div className="text-sm text-zinc-300 leading-relaxed select-text selection:bg-red-900">
                       <TextoDeExu texto={numResult.analysis} />
                     </div>
@@ -879,38 +879,38 @@ Energia do ano atual
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
-              className="bg-zinc-950/80 border border-red-950/40 p-6 sm:p-8 rounded-3xl backdrop-blur-md space-y-6"
+              className="bg-zinc-950 border border-red-950/40 p-4 sm:p-8 rounded-3xl space-y-6"
             >
               <div className="flex items-center justify-between border-b border-red-950/50 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold tracking-widest text-yellow-400 uppercase">Astrologia do Nascimento</h2>
-                  <p className="text-xs text-zinc-500">Onde estavam o Sol, a Lua e os planetas quando você nasceu</p>
+                  <h2 className="text-lg font-bold tracking-wide text-yellow-400 uppercase">Astrologia do Nascimento</h2>
+                  <p className="text-sm text-zinc-300">Onde estavam o Sol, a Lua e os planetas quando você nasceu</p>
                 </div>
-                <span className="text-2xl font-mono text-yellow-500">🪐</span>
+                <span className="text-2xl text-yellow-500">🪐</span>
               </div>
 
               {/* Date natal Selection */}
               <div className="max-w-md mx-auto space-y-4">
                 <div className="space-y-2">
-                  <label htmlFor="astro_date_input" className="block text-center text-xs font-mono text-zinc-400 uppercase font-semibold">Sua Data de Nascimento</label>
+                  <label htmlFor="astro_date_input" className="block text-center text-sm text-zinc-300 uppercase font-semibold">Sua Data de Nascimento</label>
                   <input
                     id="astro_date_input"
                     disabled={formLocked}
                     type="date"
                     value={astrologyBirthDate}
                     onChange={(e) => setAstrologyBirthDate(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-700 text-sm focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
+                    className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-yellow-500/60 transition-all font-mono"
                   />
                 </div>
 
-                {astrologyError && <div className="text-xs text-red-500 text-center font-mono">⚠️ {astrologyError}</div>}
+                {astrologyError && <div className="text-sm text-red-500 text-center font-mono">⚠️ {astrologyError}</div>}
 
                 <div className="flex justify-center">
                   <button
                     id="calc_astrology_action"
                     onClick={triggerAstrologyLocal}
                     disabled={paidDisabled}
-                    className="px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 border border-yellow-500/30 text-yellow-400 font-bold tracking-widest text-xs rounded-xl transition-all cursor-pointer"
+                    className="px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 border border-yellow-500/30 text-yellow-400 font-bold tracking-wide text-sm rounded-xl transition-all cursor-pointer"
                   >
                     {astrologyLoading ? "OLHANDO O CÉU..." : "LER MEU CÉU (5 Axé)"}
                   </button>
@@ -924,36 +924,36 @@ Energia do ano atual
                   {/* Grid elements */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 border border-red-950/30 p-4 rounded-xl">
-                      <span className="text-[9px] font-mono text-yellow-600 block uppercase font-bold">Signo solar</span>
+                      <span className="text-sm text-yellow-600 block uppercase font-bold">Signo solar</span>
                       <strong className="text-lg font-bold text-yellow-400 block mt-1.5">{astrologyResult.sunSign}</strong>
                     </div>
 
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 border border-red-950/30 p-4 rounded-xl">
-                      <span className="text-[9px] font-mono text-yellow-600 block uppercase font-bold">Elemento Reitor</span>
+                      <span className="text-sm text-yellow-600 block uppercase font-bold">Elemento Reitor</span>
                       <strong className="text-lg font-bold text-yellow-400 block mt-1.5">{astrologyResult.element}</strong>
                     </div>
 
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 border border-red-950/30 p-4 rounded-xl">
-                      <span className="text-[9px] font-mono text-yellow-600 block uppercase font-bold">Planeta Regente</span>
+                      <span className="text-sm text-yellow-600 block uppercase font-bold">Planeta Regente</span>
                       <strong className="text-lg font-bold text-yellow-400 block mt-1.5">{astrologyResult.rulingPlanet}</strong>
                     </div>
 
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 border border-red-950/30 p-4 rounded-xl">
-                      <span className="text-[9px] font-mono text-yellow-600 block uppercase font-bold">Lua do nascimento</span>
-                      <strong className="text-xs font-bold text-yellow-400 block mt-1.5 leading-tight">{astrologyResult.moonSign}</strong>
+                      <span className="text-sm text-yellow-600 block uppercase font-bold">Lua do nascimento</span>
+                      <strong className="text-sm font-bold text-yellow-400 block mt-1.5 leading-tight">{astrologyResult.moonSign}</strong>
                     </div>
                   </div>
 
                   {/* Astrological analysis and direct Exu advice */}
                   <div className="bg-black/60 border border-red-950/40 p-5 rounded-2xl select-text">
-                    <p className="text-[10px] font-mono tracking-widest text-yellow-500 uppercase font-bold mb-2">ANÁLISE DE CORRESPONDÊNCIA DOS ASTROS:</p>
-                    <div className="text-sm text-zinc-300 leading-relaxed selection:bg-red-900 mb-4"><TextoDeExu texto={astrologyResult.analysis} /></div>
+                    <p className="text-sm tracking-wide text-yellow-500 uppercase font-bold mb-2">ANÁLISE DE CORRESPONDÊNCIA DOS ASTROS:</p>
+                    <div className="text-[17px] leading-7 text-white selection:bg-red-900 mb-4"><TextoDeExu texto={astrologyResult.analysis} /></div>
                     
                     <div className="border-t border-zinc-800 pt-4 flex gap-3 items-start select-text leading-relaxed">
                       <span className="text-xl">🔱</span>
                       <div>
-                        <strong className="text-xs font-mono text-yellow-500 block uppercase mb-1">Seu céu</strong>
-                        <p className="text-sm text-zinc-400">{`Elemento com mais astros no nascimento: ${astrologyResult.dominantElement}. Lua: ${astrologyResult.moonPhase}.`}</p>
+                        <strong className="text-sm text-yellow-500 block uppercase mb-1">Seu céu</strong>
+                        <p className="text-sm text-zinc-300">{`Elemento com mais astros no nascimento: ${astrologyResult.dominantElement}. Lua: ${astrologyResult.moonPhase}.`}</p>
                       </div>
                     </div>
                   </div>

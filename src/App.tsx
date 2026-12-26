@@ -9,7 +9,7 @@ import { auth, onAuthStateChanged, signOut } from "./firebase";
 import { 
   Sparkles, LogIn, LogOut, Flame, Volume2, VolumeX, Send,
   BookOpen, User, Coins, Award, ShieldCheck, Terminal, HelpCircle, 
-  RotateCcw, Trash2, Bookmark, Star, ChevronDown, CheckCircle
+  RotateCcw, Trash2, Bookmark, Star, ChevronDown, CheckCircle, MessageCircle, Gift
 } from "lucide-react";
 import { AudioEngine } from "./components/AudioEngine";
 import { UserProfile, ChatMessage } from "./types";
@@ -24,7 +24,9 @@ import AdminPanel from "./components/AdminPanel";
 import { TextoDeExu } from "./components/TextoDeExu";
 import Oraculos from "./components/Oraculos";
 import { BookOffer } from "./components/BookOffer";
-import { JanelaDoAgrado, RecadosDeExu } from "./components/RecadosDeExu";
+import { PaginaAgrado } from "./components/PaginaAgrado";
+import { CHAMADOS } from "./data/recadosDeExu";
+import { RecadosDeExu } from "./components/RecadosDeExu";
 import LegalModal, { LegalTab } from "./components/LegalModal";
 
 type PendingConsultation = {
@@ -64,6 +66,19 @@ function readPendingConsultation(uid: string, userId: string): PendingConsultati
   return value;
 }
 
+// Cada assunto tem a sua página: a conversa fica só com a conversa.
+type Tela = "conversa" | "oraculos" | "livro" | "agrado";
+const TELAS: Array<{ id: Tela; nome: string; icone: typeof Gift }> = [
+  { id: "conversa", nome: "Conversa", icone: MessageCircle },
+  { id: "oraculos", nome: "Oráculos", icone: Sparkles },
+  { id: "livro", nome: "O livro", icone: BookOpen },
+  { id: "agrado", nome: "Agrado", icone: Gift },
+];
+const telaDoEndereco = (): Tela => {
+  const nome = window.location.hash.slice(1);
+  return TELAS.some((t) => t.id === nome) ? (nome as Tela) : "conversa";
+};
+
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [checkedAuth, setCheckedAuth] = useState(false);
@@ -77,9 +92,19 @@ const [consultationType, setConsultationType] = useState<"comum" | "outros" | "c
 const SESSION_KEY = "exu_responde_chat_session";
  
   // Modal controllers
-  const [showEntranceModal, setShowEntranceModal] = useState(true);
-  const [activeModal, setActiveModal] = useState<"profile" | "library" | "credits" | "admin" | "oraculos" | null>(null);
-  const [showAgrado, setShowAgrado] = useState(false);
+  const [showEntranceModal, setShowEntranceModal] = useState(() => telaDoEndereco() === "conversa");
+  const [activeModal, setActiveModal] = useState<"profile" | "library" | "credits" | "admin" | null>(null);
+  const [tela, setTela] = useState<Tela>(telaDoEndereco);
+  useEffect(() => {
+    const mudou = () => { setTela(telaDoEndereco()); requestAnimationFrame(() => window.scrollTo(0, 0)); };
+    window.addEventListener("hashchange", mudou);
+    return () => window.removeEventListener("hashchange", mudou);
+  }, []);
+  const [chamado, setChamado] = useState(0);
+  useEffect(() => {
+    const relogio = window.setInterval(() => setChamado((n) => (n + 1) % CHAMADOS.length), 20_000);
+    return () => window.clearInterval(relogio);
+  }, []);
   // O Plano Especial pede login com o mesmo portal de entrada do site
   useEffect(() => {
     const abrir = () => { setActiveModal(null); setShowEntranceModal(true); };
@@ -90,6 +115,13 @@ const SESSION_KEY = "exu_responde_chat_session";
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalTab>("termos");
   const [libraryTab, setLibraryTab] = useState<"odus" | "exus" | "arcades">("odus");
+
+  // Com janela aberta só ela rola; a página de trás fica parada.
+  const janelaAberta = showEntranceModal || activeModal !== null || showSupportModal || legalModalOpen;
+  useEffect(() => {
+    document.documentElement.style.overflow = janelaAberta ? "hidden" : "";
+    return () => { document.documentElement.style.overflow = ""; };
+  }, [janelaAberta]);
 
   const openLegalModal = (tab: LegalTab = "termos") => {
     setLegalModalTab(tab);
@@ -144,7 +176,7 @@ const SESSION_KEY = "exu_responde_chat_session";
         setMessages([]);
         setInputText("");
         setConsultationType("comum");
-        setShowEntranceModal(true);
+        setShowEntranceModal(telaDoEndereco() === "conversa");
         setCheckedAuth(true);
         return;
       }
@@ -255,7 +287,7 @@ const SESSION_KEY = "exu_responde_chat_session";
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [messages]);
+  }, [messages, tela]);
 
   // Handle continuous Sound toggling
   const toggleSound = () => {
@@ -544,7 +576,7 @@ const SESSION_KEY = "exu_responde_chat_session";
       <div className="min-h-screen bg-black flex flex-col items-center justify-center font-sans select-none">
         <div className="relative flex flex-col items-center">
           <div className="w-14 h-14 border-2 border-yellow-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-yellow-500/80 font-mono text-xs uppercase tracking-[0.25em] mt-5 animate-pulse">
+          <span className="text-yellow-500/80 font-mono text-sm uppercase tracking-wider mt-5 animate-pulse">
             Invocando Caminhos Ocultos...
           </span>
         </div>
@@ -553,7 +585,7 @@ const SESSION_KEY = "exu_responde_chat_session";
   }
 
   return (
-    <main className="min-h-screen bg-black text-white relative overflow-x-clip font-sans select-none flex flex-col">
+    <main className="min-h-dvh bg-black pb-16 lg:pb-0 text-white relative overflow-x-clip font-sans select-none flex flex-col">
 
       {/* ========================================== */}
       {/* INDEPENDENT DE INSTALLED PORTAL EMBELLISHMENTS */}
@@ -586,7 +618,7 @@ const SESSION_KEY = "exu_responde_chat_session";
           scrollbar-width: auto;
           scrollbar-color: #b45309 #18181b;
         }
-        #chat_container::-webkit-scrollbar { width: 8px; }
+        #chat_container::-webkit-scrollbar { width: 12px; }
         #chat_container::-webkit-scrollbar-track { background: #18181b; }
         #chat_container::-webkit-scrollbar-thumb { background: #b45309; border-radius: 9px; }
         /* Custom styled scrolls */
@@ -654,40 +686,36 @@ const SESSION_KEY = "exu_responde_chat_session";
       {/* ========================================== */}
       {/* TOPO                                       */}
       {/* ========================================== */}
-      <header className="absolute top-0 left-0 right-0 z-40 flex justify-between items-center p-3 sm:p-5 md:p-7 select-none">
+      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-red-950 bg-black/95 px-3 sm:px-6 select-none">
 
         {/* LOGO EXU RESPONDE */}
         <div 
           className="flex items-center gap-2 sm:gap-3 cursor-pointer group"
           onClick={() => {
             AudioEngine.playCrystalBell();
-            if (user) {
-              setDefaultGreeting(user);
-            }
+            window.location.hash = "";
           }}
         >
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/60 border border-yellow-500/30 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.25)] group-hover:border-yellow-400 group-hover:shadow-[0_0_20px_rgba(245,158,11,0.4)] transition-all">
             <span className="text-sm sm:text-xl animate-pulse text-yellow-500">🔱</span>
           </div>
           <div className="flex flex-col text-left">
-            <span className="text-xs sm:text-base md:text-lg font-black tracking-[0.1em] sm:tracking-[0.25em] text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 uppercase">
+            <span className="text-sm sm:text-base md:text-lg font-black tracking-[0.1em] sm:tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 uppercase">
               EXU RESPONDE
-            </span>
-            <span className="hidden xs:block text-[7.5px] sm:text-[8.5px] font-mono text-zinc-500 uppercase tracking-widest leading-none font-bold">
-              Sabedoria Ancestral & Caminhos
             </span>
           </div>
         </div>
 
+        <nav aria-label="Páginas" className="hidden items-center gap-1 lg:flex">
+          {TELAS.map(({ id, nome, icone: Icone }) => (
+            <a key={id} href={`#${id}`} aria-current={tela === id ? "page" : undefined} className={`flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-base font-bold ${tela === id ? "bg-red-900 text-yellow-300" : "text-zinc-100 hover:bg-zinc-900"}`}>
+              <Icone className="h-5 w-5" /> {nome}
+            </a>
+          ))}
+        </nav>
+
         {/* BOTAO LOGIN / USER PROFILE HUB */}
         <div className="flex items-center gap-2 sm:gap-4.5">
-          <a
-            href="#livro"
-            data-testid="livro-topo"
-            className="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full border border-yellow-500/50 bg-red-950/60 text-yellow-300 text-xs font-bold hover:border-yellow-400 transition whitespace-nowrap"
-          >
-            📖 O livro da casa
-          </a>
           {user && (
             <>
               {/* Wallet indicator */}
@@ -700,7 +728,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-red-650/10 to-amber-700/15 border border-yellow-500/25 text-yellow-400 font-bold hover:border-yellow-400 transition cursor-pointer shadow-[0_0_8px_rgba(234,179,8,0.1)]"
               >
                 <Coins className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '10s' }} />
-                <span className="text-xs font-mono font-black">{user.credits} <span className="text-[10px] text-amber-500">AXÉ</span></span>
+                <span className="whitespace-nowrap text-sm font-black">{user.credits} <span className="text-xs text-amber-500">AXÉ</span></span>
               </button>
             </>
           )}
@@ -713,9 +741,9 @@ const SESSION_KEY = "exu_responde_chat_session";
                 AudioEngine.playCrystalBell();
                 setShowEntranceModal(true);
               }}
-              className="px-5 py-2 rounded-full border border-yellow-500/40 bg-yellow-500/10 hover:bg-yellow-500 hover:text-black text-yellow-500 text-xs font-bold font-mono tracking-widest transition-all duration-300 shadow-[0_0_15px_rgba(234,179,8,0.2)] cursor-pointer"
+              className="min-h-[44px] px-6 rounded-full bg-yellow-500 hover:bg-yellow-400 text-black text-base font-extrabold tracking-wide transition-all duration-300 shadow-[0_0_15px_rgba(234,179,8,0.2)] cursor-pointer"
             >
-              INICIAR ATENDIMENTO ⚜️
+              ENTRAR
             </button>
           ) : (
             <div className="flex items-center gap-2">
@@ -735,10 +763,10 @@ const SESSION_KEY = "exu_responde_chat_session";
   />
 </div>
                 <div className="hidden md:block leading-none pr-1">
-                  <div className="text-[10px] font-bold text-yellow-400 uppercase truncate max-w-[85px]">
+                  <div className="text-xs font-bold text-yellow-400 uppercase truncate max-w-[85px]">
                     {user.name}
                   </div>
-                  <div className="text-[7.5px] font-mono text-zinc-500 uppercase tracking-widest font-black">
+                  <div className="text-xs font-mono text-zinc-300 uppercase tracking-wide font-black">
                     {user.level}
                   </div>
                 </div>
@@ -747,7 +775,7 @@ const SESSION_KEY = "exu_responde_chat_session";
               <button
                 onClick={handleLogout}
                 title="Desconectar do Templo"
-                className="p-2 rounded-full hover:bg-zinc-900/80 text-zinc-500 hover:text-red-500 transition-colors cursor-pointer"
+                className="p-2 rounded-full hover:bg-zinc-900/80 text-zinc-300 hover:text-red-500 transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -763,22 +791,23 @@ const SESSION_KEY = "exu_responde_chat_session";
       {/* ========================================== */}
 
 
-      <section className="lg:min-h-screen flex flex-col items-center justify-center relative z-20 px-4 sm:px-6 pt-24 pb-8 lg:py-16 max-w-7xl mx-auto w-full transition-all">
-
+      {tela === "conversa" && (
+      <section className="relative z-20 mx-auto grid w-full max-w-7xl gap-3 px-3 py-3 sm:px-6 lg:h-[calc(100dvh-64px)] lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8 lg:py-5">
+        <div className="flex items-center gap-3 lg:flex-col lg:justify-center lg:gap-6 lg:pb-10 lg:text-center">
 {/* AVATAR EXU CINEMATOGRAFICO */}
-        <div id="avatar_exu_cinematografico" className="relative shrink-0 flex items-center justify-center select-none w-[180px] h-[180px] sm:w-[240px] sm:h-[240px] lg:w-[300px] lg:h-[300px] my-1.5 sm:my-3 lg:my-0 transition-all origin-center">
+        <div id="avatar_exu_cinematografico" className="relative shrink-0 flex items-center justify-center select-none w-14 h-14 sm:w-20 sm:h-20 lg:w-[270px] lg:h-[270px]  transition-all origin-center">
           
           {/* External decorative spinning map rings */}
-          <div className="absolute w-[205px] h-[205px] sm:w-[270px] sm:h-[270px] lg:w-[340px] lg:h-[340px] rounded-full border border-yellow-500/15 animate-spin duration-[24s]" />
-          <div className="absolute w-[220px] h-[220px] sm:w-[290px] sm:h-[290px] lg:w-[370px] lg:h-[370px] rounded-full border border-dashed border-red-500/10 animate-reverse duration-[30s]" />
+          <div className="absolute hidden lg:block lg:w-[292px] lg:h-[292px] rounded-full border border-yellow-500/15 animate-spin duration-[24s]" />
+          <div className="absolute hidden lg:block lg:w-[310px] lg:h-[310px] rounded-full border border-dashed border-red-500/10 animate-reverse duration-[30s]" />
           
           {/* Thinking glow aura */}
-          <div className={`absolute w-[190px] h-[190px] sm:w-[255px] sm:h-[255px] lg:w-[320px] lg:h-[320px] rounded-full bg-gradient-to-tr from-red-650 to-yellow-500 filter blur-2xl lg:blur-3xl transition-all duration-700 ${
+          <div className={`absolute hidden lg:block lg:w-[280px] lg:h-[280px] rounded-full bg-gradient-to-tr from-red-650 to-yellow-500 filter blur-2xl lg:blur-3xl transition-all duration-700 ${
             loading ? "opacity-40 scale-110" : "opacity-15 scale-95"
           }`} />
 
           {/* Core high-end video frame */}
-          <div className={`relative w-[180px] h-[180px] sm:w-[240px] sm:h-[240px] lg:w-[300px] lg:h-[300px] rounded-full p-[3px] lg:p-[4px] bg-gradient-to-b from-yellow-300 via-amber-500 to-yellow-600 shadow-[0_0_35px_rgba(245,158,11,0.35)] lg:shadow-[0_0_55px_rgba(245,158,11,0.45)] transition-all duration-500 ${
+          <div className={`relative w-14 h-14 sm:w-20 sm:h-20 lg:w-[270px] lg:h-[270px] rounded-full p-[3px] lg:p-[4px] bg-gradient-to-b from-yellow-300 via-amber-500 to-yellow-600 shadow-[0_0_35px_rgba(245,158,11,0.35)] lg:shadow-[0_0_55px_rgba(245,158,11,0.45)] transition-all duration-500 ${
             loading ? "scale-95 shadow-[0_0_75px_rgba(220,38,38,0.6)] bg-gradient-to-b from-red-500 to-amber-600" : "hover:scale-105"
           }`}>
             <div className="w-full h-full rounded-full overflow-hidden bg-zinc-950 border border-black relative">
@@ -800,45 +829,29 @@ const SESSION_KEY = "exu_responde_chat_session";
           </div>
 
           {/* Floating trident icon emblem tag */}
-          <div className="absolute right-1 bottom-1 sm:right-2 sm:bottom-2 lg:right-4 lg:bottom-4 w-7 h-7 sm:w-9 sm:h-9 lg:w-11 lg:h-11 rounded-full bg-black border border-red-500/50 flex items-center justify-center shadow-2xl z-10 transition-all group-hover:scale-110">
+          <div className="absolute hidden lg:flex lg:right-4 lg:bottom-4 lg:w-11 lg:h-11 rounded-full bg-black border border-red-500/50 items-center justify-center shadow-2xl z-10 transition-all group-hover:scale-110">
             <span className="text-sm sm:text-base text-yellow-500">🔱</span>
           </div>
         </div>
 
-        {/* FRASE INICIAL */}
-        <h1 className="mt-5 text-2xl sm:text-4xl font-extrabold tracking-[0.15em] text-transparent bg-clip-text bg-gradient-to-b from-zinc-50 to-zinc-400 capitalize drop-shadow-md text-center max-w-lg">
-          Salve sua banda, filho de fé.
-        </h1>
+          <div className="min-w-0 rounded-2xl lg:bg-black/80 lg:p-4">
+            <h1 className="text-xl font-extrabold leading-tight text-white drop-shadow-[0_2px_4px_#000] lg:text-3xl">Salve sua banda, filho de fé.</h1>
+            <p className="mt-1 text-base text-zinc-100 drop-shadow-[0_2px_3px_#000] lg:text-lg">Em que posso ajudar?</p>
+          </div>
+          <a href="#agrado" className="hidden min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border-2 border-yellow-500 bg-red-900 px-4 text-lg font-extrabold text-white hover:bg-red-800 lg:flex">
+            <Gift className="h-5 w-5 text-yellow-400" /> {CHAMADOS[chamado]}
+          </a>
+        </div>
 
-        <p className="mt-2 text-center text-xs sm:text-sm max-w-xl text-zinc-400 tracking-wide font-medium leading-relaxed">
-          Em que posso ajudar?
-        </p>
+        <div className="flex h-[calc(100dvh-218px)] min-h-[440px] flex-col rounded-2xl border border-red-900 bg-[#0b0706] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.92)] sm:p-5 lg:h-full lg:min-h-0">
 
-        <button
-          type="button"
-          data-testid="abrir-oraculos"
-          onClick={() => {
-            AudioEngine.playCrystalBell();
-            if (user) setActiveModal("oraculos"); else setShowEntranceModal(true);
-          }}
-          className="mt-4 min-h-[48px] rounded-2xl border border-yellow-500/70 bg-black/80 px-5 py-2 text-center hover:border-yellow-400 hover:bg-red-950/80 transition cursor-pointer"
-        >
-          <span className="block text-base font-black text-yellow-400">🔱 Oráculos de Exu</span>
-          <span className="block text-xs text-zinc-200">Tarot, Búzios, Numerologia e Astrologia</span>
-        </button>
-
-        {/* CHAT ESTILO GPT */}
-        
-
-<div className="w-full max-w-3xl mt-4 sm:mt-6 flex flex-col h-[calc(100vh-320px)] min-h-[350px] sm:h-[480px] lg:h-[48vh] bg-zinc-950/40 border border-zinc-900/60 rounded-3xl p-3 sm:p-4 shadow-[0_20px_50px_rgba(0,0,0,0.92)] backdrop-blur-md relative z-10">
-
-          <div id="chat_container" ref={chatContainerRef} className="relative flex-1 min-h-0 overflow-y-scroll pr-1 space-y-4 scrolling-pane select-text" style={{ scrollbarGutter: "stable", overflowAnchor: "none" }}>
+          <div id="chat_container" ref={chatContainerRef} className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2 space-y-5 select-text" tabIndex={0} aria-label="Conversa com Exu" style={{ scrollbarGutter: "stable", overflowAnchor: "none" }}>
             
             {/* Standard Welcome layout fallback or Message Logs */}
             {messages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-8 text-center h-full text-zinc-500">
-                <p className="text-xs uppercase tracking-widest font-mono">Nenhuma consulta iniciada nesta encruzilhada.</p>
-                <p className="text-[11px] font-mono text-zinc-600 mt-2">Sua jornada de conselho espiritual começa quando escrever abaixo.</p>
+              <div className="flex flex-col items-center justify-center p-8 text-center h-full text-zinc-300">
+                <p className="text-sm uppercase tracking-wide font-mono">Nenhuma consulta iniciada nesta encruzilhada.</p>
+                <p className="text-xs font-mono text-zinc-300 mt-2">Sua jornada de conselho espiritual começa quando escrever abaixo.</p>
               </div>
             ) : (
               messages.map((msg, index) => {
@@ -850,10 +863,10 @@ const SESSION_KEY = "exu_responde_chat_session";
                   <div
                     key={uniqueKey}
                     ref={index === messages.length - 1 ? lastMessageRef : null}
-                    className={`flex gap-3 max-w-full sm:max-w-[90%] pb-1 ${isExu ? "mr-auto text-left" : "ml-auto flex-row-reverse text-right"}`}
+                    className={`flex gap-3 max-w-full sm:max-w-[92%] pb-1 ${isExu ? "mr-auto text-left" : "ml-auto flex-row-reverse text-right"}`}
                   >
                     {/* Small avatar circle */}
-                    <div className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 overflow-hidden font-mono text-xs select-none ${
+                    <div className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 overflow-hidden font-mono text-sm select-none ${
                       isExu ? "bg-black border-red-900 text-yellow-500" : "bg-red-950/20 border-red-500/10 text-red-400"
                     }`}>
                       {isExu ? (
@@ -868,10 +881,10 @@ const SESSION_KEY = "exu_responde_chat_session";
                     </div>
 
                     {/* Chat Bubble card */}
-                    <div className={`p-3.5 sm:p-4 rounded-2xl md:text-[13px] text-xs leading-relaxed font-sans relative group select-text transition-all ${
+                    <div className={`p-4 sm:p-5 rounded-2xl text-[17px] leading-7 sm:text-lg sm:leading-8 font-sans relative group select-text transition-all ${
                       isExu 
-                        ? "bg-zinc-900/60 border border-zinc-800/80 text-amber-50 rounded-tl-none shadow-md" 
-                        : "bg-red-950/15 border border-red-950/10 text-amber-100 rounded-tr-none"
+                        ? "bg-[#1d1614] border border-[#4a2b22] text-white rounded-tl-none shadow-md" 
+                        : "bg-red-900 border border-red-700 text-white rounded-tr-none"
                     }`}>
                       {/* Action buttons drawer inside bot bubble */}
                       {isExu && (
@@ -879,7 +892,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                           <button
                             title="Favoritar conselho"
                             onClick={() => handleFavorite(msg.id)}
-                            className={`p-1 rounded hover:bg-black/40 transition cursor-pointer ${isFav ? "text-yellow-500" : "text-zinc-500"}`}
+                            className={`p-1 rounded hover:bg-black/40 transition cursor-pointer ${isFav ? "text-yellow-500" : "text-zinc-300"}`}
                           >
                             ★
                           </button>
@@ -892,7 +905,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                         : <p className="whitespace-pre-line tracking-wide pr-7 sm:pr-8 select-text">{msg.text}</p>}
 
                       {/* Info line */}
-                      <div className="mt-2 text-[8px] font-mono text-zinc-500 uppercase tracking-widest flex items-center justify-end gap-1.5 selection:bg-transparent">
+                      <div className="mt-2 text-xs font-mono text-zinc-300 uppercase tracking-wide flex items-center justify-end gap-1.5 selection:bg-transparent">
                         <span>{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         
 
@@ -928,7 +941,7 @@ const SESSION_KEY = "exu_responde_chat_session";
 
             {loading && (
               <div className="flex gap-3 justify-start mr-auto max-w-[80%]">
-                <div className="w-8 h-8 rounded-full bg-black border border-red-900 text-yellow-500 flex items-center justify-center shrink-0 animate-pulse text-xs overflow-hidden">
+                <div className="w-8 h-8 rounded-full bg-black border border-red-900 text-yellow-500 flex items-center justify-center shrink-0 animate-pulse text-sm overflow-hidden">
                   <img 
                     src="/images/Exu Responde Logo.png" 
                     alt="Exu Responde" 
@@ -939,7 +952,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                   <span className="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
                   <span className="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
                   <span className="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
-                  <span className="text-[10px] font-mono text-zinc-500 ml-1.5 uppercase font-medium">Buscando respostas nas águas de Ifá...</span>
+                  <span className="text-xs font-mono text-zinc-300 ml-1.5 uppercase font-medium">Exu está lendo os caminhos...</span>
                 </div>
               </div>
             )}
@@ -949,17 +962,17 @@ const SESSION_KEY = "exu_responde_chat_session";
 
           {/* BARRA DE CAMINHOS - FLOATING KEY CONTROLLERS */}
           {user && (
-            <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2 pb-2 pt-2 border-t border-zinc-900 select-none w-full">
+            <div className="flex gap-1.5 sm:gap-2 pb-2 pt-3 border-t border-zinc-900 select-none w-full">
               <button
                 type="button"
                 onClick={() => {
                   AudioEngine.playCrystalBell();
                   setActiveModal("profile");
                 }}
-                className="w-full sm:flex-1 px-1.5 py-2.5 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-900 hover:border-yellow-500/20 text-[10px] sm:text-xs font-mono font-bold text-zinc-300 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
+                className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-xs sm:text-base font-bold text-zinc-300 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
               >
-                <User className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                <span className="truncate">MEU PERFIL</span>
+                <User className="hidden sm:block w-4 h-4 shrink-0" />
+                <span className="truncate">PERFIL</span>
               </button>
 
               <button
@@ -968,10 +981,10 @@ const SESSION_KEY = "exu_responde_chat_session";
                   AudioEngine.playCrystalBell();
                   setActiveModal("credits");
                 }}
-                className="w-full sm:flex-1 px-1.5 py-2.5 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-900 hover:border-yellow-500/20 text-[10px] sm:text-xs font-mono font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-amber-500 transition-all"
+                className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-red-950/20 border border-zinc-700 hover:border-yellow-500/20 text-xs sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-amber-500 transition-all"
               >
-                <Coins className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                <span className="truncate">RECARGA (+AXÉ)</span>
+                <Coins className="hidden sm:block w-4 h-4 shrink-0" />
+                <span className="truncate">RECARGA</span>
               </button>
 
 
@@ -983,9 +996,9 @@ const SESSION_KEY = "exu_responde_chat_session";
     AudioEngine.playCrystalBell();
     setShowSupportModal(true);
   }}
-  className="w-full sm:flex-1 px-1.5 py-2.5 rounded-xl bg-zinc-950 hover:bg-green-950/20 border border-zinc-900 hover:border-green-500/30 text-[10px] sm:text-xs font-mono font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-green-400 transition-all"
+  className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-green-950/20 border border-zinc-700 hover:border-green-500/30 text-xs sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-green-400 transition-all"
 >
-  <HelpCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+  <HelpCircle className="hidden sm:block w-4 h-4 shrink-0" />
   <span className="truncate">SUPORTE</span>
 </button>
 
@@ -995,9 +1008,9 @@ const SESSION_KEY = "exu_responde_chat_session";
     AudioEngine.playCrystalBell();
     openLegalModal("termos");
   }}
-  className="w-full sm:flex-1 px-1.5 py-2.5 rounded-xl bg-zinc-950 hover:bg-yellow-950/20 border border-zinc-900 hover:border-yellow-500/30 text-[10px] sm:text-xs font-mono font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-yellow-500/90 transition-all"
+  className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-zinc-950 hover:bg-yellow-950/20 border border-zinc-700 hover:border-yellow-500/30 text-xs sm:text-base font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-yellow-500/90 transition-all"
 >
-  <ShieldCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+  <ShieldCheck className="hidden sm:block w-4 h-4 shrink-0" />
   <span className="truncate">LEGAL</span>
 </button>
 
@@ -1011,9 +1024,9 @@ const SESSION_KEY = "exu_responde_chat_session";
                     AudioEngine.playCrystalBell();
                     setActiveModal("admin");
                   }}
-                  className="w-full sm:flex-1 px-1.5 py-2.5 rounded-xl bg-red-950/20 border border-red-500/20 hover:border-red-500 text-[10px] sm:text-xs font-mono font-bold text-red-100 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
+                  className="min-w-0 flex-1 min-h-[44px] px-0.5 sm:px-2 rounded-xl bg-red-950/20 border border-red-500/20 hover:border-red-500 text-xs sm:text-base font-bold text-red-100 inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all"
                 >
-                  <Terminal className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                  <Terminal className="hidden sm:block w-4 h-4 shrink-0" />
                   <span className="truncate">PAINEL</span>
                 </button>
               )}
@@ -1027,7 +1040,7 @@ const SESSION_KEY = "exu_responde_chat_session";
             )}
             {pendingConsultation?.userId === user?.id && pendingConsultation && (
               <div className="mb-2 rounded-xl border border-amber-500/40 bg-black/80 p-3">
-                <p className="text-xs text-amber-100 mb-2">
+                <p className="text-sm text-amber-100 mb-2">
                   {loading ? "Aguardando a resposta da consulta…" : "Há uma consulta aguardando confirmação. Verifique o resultado antes de enviar outra pergunta."}
                 </p>
                 <button
@@ -1041,16 +1054,17 @@ const SESSION_KEY = "exu_responde_chat_session";
               </div>
             )}
             <form onSubmit={handleSendMessage} className="flex gap-2">
-              <input
+              <textarea
                 id="campo_pergunta_gpt"
-                type="text"
+                rows={2}
                 value={inputText}
                 disabled={loading || Boolean(pendingConsultation)}
                 maxLength={2000}
                 aria-label="Sua pergunta para Exu"
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder={!user ? "Adicione sua pergunta..." : user.credits < 5 ? "Você precisa de pelo menos 5 créditos para esta pergunta..." : "Pergunte sobre sua vida, caminhos, Odu, numerologia, orixás, Exu, prosperidade ou espiritualidade..."}
-                className="flex-1 px-4.5 py-3.5 border border-zinc-900 bg-black/80 rounded-xl text-xs sm:text-sm text-yellow-50 placeholder-zinc-700 focus:outline-none focus:border-yellow-500/40 focus:ring-1 focus:ring-yellow-500/30 transition-all font-sans"
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void handleSendMessage(); } }}
+                placeholder={!user || user.credits >= 5 ? "Escreva sua pergunta para Exu" : "Você precisa de 5 créditos. Toque em Recarga."}
+                className="min-w-0 flex-1 resize-none rounded-xl border-2 border-red-900 bg-black px-4 py-3 text-[17px] leading-6 text-white placeholder-zinc-400 focus:border-yellow-500 focus:outline-none disabled:opacity-60"
               />
               <button
                 id="gpt_send_submit_btn"
@@ -1059,16 +1073,16 @@ const SESSION_KEY = "exu_responde_chat_session";
                 aria-label="Enviar pergunta"
                 className="px-5 py-3.5 rounded-xl font-bold bg-gradient-to-r from-yellow-300 via-amber-400 to-amber-600 hover:from-yellow-250 hover:to-amber-500 text-black shadow-md hover:shadow-yellow-500/10 cursor-pointer active:scale-95 transition-all flex items-center justify-center shrink-0 disabled:opacity-40"
               >
-                <Send className="w-4 h-4 shrink-0" />
+                <Send className="w-6 h-6 shrink-0" />
               </button>
             </form>
 
-            <div className="flex flex-wrap items-center justify-between text-[9px] font-mono text-zinc-600 mt-2 px-1 uppercase tracking-wider select-none font-bold gap-2">
+            <div className="flex flex-wrap items-center justify-between text-sm text-zinc-300 mt-2 px-1 select-none gap-x-4 gap-y-1">
               <div className="flex items-center gap-2">
-                <span>🛡️ Conexão sagrada encriptada</span>
-                <span className="text-yellow-600/70">• Custo: 5 créditos</span>
+                
+                <span className="text-yellow-400">Cada consulta usa 5 créditos</span>
               </div>
-              <div className="flex items-center gap-2 text-zinc-500">
+              <div className="flex items-center gap-2 text-zinc-300">
                 <button
                   type="button"
                   onClick={() => openLegalModal("termos")}
@@ -1099,20 +1113,46 @@ const SESSION_KEY = "exu_responde_chat_session";
         </div>
 
       </section>
+      )}
 
-      {/* LIVRO DA CASA E AGRADO, LOGO ABAIXO DA CONVERSA */}
-      <div className="relative z-20 mx-auto w-full max-w-6xl space-y-6 px-4 pb-16 sm:px-6">
-        <BookOffer />
-        <section aria-labelledby="agrado_chamada" className="flex flex-col items-start gap-4 rounded-3xl border border-red-800 bg-[linear-gradient(120deg,#0a0303,#3a0606)] p-6 sm:flex-row sm:items-center sm:justify-between md:px-10">
-          <div>
-            <h2 id="agrado_chamada" className="text-2xl font-black text-white">A palavra de Exu ajudou?</h2>
-            <p className="mt-1 text-base text-zinc-200">Se quiser, deixe um charuto, uma vela ou um padê na porteira. É voluntário.</p>
+      {tela !== "conversa" && (
+        <div className="relative z-20 min-h-[calc(100dvh-64px)] bg-black/80">
+          <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
+            {tela === "livro" && <BookOffer />}
+            {tela === "agrado" && <PaginaAgrado />}
+            {tela === "oraculos" && (user ? (
+              <Oraculos user={user} onUpdateUser={syncUpdatedUser} openCreditsMenu={() => setActiveModal("credits")} />
+            ) : (
+              <section aria-labelledby="oraculos_titulo" data-testid="oraculos-visitante">
+                <h1 id="oraculos_titulo" className="text-3xl font-black text-white sm:text-5xl">Oráculos de Exu</h1>
+                <p className="mt-3 text-lg text-zinc-100">Cada jogo usa 5 créditos. Entre na sua conta para jogar.</p>
+                <ul className="mt-7 grid gap-4 sm:grid-cols-2">
+                  {[
+                    ["🃏", "Tarot", "Uma carta para um conselho, ou três: passado, presente e futuro."],
+                    ["🐚", "Búzios", "Os 16 búzios caem, o odù se mostra e Exu faz a leitura."],
+                    ["🔢", "Numerologia", "Os números do seu nome e do seu nascimento."],
+                    ["🪐", "Astrologia", "Onde estavam o Sol, a Lua e os planetas quando você nasceu."],
+                  ].map(([icone, nome, texto]) => (
+                    <li key={nome} className="flex gap-4 rounded-2xl border-2 border-red-900 bg-black/85 p-5">
+                      <span className="text-4xl" aria-hidden="true">{icone}</span>
+                      <span><strong className="block text-xl text-yellow-400">{nome}</strong><span className="mt-1 block text-base text-zinc-100">{texto}</span></span>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" onClick={() => setShowEntranceModal(true)} className="mt-7 min-h-[56px] w-full rounded-xl bg-yellow-500 px-8 text-lg font-extrabold text-black hover:bg-yellow-400 cursor-pointer sm:w-auto">Entrar para jogar</button>
+              </section>
+            ))}
           </div>
-          <button type="button" data-testid="abrir-agrado" onClick={() => setShowAgrado(true)} className="min-h-[52px] w-full shrink-0 rounded-xl bg-gradient-to-r from-red-700 to-red-600 px-6 text-base font-extrabold text-white hover:brightness-110 cursor-pointer sm:w-auto">
-            Deixar um agrado
-          </button>
-        </section>
-      </div>
+        </div>
+      )}
+
+      <nav aria-label="Páginas" className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-4 border-t border-red-900 bg-black lg:hidden">
+        {TELAS.map(({ id, nome, icone: Icone }) => (
+          <a key={id} href={`#${id}`} aria-current={tela === id ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 text-sm font-bold ${tela === id ? "bg-red-950 text-yellow-400" : "text-zinc-100"}`}>
+            <Icone className="h-5 w-5" /> {nome}
+          </a>
+        ))}
+      </nav>
 
       {/* OVERLAYS MODALS DRAWER ENGINE */}
       <AnimatePresence>
@@ -1124,9 +1164,9 @@ const SESSION_KEY = "exu_responde_chat_session";
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 bg-black/95 z-50 flex p-3 sm:p-4 overflow-y-auto overscroll-contain"
           >
-            <div className="absolute inset-0 select-none pointer-events-none opacity-40 bg-[radial-gradient(circle_at_center,rgba(115,10,10,0.4)_0%,transparent_100%)]">
+            <div className="fixed inset-0 select-none pointer-events-none opacity-40 bg-[radial-gradient(circle_at_center,rgba(115,10,10,0.4)_0%,transparent_100%)]">
               <img
   src="/images/Exu Responde Fundo.png"
   alt=""
@@ -1134,13 +1174,13 @@ const SESSION_KEY = "exu_responde_chat_session";
 />
             </div>
             
-            <div className="relative w-full max-w-lg z-10">
+            <div className="relative m-auto w-full max-w-lg z-10">
               <button
                 onClick={() => {
                   AudioEngine.playCrystalBell();
                   setShowEntranceModal(false);
                 }}
-                className="absolute top-2 right-4 text-zinc-500 hover:text-zinc-200 text-lg font-mono p-2 z-50"
+                className="relative z-50 mb-2 ml-auto block min-h-[44px] rounded-lg bg-black/80 px-4 text-base font-bold text-white cursor-pointer"
               >
                 ✕ FECHAR
               </button>
@@ -1157,65 +1197,28 @@ const SESSION_KEY = "exu_responde_chat_session";
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 180 }}
-            className="fixed inset-x-0 bottom-0 top-14 bg-zinc-950 border-t border-yellow-500/20 z-40 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.98)]"
+            className="fixed inset-0 bg-zinc-950 z-50 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.98)]"
           >
             {/* Header */}
             <div className="px-4 sm:px-6 py-3 sm:py-4 bg-zinc-900 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none">
               <div className="flex items-center gap-2">
                 <User className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500" />
-                <h2 className="text-xs sm:text-sm font-black font-mono uppercase tracking-[0.1em] sm:tracking-[0.2em] text-yellow-500 truncate max-w-[240px] sm:max-w-none">MEU PERFIL ESPIRITUAL & SINTONIA</h2>
+                <h2 className="text-sm sm:text-sm font-black font-mono uppercase tracking-[0.1em] sm:tracking-wider text-yellow-500 truncate max-w-[240px] sm:max-w-none">MEU PERFIL ESPIRITUAL & SINTONIA</h2>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-[10.5px] sm:text-xs font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-xs sm:text-sm font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
               >
-                ✕ VOLTAR AO ORÁCULO
+                ✕ VOLTAR
               </button>
             </div>
 
             {/* Scrollable container */}
-            <div className="flex-1 overflow-y-auto p-6 sm:p-10 scrolling-pane">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-10">
               <div className="max-w-6xl mx-auto">
                 <UserProfilePanel 
                   user={user}
                   onUpdateUser={syncUpdatedUser}
-                />
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        {/* ORÁCULOS */}
-        {activeModal === "oraculos" && user && (
-          <motion.div
-            key="oraculos_drawer"
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 180 }}
-            className="fixed inset-x-0 bottom-0 top-14 bg-zinc-950 border-t border-yellow-500/20 z-40 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.98)]"
-          >
-            {/* Header */}
-            <div className="px-4 sm:px-6 py-3 sm:py-4 bg-zinc-900 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none">
-              <div className="flex items-center gap-2">
-                <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500" />
-                <h2 className="text-xs sm:text-sm font-black font-mono uppercase tracking-[0.1em] sm:tracking-[0.2em] text-yellow-500 truncate max-w-[240px] sm:max-w-none font-extrabold">ORÁCULOS DE EXU</h2>
-              </div>
-              <button
-                onClick={() => setActiveModal(null)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-[10.5px] sm:text-xs font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
-              >
-                ✕ VOLTAR À CONVERSA
-              </button>
-            </div>
-
-            {/* Scrollable container */}
-            <div className="flex-1 overflow-y-auto p-3 sm:p-10 scrolling-pane">
-              <div className="max-w-6xl mx-auto">
-                <Oraculos
-                  user={user}
-                  onUpdateUser={syncUpdatedUser}
-                  openCreditsMenu={() => setActiveModal("credits")}
                 />
               </div>
             </div>
@@ -1230,29 +1233,29 @@ const SESSION_KEY = "exu_responde_chat_session";
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 180 }}
-            className="fixed inset-x-0 bottom-0 top-14 bg-zinc-950 border-t border-yellow-500/20 z-40 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.98)]"
+            className="fixed inset-0 bg-zinc-950 z-50 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.98)]"
           >
             {/* Header */}
             <div className="px-4 sm:px-6 py-3 sm:py-4 bg-zinc-900 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none">
               <div className="flex items-center gap-2">
                 <Coins className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 animate-pulse" />
-                <h2 className="text-xs sm:text-sm font-black font-mono uppercase tracking-[0.1em] sm:tracking-[0.2em] text-yellow-500 truncate max-w-[240px] sm:max-w-none font-extrabold">ADQUIRIR CRÉDITOS DE AXÉ</h2>
+                <h2 className="text-sm sm:text-sm font-black font-mono uppercase tracking-[0.1em] sm:tracking-wider text-yellow-500 truncate max-w-[240px] sm:max-w-none font-extrabold">ADQUIRIR CRÉDITOS DE AXÉ</h2>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-[10.5px] sm:text-xs font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-xs sm:text-sm font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
               >
-                ✕ VOLTAR AO ORÁCULO
+                ✕ VOLTAR
               </button>
             </div>
 
             {/* Scrollable container */}
-            <div className="flex-1 overflow-y-auto p-6 sm:p-10 scrolling-pane">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-10">
               <div className="max-w-4xl mx-auto">
                 <div className="text-center mb-8">
                   <h3 className="text-xl font-bold uppercase tracking-wider text-amber-100 font-mono">Energize suas Correntes</h3>
-                  <p className="text-xs text-zinc-400 mt-1 max-w-md mx-auto">
-                    Escolha um pacote energética de créditos Axé oficial e mantenha sua linha direta de consulta e orientação descompromissada ativa no templo.
+                  <p className="text-sm text-zinc-300 mt-1 max-w-md mx-auto">
+                    Escolha um pacote de créditos Axé para consultar Exu e jogar os oráculos.
                   </p>
                 </div>
                 <PremiumCredits 
@@ -1273,24 +1276,24 @@ const SESSION_KEY = "exu_responde_chat_session";
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 180 }}
-            className="fixed inset-x-0 bottom-0 top-14 bg-zinc-950 border-t border-yellow-500/20 z-40 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.98)]"
+            className="fixed inset-0 bg-zinc-950 z-50 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.98)]"
           >
             {/* Header */}
             <div className="px-4 sm:px-6 py-3 sm:py-4 bg-zinc-900 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none">
               <div className="flex items-center gap-2">
                 <Terminal className="w-4 h-4 sm:w-5 sm:h-5 text-red-500 animate-pulse" />
-                <h2 className="text-xs sm:text-sm font-black font-mono uppercase tracking-[0.1em] sm:tracking-[0.2em] text-red-400 truncate max-w-[240px] sm:max-w-none">PAINEL ADMINISTRATIVO • EXU AUDITING</h2>
+                <h2 className="text-sm sm:text-sm font-black font-mono uppercase tracking-[0.1em] sm:tracking-wider text-red-400 truncate max-w-[240px] sm:max-w-none">PAINEL ADMINISTRATIVO • EXU AUDITING</h2>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-[10.5px] sm:text-xs font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-xs sm:text-sm font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
               >
-                ✕ VOLTAR AO ORÁCULO
+                ✕ VOLTAR
               </button>
             </div>
 
             {/* Scrollable container */}
-            <div className="flex-1 overflow-y-auto p-6 sm:p-10 scrolling-pane">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-10">
               <div className="max-w-6xl mx-auto">
                 <AdminPanel user={user} />
               </div>
@@ -1308,7 +1311,7 @@ const SESSION_KEY = "exu_responde_chat_session";
             className="fixed inset-0 z-[99999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
           >
             <div className="w-full max-w-sm rounded-3xl border border-yellow-500/30 bg-zinc-950 p-5 shadow-[0_0_35px_rgba(234,179,8,0.25)]">
-              <h2 className="mb-5 text-center text-lg font-black text-yellow-400 tracking-widest">
+              <h2 className="mb-5 text-center text-lg font-black text-yellow-400 tracking-wide">
                 SUPORTE
               </h2>
 
@@ -1357,11 +1360,7 @@ const SESSION_KEY = "exu_responde_chat_session";
         initialTab={legalModalTab}
         onClose={() => setLegalModalOpen(false)}
       />
-      {showAgrado && <JanelaDoAgrado onClose={() => setShowAgrado(false)} />}
-      <RecadosDeExu
-        pausado={showEntranceModal || activeModal !== null || showSupportModal || legalModalOpen || showAgrado || loading}
-        onAgrado={() => setShowAgrado(true)}
-      />
+      <RecadosDeExu pausado={tela !== "conversa" || janelaAberta || loading} />
 
       {/* Volta do Mercado Pago do Plano Especial: envio do comprovante no WhatsApp */}
       <SpecialOrderReturn />

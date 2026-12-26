@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { BookOpen, Check, ExternalLink, MessageCircle } from 'lucide-react';
 import { LIVRO, LIVRO_PAGAMENTO, LIVRO_PARTES, linkJaPaguei } from '../data/livro';
 
@@ -17,11 +17,6 @@ const BuyLink: React.FC<{ id: string }> = ({ id }) => (
 );
 
 export const BookOffer: React.FC = () => {
-  // Quem chega pelo endereço /#livro cai direto no anúncio
-  useEffect(() => {
-    if (window.location.hash === '#livro') document.getElementById('livro')?.scrollIntoView();
-  }, []);
-
   return (
     <section id="livro" aria-labelledby="livro_titulo" className="scroll-mt-20 overflow-hidden rounded-3xl border border-yellow-500/60 bg-[linear-gradient(150deg,#3d0808_0%,#0c0303_45%,#050202_100%)] p-6 shadow-2xl shadow-red-950/50 md:p-10">
       <div className="grid items-center gap-8 lg:grid-cols-[320px_1fr] lg:gap-12">
@@ -50,7 +45,7 @@ export const BookOffer: React.FC = () => {
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
             {[[LIVRO.pages, 'páginas em PDF'], ['81', 'oferendas de Exu e Pombagira'], ['256', 'odùs de Ifá'], ['666', 'ebós reunidos']].map(([n, t]) => (
               <div key={t} className="flex flex-col-reverse justify-end border-l-2 border-[#D4AF37]/60 pl-3">
-                <dt className="text-xs text-gray-300">{t}</dt>
+                <dt className="text-sm text-gray-300">{t}</dt>
                 <dd className="text-2xl font-bold tabular-nums text-[#F5D67A]">{n}</dd>
               </div>
             ))}
@@ -70,7 +65,7 @@ export const BookOffer: React.FC = () => {
         {LIVRO_PARTES.map(([title, text]) => (
           <li key={title} className="border-t border-[#D4AF37]/25 pt-3">
             <strong className="text-lg text-[#F5D67A]">{title}</strong>
-            <p className="mt-0.5 text-sm leading-relaxed text-gray-300">{text}</p>
+            <p className="mt-0.5 text-base leading-relaxed text-gray-200">{text}</p>
           </li>
         ))}
       </ol>
@@ -78,7 +73,7 @@ export const BookOffer: React.FC = () => {
       <div className="mt-12 grid gap-8 lg:grid-cols-2 lg:gap-12">
         <div>
           <h3 className="text-2xl font-bold text-white">Este livro é para você que…</h3>
-          <ul className="mt-4 space-y-3 text-sm leading-relaxed text-gray-200">
+          <ul className="mt-4 space-y-3 text-base leading-relaxed text-gray-100">
             {[
               'Tem Exu como guia e quer conhecer o fundamento dele de verdade.',
               'Joga búzios, tarot ou baralho e quer responder com fundamento, não com achismo.',
@@ -96,7 +91,7 @@ export const BookOffer: React.FC = () => {
 
         <div>
           <h3 className="text-2xl font-bold text-white">Como comprar</h3>
-          <ol className="mt-4 space-y-4 text-sm leading-relaxed text-gray-200">
+          <ol className="mt-4 space-y-4 text-base leading-relaxed text-gray-100">
             {[
               ['Pague no LivePix', `Toque no botão, informe o valor de R$\u00a0${LIVRO.price},00 e escreva LIVRO na mensagem.`],
               ['Avise que pagou', 'Toque em “Já paguei” e mande no WhatsApp o seu nome, a hora do pagamento e o e-mail onde quer receber.'],
@@ -120,7 +115,7 @@ export const BookOffer: React.FC = () => {
               <MessageCircle className="h-4 w-4" /> Já paguei: receber o livro
             </a>
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-gray-400">
+          <p className="mt-4 text-sm leading-relaxed text-gray-300">
             Produto digital em PDF, sem versão impressa. A compra do livro não dá créditos no site. Conteúdo de estudo e tradição: não promete resultado e não substitui cuidado médico, psicológico ou jurídico.
           </p>
         </div>

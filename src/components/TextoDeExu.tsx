@@ -11,7 +11,7 @@ export function TextoDeExu({ texto }: { texto: string }) {
         const linha = bruta.trimEnd();
         if (/^\s*(-{3,}|\*{3,})$/.test(linha)) return <hr key={i} className="my-3 border-zinc-800" />;
         const titulo = linha.match(/^\s*#{1,6}\s+(.*)$/);
-        if (titulo) return <span key={i} className="mt-2 block text-base font-bold text-yellow-400">{negrito(titulo[1].replace(/\*\*/g, ''))}</span>;
+        if (titulo) return <span key={i} className="mt-2 block text-[1.12em] font-bold text-yellow-400">{negrito(titulo[1].replace(/\*\*/g, ''))}</span>;
         if (!linha.trim()) return <span key={i} className="block h-3" />;
         return <span key={i} className="block">{negrito(linha.replace(/^\s*[*-]\s+/, '• '))}</span>;
       })}

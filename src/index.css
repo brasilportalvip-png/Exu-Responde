@@ -1,9 +1,7 @@
 @import "tailwindcss";
 
-html { scroll-behavior: smooth; }
-@keyframes recado-exu-chega { from { opacity: 0; transform: translateY(28px); } }
+@keyframes recado-exu-chega { from { opacity: 0; transform: translateY(20px); } }
 .recado-exu { animation: recado-exu-chega 0.45s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   .recado-exu { animation: none; }
 }
