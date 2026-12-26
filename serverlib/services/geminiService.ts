@@ -65,6 +65,8 @@ export async function escreverLeitura(p: {
   prompt: string;
   tempoTotalMs: number;
   maxTokens?: number;
+  /** Mais baixa, mais presa ao livro. */
+  temperatura?: number;
 }): Promise<{ texto: string; modelo: string; falhas: Array<{ model: string; reason: string }> }> {
   const inicio = Date.now();
   const resta = () => p.tempoTotalMs - (Date.now() - inicio);
@@ -80,7 +82,7 @@ export async function escreverLeitura(p: {
           p.ai.models.generateContent({
             model,
             contents: p.prompt,
-            config: buildGenerationConfig(p.systemInstruction, 0.8, (p.maxTokens ?? 1500) * espaco, pensar) as any,
+            config: buildGenerationConfig(p.systemInstruction, p.temperatura ?? 0.8, (p.maxTokens ?? 1500) * espaco, pensar) as any,
           }),
           new Promise<never>((_, reject) => {
             relogio = setTimeout(() => reject(new Error('TIMEOUT')), Math.min(25_000, resta()));
