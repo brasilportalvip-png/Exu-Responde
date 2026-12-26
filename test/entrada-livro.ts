@@ -9,3 +9,6 @@ export { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENC
 export { requestedOracle } from "../src/oraculos/chatOracle";
 export { comBarras, diaEscrito } from "../src/components/PrimeiraPalavra";
 export { anoDoCicloPessoal } from "../src/oraculos/numerologyEngine";
+export { getBookContext, oracleBookQuestions } from "../serverlib/services/bookContextService";
+export { __useCloudForTests, cloudIngest, cloudPending, cloudPrepare } from "../serverlib/services/ragCloud";
+export { fakeFirestore } from "./fakeFirestore";

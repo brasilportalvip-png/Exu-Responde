@@ -61,6 +61,8 @@ interface BookStore {
   /** Quantos fragmentos há em cada documento de vetores, em ordem. */
   vecs: number[];
   facets: BookFacets;
+  /** Onde começa cada capítulo, compactado: [título, lugar][]. */
+  titulos?: Uint8Array;
 }
 interface Segment {
   id: string;
@@ -72,6 +74,10 @@ type StoredChunk = Pick<
   RagChunk,
   'chunkId' | 'chunkIndex' | 'chapter' | 'section' | 'pageStart' | 'pageEnd' | 'charStart' | 'charEnd' | 'text' | 'tokenEstimate' | 'concepts' | 'entities' | 'symbols' | 'places' | 'references'
 >;
+
+/** Os capítulos, na ordem do livro, com o lugar onde cada um começa. */
+const titulosDe = (chunks: Array<{ chapter: string; chunkIndex: number }>): Array<[string, number]> =>
+  chunks.filter((c, i) => c.chapter !== chunks[i - 1]?.chapter).map((c) => [c.chapter, c.chunkIndex]);
 
 let testDb: any = null;
 /** Só para testes: troca o banco e simula uma instância nova (cache vazio). */
@@ -182,7 +188,9 @@ async function load(): Promise<Entry[]> {
 }
 
 async function saveEntry(entry: Entry): Promise<void> {
-  const data = JSON.parse(JSON.stringify({ ...entry.book, store: entry.store }));
+  const { titulos, ...store } = entry.store || ({} as BookStore);
+  const data = JSON.parse(JSON.stringify({ ...entry.book, store: entry.store ? store : null }));
+  if (titulos) data.store.titulos = Buffer.from(titulos);
   await col('rag_books').doc(entry.book.bookId).set(data);
 }
 
@@ -230,7 +238,7 @@ async function writeBook(book: RagBookRecord, chunks: RagChunk[]): Promise<Entry
   await commit(ops);
   const entry: Entry = {
     book: { ...book, hasEmbeddings: false, embeddedChunks: 0 },
-    store: { gen, packs: ops.length, vecs: [], facets: computeFacets(chunks) },
+    store: { gen, packs: ops.length, vecs: [], facets: computeFacets(chunks), titulos: zip(titulosDe(chunks)) },
   };
   await saveEntry(entry);
   return entry;
@@ -498,6 +506,12 @@ export async function cloudAround(bookId: string, index: number, radius: number)
   return chunks.map((c) => toChunk(entry.book, c));
 }
 
+/** Onde começa cada capítulo dos livros da casa. */
+export async function cloudTitles(): Promise<Array<{ bookId: string; titulo: string; index: number }>> {
+  return (await load()).flatMap((e) =>
+    e.store?.titulos ? (unzip(e.store.titulos) as Array<[string, number]>).map(([titulo, index]) => ({ bookId: e.book.bookId, titulo, index })) : []);
+}
+
 /** Backup de uma obra por vez: o acervo inteiro não cabe numa resposta da Vercel. */
 export async function cloudExportBook(bookId: string): Promise<Pick<RagExportBundle, 'schemaVersion' | 'catalog' | 'chunks'> | null> {
   const got = await cloudBook(bookId, Infinity);
@@ -546,13 +560,14 @@ export interface PrepareStatus {
 
 const pendingOf = (entries: Entry[]) => ({
   legacy: entries.filter((e) => !e.store),
+  semTitulos: entries.filter((e) => e.store && !e.store.titulos),
   loose: entries.filter((e) => e.store && !isIndexed(e, cache.segments)),
   unembedded: entries.filter((e) => e.store && vecDone(e) < e.book.chunkCount),
 });
 
 export async function cloudPending(): Promise<boolean> {
   const p = pendingOf(await load());
-  return p.legacy.length + p.loose.length + p.unembedded.length > 0;
+  return p.legacy.length + p.semTitulos.length + p.loose.length + p.unembedded.length > 0;
 }
 
 /**
@@ -561,7 +576,7 @@ export async function cloudPending(): Promise<boolean> {
  */
 export async function cloudPrepare(): Promise<PrepareStatus> {
   const entries = await load();
-  const { legacy, loose, unembedded } = pendingOf(entries);
+  const { legacy, semTitulos, loose, unembedded } = pendingOf(entries);
   const totalChunks = entries.reduce((n, e) => n + e.book.chunkCount, 0);
   const embeddedChunks = entries.reduce((n, e) => n + vecDone(e), 0);
   const status = (stage: PrepareStatus['stage'], message: string, extra: Partial<PrepareStatus> = {}): PrepareStatus => ({
@@ -572,6 +587,15 @@ export async function cloudPrepare(): Promise<PrepareStatus> {
     await migrate(legacy[0]);
     await touch();
     return status('converter', `Convertendo o acervo: ${entries.length - legacy.length + 1} de ${entries.length}.`);
+  }
+
+  if (semTitulos.length > 0) {
+    // Livro enviado antes desta melhoria: ganha a lista de capítulos sem precisar reenviar.
+    const entry = semTitulos[0];
+    const store = { ...entry.store!, titulos: zip(titulosDe(await readPacks(entry, 0, entry.store!.packs))) };
+    await saveEntry({ ...entry, store });
+    await touch();
+    return status('converter', `Lendo os capítulos de "${entry.book.title}".`);
   }
 
   if (loose.length > 0) {

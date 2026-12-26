@@ -6,7 +6,7 @@ import type { NatalData, OracleRawResult } from '../src/types/spiritual.js';
 import { oracleBookQuestions, requireBookContext, type BookQuestion } from './services/bookContextService.js';
 import { citadosNoLivro, receitaPara } from './citados.js';
 import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
-import { CUIDADOS_DO_EBO, ebosDoOdu, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, perguntasLivres } from './services/bookSubjects.js';
+import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, ebosDoOdu, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
@@ -134,7 +134,12 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const certos = citadosNoLivro(mensagem, orixaCitado(mensagem));
     const f = plano(mensagem);
     const daVida = !certos.length && !PEDE_RECEITA.test(f) && !PEDE_ENSINO.test(f) && !horaDeAcolher(mensagem);
-    return { pecas: [], perguntas: [...certos, ...perguntasLivres(mensagem), ...(daVida ? receitaPara(temaDe(mensagem)) : [])], regra: SEM_JOGO, ensina: certos.length > 0 };
+    // Pediu para aprender um assunto que é título de capítulo: esse capítulo vem do começo.
+    const pedido = palavrasDoPedido(f.replace(CHAMADO, ''));
+    const capitulo: BookQuestion[] = pedido && (PEDE_ENSINO.test(f) || PEDE_RECEITA.test(f)) ? [{ query: pedido, titulo: pedido, take: 5 }] : [];
+    const sonho = coisasDoSonho(mensagem);
+    if (sonho.length) capitulo.unshift({ query: sonho.join(' '), sonho, take: 6 });
+    return { pecas: [], perguntas: [...certos, ...capitulo, ...perguntasLivres(mensagem), ...(daVida ? receitaPara(temaDe(mensagem)) : [])], regra: SEM_JOGO, ensina: certos.length > 0 };
   }
   const tipo = requestedOracle(mensagem);
   const precisaNascimento = ['numerology', 'cabala', 'astrology', 'anjos_72'].includes(tipo);

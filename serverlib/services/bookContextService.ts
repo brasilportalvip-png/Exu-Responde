@@ -3,7 +3,7 @@ import type { OracleRawResult } from '../../src/types/spiritual.js';
 import type { RagSearchHit } from '../../src/types/rag.js';
 import { ifaOdu, IFA_ODUS } from '../../src/oraculos/ifaEngine.js';
 import { logger } from './logger.js';
-import { cloudAround, cloudQuery, isCloudBrain } from './ragCloud.js';
+import { cloudAround, cloudQuery, cloudTitles, isCloudBrain } from './ragCloud.js';
 import { deepQuery, loadBookChunks, loadCatalog, normalizeText } from './ragService.js';
 
 export interface BookQuestion {
@@ -23,6 +23,10 @@ export interface BookQuestion {
   wholeSection?: { chapter: RegExp; start: RegExp; keep?: RegExp; radius?: number; /** Capítulos numerados em sequência ("7º Odu"): parte do vizinho mais perto. */ numero?: number };
   /** Pergunta livre num jogo de odù: não traz o capítulo de outro odù. */
   onlyOdus?: string[];
+  /** Palavras do pedido: se são o título de um capítulo, lê esse capítulo desde o começo. */
+  titulo?: string;
+  /** Palavras de um sonho: procura cada uma nos dicionários de sonhos do livro. */
+  sonho?: string[];
 }
 
 const TIMEOUT_MS = 20_000;
@@ -93,6 +97,16 @@ export function oracleBookQuestions(raw: OracleRawResult, question: string): Boo
     if (MEJI_DOS_BUZIOS[open] !== undefined) {
       const meji = ifaOdu(MEJI_DOS_BUZIOS[open], MEJI_DOS_BUZIOS[open]).name;
       list.push({ query: `O que ${meji} diz na consulta`, names: [meji], wholeChapter: true, take: 3 });
+    }
+    if (open === 0) {
+      // Os dezesseis fechados não são odù: o livro tem uma seção só para isso.
+      list.push({
+        names: [...names, 'Òpírá', 'Opira'],
+        query: 'O jogo de búzios O Òpírá os dezesseis búzios fechados o que é o que se faz ebó limpeza',
+        wholeSection: { chapter: /^o jogo de b[uú]zios \(V\)/i, start: /dezesseis b[uú]zios fechados/i },
+        topic: /b[uú]zios/i,
+        take: 3,
+      });
     }
     if (open > 0) {
       list.push({
@@ -376,6 +390,81 @@ async function wholePassages(passages: Passage[]): Promise<Passage[]> {
   }));
 }
 
+const LIGACAO = new Set('a o as os um uma de da do das dos e em no na nos nas para pra por com que se ao aos sua seu suas seus como quem qual tem ter mais fazer faz saber orixa orixas livro continuacao conclusao'.split(' '));
+const palavrasDoTitulo = (t: string) => [...new Set(plain(t.replace(/\([IVXLC]+\)|\((versão|segundo|exemplo)[^)]*\)/gi, ' ').replace(/^\s*[IVXLC]+\.\s/, ' ')).split(' ').filter((w) => w && !LIGACAO.has(w)))];
+
+let titulosLocais: { chave: string; lista: Array<{ bookId: string; titulo: string; index: number }> } | null = null;
+async function titulosDosLivros() {
+  if (isCloudBrain()) return cloudTitles();
+  const livros = loadCatalog();
+  const chave = livros.map((b) => b.bookId).join();
+  if (titulosLocais?.chave !== chave) {
+    titulosLocais = { chave, lista: livros.flatMap((b) => loadBookChunks(b.bookId).flatMap((c, i, all) => (c.chapter !== all[i - 1]?.chapter ? [{ bookId: b.bookId, titulo: c.chapter, index: c.chunkIndex }] : []))) };
+  }
+  return titulosLocais.lista;
+}
+
+/** A pessoa disse o nome de um capítulo: lê esse capítulo, do começo. */
+async function titlePassages(q: BookQuestion): Promise<Passage[]> {
+  const pedido = palavrasDoTitulo(q.titulo!);
+  if (!pedido.length) return [];
+  let melhor: { nota: number; bookId: string; titulo: string; index: number } | undefined;
+  for (const t of await titulosDosLivros()) {
+    // "5. Preceitos e proibições" existe em cada odù: sozinho não diz de qual.
+    if (/^\d+(-\w)?\.\s/.test(t.titulo) || /suicid/i.test(t.titulo)) continue;
+    const titulo = palavrasDoTitulo(t.titulo);
+    const iguais = titulo.filter((w) => pedido.includes(w)).length;
+    const nota = (2 * iguais) / (titulo.length + pedido.length);
+    if (nota >= 0.72 && nota > (melhor?.nota || 0)) melhor = { nota, ...t };
+  }
+  if (!melhor) return [];
+  const { bookId, titulo, index } = melhor;
+  const around = isCloudBrain() ? await cloudAround(bookId, index, q.take) : loadBookChunks(bookId).slice(index, index + q.take);
+  return around
+    .filter((c) => c.chunkIndex >= index && palavrasDoTitulo(c.chapter).join() === palavrasDoTitulo(titulo).join())
+    .slice(0, q.take)
+    .map((c) => ({
+      chunkId: c.chunkId,
+      citationLabel: `[${c.bookTitle} | ${c.chapter} › ${c.section} | ${c.pageStart ? `p. ${c.pageStart}` : 'p. não informada'}]`,
+      text: oneLine(c.text).slice(0, PASSAGE_CHARS),
+    }));
+}
+
+const DICIONARIO = /dicion[aá]rio dos sonhos: letra|^letras? [a-z]\b|^a explica[cç][aã]o dos sonhos|^o significado dos sonhos/i;
+/** "Letra C" serve para cobra; "Letras U a Z", para vela. Os dicionários de São Cipriano trazem todas as letras num capítulo só. */
+function letraServe(titulo: string, palavra: string): boolean {
+  const m = /letras? ([a-z])\b(?: a ([a-z])\b)?/i.exec(titulo);
+  if (!m) return true;
+  const [l, de, ate] = [palavra[0], m[1].toLowerCase(), (m[2] || m[1]).toLowerCase()];
+  return l >= de && l <= ate;
+}
+const singular = (w: string) => (w.length > 3 ? w.replace(/s$/, '') : w);
+
+/** O que os dicionários de sonhos do livro dizem de cada coisa sonhada. */
+async function dreamPassages(q: BookQuestion): Promise<Passage[]> {
+  const titulos = await titulosDosLivros();
+  const achados = await Promise.all(titulos.map(async (t, i) => {
+    const palavras = q.sonho!.map(singular).filter((w) => letraServe(t.titulo, w));
+    if (!DICIONARIO.test(t.titulo) || !palavras.length) return [];
+    const proximo = titulos[i + 1]?.bookId === t.bookId ? titulos[i + 1].index : t.index + 60;
+    const tamanho = Math.min(60, proximo - t.index);
+    const trechos = isCloudBrain() ? await cloudAround(t.bookId, t.index + Math.floor(tamanho / 2), Math.ceil(tamanho / 2)) : loadBookChunks(t.bookId).slice(t.index, t.index + tamanho);
+    return trechos.filter((c) => c.chapter === t.titulo).flatMap((c) =>
+      c.text.split('\n').map((l) => l.trim()).filter((l) => /—|:/.test(l) && l.length > 12).flatMap((l) => {
+        const verbete = plain(l.split(/\s—\s|:/)[0]).split(' ').map(singular);
+        const ordem = palavras.findIndex((w) => verbete[0] === w || (verbete.length < 5 && verbete.includes(w)));
+        return ordem < 0 ? [] : [{
+          ordem: ordem * 2 + (verbete[0] === palavras[ordem] ? 0 : 1),
+          chunkId: c.chunkId,
+          citationLabel: `[${c.bookTitle} | ${c.chapter} | ${c.pageStart ? `p. ${c.pageStart}` : 'p. não informada'}]`,
+          text: `Sonho: ${oneLine(l)}`.slice(0, PASSAGE_CHARS),
+        }];
+      }));
+  }));
+  const linhas = achados.flat().filter((l, i, all) => all.findIndex((o) => o.text === l.text) === i);
+  return linhas.sort((a, b) => a.ordem - b.ordem).slice(0, q.take).map(({ ordem: _, ...p }) => p);
+}
+
 const search = (query: string, limit: number) => (isCloudBrain() ? cloudQuery : deepQuery)({ query, limit, useAiSynthesis: false, fullText: true });
 
 /**
@@ -399,6 +488,8 @@ export async function getBookContext(questions: BookQuestion[], correlationId?: 
   try {
     const found = await Promise.race([
       Promise.all(questions.map(async (q) => {
+          if (q.titulo) return titlePassages(q);
+          if (q.sonho) return dreamPassages(q);
           const { hits: achados } = await search(q.query, q.wholeChapter || q.wholeSection ? 60 : 20);
           // Os relatos de quem tirou a própria vida não servem de conselho para outra pergunta.
           const hits = achados.filter((h) => !/suicid/i.test(h.chapter));
