@@ -326,3 +326,39 @@ test("Outra pessoa: o nome sai inteiro, sem cortar no \"da Silva\" e sem engolir
   ];
   for (const [escrito, nome] of casos) assert.equal(L.nomeDaOutraPessoa(escrito), nome, escrito);
 });
+
+test("Exu abre o capítulo pedido, o verbete do sonho e o ensino dos dezesseis fechados", async () => {
+  const texto = (t) => `${t} `.repeat(40);
+  const livro = [
+    "# O vampirismo espiritual", texto("Quando um suga a força do outro, os dois adoecem."),
+    "# Letra B", "boi — manso: trabalho com lucro\n\nbarco — em águas calmas: amor que chega",
+    "# Letra C", "cobra — matar: vitória sobre quem atrapalhava\n\ncama — vazia: saudade",
+    "# O jogo de búzios (V): as qualidades e o Òpírá", "## O Òpírá: os dezesseis búzios fechados", texto("O número da caída é zero e pede limpeza com urgência."),
+  ].join("\n\n");
+  const chave = process.env.GEMINI_API_KEY; process.env.GEMINI_API_KEY = "";
+  const db = L.fakeFirestore();
+  const preparar = async () => { for (let i = 0; i < 50; i++) if ((await L.cloudPrepare()).done) return; assert.fail("não terminou"); };
+  const pergunta = (m) => L.getBookContext(L.abrirMesa(m, natal, FUSO).perguntas);
+  try {
+    L.__useCloudForTests(db);
+    await L.cloudIngest([{ title: "Livro da casa", tradition: "Umbanda", content: livro }]);
+    await preparar();
+    // Livro que já estava no Cérebro: sem a lista de capítulos, "Preparar busca" completa sem reenviar.
+    const [ficha] = [...db.cols.get("rag_books").values()];
+    delete ficha.store.titulos;
+    await db.collection("rag_meta").doc("state").set({ revision: "antiga" });
+    L.__useCloudForTests(db);
+    assert.doesNotMatch(await pergunta("Exu, sonhei com cobras"), /Sonho: cobra/);
+    assert.equal(await L.cloudPending(), true);
+    await preparar();
+    L.__useCloudForTests(db);
+    assert.match(await pergunta("Exu, me explique o vampirismo espiritual"), /suga a força/);
+    const sonho = await pergunta("Exu, sonhei com cobras, o que significa?");
+    assert.match(sonho, /Sonho: cobra — matar: vitória/);
+    assert.doesNotMatch(sonho, /Sonho: cama/);
+    assert.match(await L.getBookContext(L.oracleBookQuestions({ buzios: { openCount: 0, oduName: "Òpìrà" } }, "")), /pede limpeza com urgência/);
+  } finally {
+    L.__useCloudForTests(null);
+    process.env.GEMINI_API_KEY = chave ?? "";
+  }
+});

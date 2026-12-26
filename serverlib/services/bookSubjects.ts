@@ -5,6 +5,8 @@
 import type { BookQuestion } from './bookContextService.js';
 
 export const simples = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** "Exu, …" no começo é só o chamado; o assunto vem depois. Texto já sem acento. */
+export const CHAMADO = /^((oi|ola|laroye|salve) )?exu (?=\S)/;
 const tem = (frase: string, nome: string) => ` ${frase} `.includes(` ${nome} `);
 
 /** Orixá em português → a seção dele no livro, escrita sem acento (o livro usa o nome em iorubá). */
@@ -98,6 +100,14 @@ export const CUIDADOS_DO_EBO: BookQuestion = {
   wholeSection: { chapter: /^o jogo de b[uú]zios \(I\)/i, start: /^os eb[oó]s de od[uù]/i },
   take: 11,
 };
+
+const MIUDEZAS = /^(eu|que|com|meu|minha|meus|minhas|seu|sua|um|uma|uns|umas|o|a|os|as|de|do|da|dos|das|no|na|em|e|estava|tava|estou|era|foi|fui|ia|tinha|muito|muita|muitos|muitas|hoje|ontem|noite|significa|significado|quer|dizer|qual|isso|ele|ela|me|mim|se|nao|por|para|pra|sonho|sonhos|sonhar|sonhei|sonhando|sonha|uma|vez|sempre|grande|exu)$/;
+/** "Sonhei com cobra": as coisas sonhadas, para abrir o verbete certo. */
+export function coisasDoSonho(message: string): string[] {
+  const f = simples(message).replace(CHAMADO, '');
+  const m = /\bsonh(ei|o|os|ar|ando|amos|a)\b(.*)$/.exec(f);
+  return m ? [...new Set(m[2].split(' ').filter((w) => w.length > 2 && !MIUDEZAS.test(w)))].slice(0, 6) : [];
+}
 
 /** O que procurar no livro para uma pergunta livre do chat. */
 export function perguntasLivres(message: string): BookQuestion[] {
