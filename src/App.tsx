@@ -22,10 +22,11 @@ import PremiumCredits from "./components/PremiumCredits";
 import { SpecialOrderReturn } from "./components/SpecialTarotPlan";
 import AdminPanel from "./components/AdminPanel";
 import { TextoDeExu } from "./components/TextoDeExu";
-import Oraculos from "./components/Oraculos";
 import { BookOffer } from "./components/BookOffer";
-import { PaginaAgrado } from "./components/PaginaAgrado";
-import { CHAMADOS } from "./data/recadosDeExu";
+import { JanelaAgrado } from "./components/JanelaAgrado";
+import { CaminhosDaConversa } from "./components/CaminhosDaConversa";
+import { EsperaDeExu, prepararEspera } from "./components/EsperaDeExu";
+import { saudacaoDeExu, temaDe, ultimaPergunta, horaDeAcolher } from "./data/caminhos";
 import { RecadosDeExu } from "./components/RecadosDeExu";
 import LegalModal, { LegalTab } from "./components/LegalModal";
 
@@ -66,18 +67,16 @@ function readPendingConsultation(uid: string, userId: string): PendingConsultati
   return value;
 }
 
-// Cada assunto tem a sua página: a conversa fica só com a conversa.
-type Tela = "conversa" | "oraculos" | "livro" | "agrado";
+// Duas telas: a conversa, onde Exu fala e joga, e o livro. O agrado abre por cima da conversa.
+type Tela = "conversa" | "livro";
 const TELAS: Array<{ id: Tela; nome: string; icone: typeof Gift }> = [
   { id: "conversa", nome: "Conversa", icone: MessageCircle },
-  { id: "oraculos", nome: "Oráculos", icone: Sparkles },
   { id: "livro", nome: "O livro", icone: BookOpen },
-  { id: "agrado", nome: "Agrado", icone: Gift },
 ];
-const telaDoEndereco = (): Tela => {
-  const nome = window.location.hash.slice(1);
-  return TELAS.some((t) => t.id === nome) ? (nome as Tela) : "conversa";
-};
+const telaDoEndereco = (): Tela => (window.location.hash === "#livro" ? "livro" : "conversa");
+const pediuAgrado = () => window.location.hash === "#agrado";
+/** Sem conversa há este tempo, Exu recebe a pessoa de novo. */
+const NOVA_VISITA_MS = 3 * 60 * 60 * 1000;
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -92,18 +91,18 @@ const [consultationType, setConsultationType] = useState<"comum" | "outros" | "c
 const SESSION_KEY = "exu_responde_chat_session";
  
   // Modal controllers
-  const [showEntranceModal, setShowEntranceModal] = useState(() => telaDoEndereco() === "conversa");
+  const [showEntranceModal, setShowEntranceModal] = useState(() => telaDoEndereco() === "conversa" && !pediuAgrado());
   const [activeModal, setActiveModal] = useState<"profile" | "library" | "credits" | "admin" | null>(null);
   const [tela, setTela] = useState<Tela>(telaDoEndereco);
+  const [agradoAberto, setAgradoAberto] = useState(pediuAgrado);
+  const abrirAgrado = () => { window.location.hash = "agrado"; };
+  const fecharAgrado = React.useCallback(() => { window.location.hash = ""; }, []);
+  /** Respostas que chegaram nesta visita: a última aparece aos poucos e os recados falam do assunto dela. */
+  const [respostas, setRespostas] = useState<{ quantas: number; ultima?: string; pergunta?: string }>({ quantas: 0 });
   useEffect(() => {
-    const mudou = () => { setTela(telaDoEndereco()); requestAnimationFrame(() => window.scrollTo(0, 0)); };
+    const mudou = () => { setTela(telaDoEndereco()); setAgradoAberto(pediuAgrado()); requestAnimationFrame(() => window.scrollTo(0, 0)); };
     window.addEventListener("hashchange", mudou);
     return () => window.removeEventListener("hashchange", mudou);
-  }, []);
-  const [chamado, setChamado] = useState(0);
-  useEffect(() => {
-    const relogio = window.setInterval(() => setChamado((n) => (n + 1) % CHAMADOS.length), 20_000);
-    return () => window.clearInterval(relogio);
   }, []);
   // O Plano Especial pede login com o mesmo portal de entrada do site
   useEffect(() => {
@@ -117,7 +116,7 @@ const SESSION_KEY = "exu_responde_chat_session";
   const [libraryTab, setLibraryTab] = useState<"odus" | "exus" | "arcades">("odus");
 
   // Com janela aberta só ela rola; a página de trás fica parada.
-  const janelaAberta = showEntranceModal || activeModal !== null || showSupportModal || legalModalOpen;
+  const janelaAberta = agradoAberto || showEntranceModal || activeModal !== null || showSupportModal || legalModalOpen;
   useEffect(() => {
     document.documentElement.style.overflow = janelaAberta ? "hidden" : "";
     return () => { document.documentElement.style.overflow = ""; };
@@ -157,6 +156,7 @@ const SESSION_KEY = "exu_responde_chat_session";
 
   useEffect(() => {
     setLoading(false);
+    if (user?.id) prepararEspera();
   }, [user?.id]);
 
   // Load user session
@@ -176,7 +176,7 @@ const SESSION_KEY = "exu_responde_chat_session";
         setMessages([]);
         setInputText("");
         setConsultationType("comum");
-        setShowEntranceModal(telaDoEndereco() === "conversa");
+        setShowEntranceModal(telaDoEndereco() === "conversa" && !pediuAgrado());
         setCheckedAuth(true);
         return;
       }
@@ -234,9 +234,9 @@ const SESSION_KEY = "exu_responde_chat_session";
             ...c,
             id: c.id ? `${c.id}_${i}` : `chat_${Date.now()}_${i}`
           }));
-          setMessages(sanitized);
+          receber(restoredUser, sanitized);
         } else {
-          setDefaultGreeting(restoredUser);
+          receber(restoredUser);
         }
       } catch (error) {
         console.error("Erro ao restaurar sessão:", error);
@@ -262,13 +262,16 @@ const SESSION_KEY = "exu_responde_chat_session";
 
 
   // Set default initial greeting if chat is fresh
-  const setDefaultGreeting = (currentUser: UserProfile) => {
+  const receber = (currentUser: UserProfile, conversa: ChatMessage[] = []) => {
+    const ultima = conversa[conversa.length - 1];
+    if (ultima && Date.now() - new Date(ultima.timestamp).getTime() < NOVA_VISITA_MS) { setMessages(conversa); return; }
     setMessages([
+      ...conversa,
       {
         id: "exu_welcome_" + Date.now(),
         userId: currentUser.id,
         sender: "exu",
-        text: `Bem Vindo Ao Reino De Exu! Faça Sua Pergunta.`,
+        text: saudacaoDeExu(currentUser, conversa),
         timestamp: new Date().toISOString()
       }
     ]);
@@ -319,7 +322,7 @@ const SESSION_KEY = "exu_responde_chat_session";
       const firebaseUser = auth.currentUser;
 
       if (!firebaseUser) {
-        setDefaultGreeting(loggedInUser);
+        receber(loggedInUser);
         return;
       }
 
@@ -340,13 +343,13 @@ const SESSION_KEY = "exu_responde_chat_session";
           ...c,
           id: c.id ? `${c.id}_${i}` : `chat_${Date.now()}_${i}`
         }));
-        setMessages(sanitized);
+        receber(loggedInUser, sanitized);
       } else {
-        setDefaultGreeting(loggedInUser);
+        receber(loggedInUser);
       }
     } catch (error) {
       console.error("Erro ao carregar histórico:", error);
-      setDefaultGreeting(loggedInUser);
+      receber(loggedInUser);
     }
   };
 
@@ -381,6 +384,18 @@ const SESSION_KEY = "exu_responde_chat_session";
   };
 
   // Uma chave por consulta: a recuperação reutiliza pergunta, modalidade e chave originais.
+  /** Põe a frase no campo para a pessoa completar: nada é enviado sozinho. */
+  const escreverNoCampo = (texto: string) => {
+    if (!user) { setShowEntranceModal(true); return; }
+    window.location.hash = "";
+    setInputText(texto);
+    requestAnimationFrame(() => {
+      const campo = document.getElementById("campo_pergunta_gpt") as HTMLTextAreaElement | null;
+      campo?.focus();
+      campo?.setSelectionRange(texto.length, texto.length);
+    });
+  };
+
   const handleSendMessage = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (sendingRef.current || loading) return;
@@ -520,6 +535,7 @@ const SESSION_KEY = "exu_responde_chat_session";
           answer,
         ]);
         clearPending();
+        setRespostas(antes => ({ quantas: antes.quantas + 1, ultima: answer.id, pergunta: consultation.text }));
       }
 
       // Busca a conta atual: não reaplica saldo histórico nem soma XP de resposta repetida.
@@ -548,6 +564,9 @@ const SESSION_KEY = "exu_responde_chat_session";
       }
     }
   };
+
+  // Na dor não se vende: quem falou de saúde, luto ou desespero não recebe oferta.
+  const assunto = respostas.pergunta ? (horaDeAcolher(respostas.pergunta) ? "saude" : temaDe(respostas.pergunta)) : undefined;
 
   const vocalizeMessage = (text: string) => {
     AudioEngine.playPortalSwoosh();
@@ -618,6 +637,11 @@ const SESSION_KEY = "exu_responde_chat_session";
           scrollbar-width: auto;
           scrollbar-color: #b45309 #18181b;
         }
+        @keyframes exu-surge { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
+        .exu-surge { animation: exu-surge 1.1s ease-out backwards; }
+        @keyframes exu-fumaca { to { transform: scale(1.18) translateY(-4%); } }
+        .exu-fumaca { animation: exu-fumaca 16s ease-out forwards; }
+        @media (prefers-reduced-motion: reduce) { .exu-surge, .exu-fumaca { animation: none; } }
         #chat_container::-webkit-scrollbar { width: 12px; }
         #chat_container::-webkit-scrollbar-track { background: #18181b; }
         #chat_container::-webkit-scrollbar-thumb { background: #b45309; border-radius: 9px; }
@@ -838,9 +862,9 @@ const SESSION_KEY = "exu_responde_chat_session";
             <h1 className="text-xl max-[375px]:text-lg font-extrabold leading-tight text-white drop-shadow-[0_2px_4px_#000] lg:text-3xl">Salve sua banda, filho de fé.</h1>
             <p className="mt-1 text-base text-zinc-100 drop-shadow-[0_2px_3px_#000] lg:text-lg">Em que posso ajudar?</p>
           </div>
-          <a href="#agrado" className="hidden min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border-2 border-yellow-500 bg-red-900 px-4 text-lg font-extrabold text-white hover:bg-red-800 lg:flex">
-            <Gift className="h-5 w-5 text-yellow-400" /> {CHAMADOS[chamado]}
-          </a>
+          <button type="button" onClick={abrirAgrado} className="hidden min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-red-700 bg-black/80 px-4 text-lg font-bold text-white hover:bg-red-950 cursor-pointer lg:flex">
+            <Gift className="h-5 w-5 text-yellow-400" /> Deixar um agrado
+          </button>
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-red-900 bg-[#0b0706] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.92)] sm:p-5 lg:h-full lg:min-h-0">
@@ -866,7 +890,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                     className={`flex gap-3 max-w-full sm:max-w-[92%] pb-1 ${isExu ? "mr-auto text-left" : "ml-auto flex-row-reverse text-right"}`}
                   >
                     {/* Small avatar circle */}
-                    <div className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 overflow-hidden font-mono text-sm select-none ${
+                    <div className={`w-8 h-8 rounded-full border hidden sm:flex items-center justify-center shrink-0 overflow-hidden font-mono text-sm select-none ${
                       isExu ? "bg-black border-red-900 text-yellow-500" : "bg-red-950/20 border-red-500/10 text-red-400"
                     }`}>
                       {isExu ? (
@@ -901,12 +925,20 @@ const SESSION_KEY = "exu_responde_chat_session";
 
                       {/* Content block */}
                       {isExu
-                        ? <div className="tracking-wide pr-7 sm:pr-8 select-text"><TextoDeExu texto={msg.text} /></div>
+                        ? <div className="tracking-wide pr-7 sm:pr-8 select-text">
+                            {msg.mesa && msg.mesa.length > 0 && (
+                              <div className="mb-4 border-l-4 border-yellow-500 bg-black/50 py-2 pl-3 pr-2" data-testid="mesa-do-jogo">
+                                <p className="text-base font-bold text-yellow-400">O que saiu na mesa</p>
+                                <ul className="mt-1">{msg.mesa.map((p) => <li key={p} className="text-base leading-snug text-white">{p}</li>)}</ul>
+                              </div>
+                            )}
+                            <TextoDeExu texto={msg.text} chegando={msg.id === respostas.ultima} />
+                          </div>
                         : <p className="whitespace-pre-line tracking-wide pr-7 sm:pr-8 select-text">{msg.text}</p>}
 
                       {/* Info line */}
                       <div className="mt-2 text-xs font-mono text-zinc-300 uppercase tracking-wide flex items-center justify-end gap-1.5 selection:bg-transparent">
-                        <span>{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span>{new Date(msg.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
                         
 
 {msg.id !== "exu_welcome" && isExu && (
@@ -939,22 +971,15 @@ const SESSION_KEY = "exu_responde_chat_session";
               })
             )}
 
-            {loading && (
-              <div className="flex gap-3 justify-start mr-auto max-w-[80%]">
-                <div className="w-8 h-8 rounded-full bg-black border border-red-900 text-yellow-500 flex items-center justify-center shrink-0 animate-pulse text-sm overflow-hidden">
-                  <img 
-                    src="/images/Exu Responde Logo.png" 
-                    alt="Exu Responde" 
-                    className="w-full h-full object-cover" 
-                  />
-                </div>
-                <div className="bg-zinc-900/60 border border-zinc-800/60 p-3.5 rounded-2xl rounded-tl-none flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                  <span className="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                  <span className="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
-                  <span className="text-xs font-mono text-zinc-300 ml-1.5 uppercase font-medium">Exu está lendo os caminhos...</span>
-                </div>
-              </div>
+            {loading && <EsperaDeExu pergunta={pendingConsultation?.text ?? ""} />}
+
+            {!loading && !pendingConsultation && user && messages[messages.length - 1]?.sender === "exu" && (
+              <CaminhosDaConversa
+                key={messages[messages.length - 1].id}
+                pergunta={ultimaPergunta(messages)?.text}
+                onEscrever={escreverNoCampo}
+                onAgrado={abrirAgrado}
+              />
             )}
 
             <div aria-hidden="true" />
@@ -1038,10 +1063,10 @@ const SESSION_KEY = "exu_responde_chat_session";
             {pendingStorageError && (
               <p role="alert" className="mb-2 text-sm text-amber-200">{pendingStorageError}</p>
             )}
-            {pendingConsultation?.userId === user?.id && pendingConsultation && (
+            {!loading && pendingConsultation?.userId === user?.id && pendingConsultation && (
               <div className="mb-2 rounded-xl border border-amber-500/40 bg-black/80 p-3">
                 <p className="text-sm text-amber-100 mb-2">
-                  {loading ? "Aguardando a resposta da consulta…" : "Há uma consulta aguardando confirmação. Verifique o resultado antes de enviar outra pergunta."}
+                  Há uma consulta aguardando confirmação. Verifique o resultado antes de enviar outra pergunta.
                 </p>
                 <button
                   type="button"
@@ -1049,7 +1074,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                   onClick={() => { void handleSendMessage(); }}
                   className="rounded-lg border border-amber-500/60 px-3 py-2 text-sm text-amber-200 disabled:opacity-50"
                 >
-                  {loading ? "Aguarde…" : "Verificar consulta pendente"}
+                  Verificar consulta pendente
                 </button>
               </div>
             )}
@@ -1119,34 +1144,11 @@ const SESSION_KEY = "exu_responde_chat_session";
         <div className="relative z-20 min-h-[calc(100dvh-64px)] bg-black/80">
           <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
             {tela === "livro" && <BookOffer />}
-            {tela === "agrado" && <PaginaAgrado />}
-            {tela === "oraculos" && (user ? (
-              <Oraculos user={user} onUpdateUser={syncUpdatedUser} openCreditsMenu={() => setActiveModal("credits")} />
-            ) : (
-              <section aria-labelledby="oraculos_titulo" data-testid="oraculos-visitante">
-                <h1 id="oraculos_titulo" className="text-3xl font-black text-white sm:text-5xl">Oráculos de Exu</h1>
-                <p className="mt-3 text-lg text-zinc-100">Cada jogo usa 5 créditos. Entre na sua conta para jogar.</p>
-                <ul className="mt-7 grid gap-4 sm:grid-cols-2">
-                  {[
-                    ["🃏", "Tarot", "Uma carta para um conselho, ou três: passado, presente e futuro."],
-                    ["🐚", "Búzios", "Os 16 búzios caem, o odù se mostra e Exu faz a leitura."],
-                    ["🔢", "Numerologia", "Os números do seu nome e do seu nascimento."],
-                    ["🪐", "Astrologia", "Onde estavam o Sol, a Lua e os planetas quando você nasceu."],
-                  ].map(([icone, nome, texto]) => (
-                    <li key={nome} className="flex gap-4 rounded-2xl border-2 border-red-900 bg-black/85 p-5">
-                      <span className="text-4xl" aria-hidden="true">{icone}</span>
-                      <span><strong className="block text-xl text-yellow-400">{nome}</strong><span className="mt-1 block text-base text-zinc-100">{texto}</span></span>
-                    </li>
-                  ))}
-                </ul>
-                <button type="button" onClick={() => setShowEntranceModal(true)} className="mt-7 min-h-[56px] w-full rounded-xl bg-yellow-500 px-8 text-lg font-extrabold text-black hover:bg-yellow-400 cursor-pointer sm:w-auto">Entrar para jogar</button>
-              </section>
-            ))}
           </div>
         </div>
       )}
 
-      <nav aria-label="Páginas" className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-4 border-t border-red-900 bg-black lg:hidden">
+      <nav aria-label="Páginas" className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-2 border-t border-red-900 bg-black lg:hidden">
         {TELAS.map(({ id, nome, icone: Icone }) => (
           <a key={id} href={`#${id}`} aria-current={tela === id ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 text-sm font-bold ${tela === id ? "bg-red-950 text-yellow-400" : "text-zinc-100"}`}>
             <Icone className="h-5 w-5" /> {nome}
@@ -1360,7 +1362,17 @@ const SESSION_KEY = "exu_responde_chat_session";
         initialTab={legalModalTab}
         onClose={() => setLegalModalOpen(false)}
       />
-      <RecadosDeExu pausado={tela !== "conversa" || janelaAberta || loading} />
+      <RecadosDeExu
+        pausado={tela !== "conversa" || janelaAberta || loading || Boolean(pendingConsultation)}
+        nome={user?.name?.trim().split(/\s+/)[0] ?? ""}
+        tema={assunto}
+        creditos={user?.credits}
+        respostas={respostas.quantas}
+        onEscrever={escreverNoCampo}
+        onAgrado={abrirAgrado}
+        onRecarga={() => setActiveModal("credits")}
+      />
+      {agradoAberto && <JanelaAgrado nome={user?.name?.trim().split(/\s+/)[0] ?? ""} tema={assunto} onFechar={fecharAgrado} />}
 
       {/* Volta do Mercado Pago do Plano Especial: envio do comprovante no WhatsApp */}
       <SpecialOrderReturn />

@@ -26,11 +26,11 @@ import {
   idempotencyKeySchema,
   parseBirthDateStrict,
   isValidIanaTimeZone,
-} from "../server/validation.ts";
-import { toPublicUserDTO, type PublicUserDTO } from "../server/dto.ts";
-import { getSpecialPlan, type SpecialPlan } from "../server/specialPlans.ts";
-import { getUserDateTimeContext } from "../server/time.ts";
-import { classifyQuestionIntent, type IntentCategory } from "../server/intent.ts";
+} from "../server/validation.js";
+import { toPublicUserDTO, type PublicUserDTO } from "../server/dto.js";
+import { getSpecialPlan, type SpecialPlan } from "../server/specialPlans.js";
+import { getUserDateTimeContext } from "../server/time.js";
+import { classifyQuestionIntent, type IntentCategory } from "../server/intent.js";
 import {
   checkAtomicDurableRateLimit,
   executeCreditDebitTransactional as executeCreditDebitTransactionalCore,
@@ -48,21 +48,23 @@ import {
   type IdempotencyRecord,
   type ReconcileOptions,
   type ReconcileResult,
-} from "../server/credits.ts";
+} from "../server/credits.js";
 import {
   getClientIp,
   createAppCheckMiddleware,
   recordSecurityAudit,
-} from "../server/security.ts";
+} from "../server/security.js";
 import {
   CREDIT_PLANS,
   getPlanById,
   verifyMercadoPagoSignature,
-} from "../server/mercadopago.ts";
-import { queueAndSendPurchaseEmails } from "../server/email.ts";
+} from "../server/mercadopago.js";
+import { queueAndSendPurchaseEmails } from "../server/email.js";
 import { ligarBanco } from "../serverlib/_firebaseAdmin.js";
 import { cerebroHandler } from "../serverlib/cerebro.js";
 import { perfilNatal, type PerfilNatal } from "../serverlib/pessoa.js";
+import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, PRESENCA } from "../serverlib/presenca.js";
+import { perguntasLivres } from "../serverlib/services/bookSubjects.js";
 import { abrirMesa, lerComLivro, pecasDaMesa, type Peca } from "../serverlib/leitura.js";
 import { oracleBookQuestions } from "../serverlib/services/bookContextService.js";
 import { careReply, isCrisisMessage } from "../serverlib/services/careService.js";
@@ -1876,6 +1878,8 @@ type PersistedMessage = {
   sender: "user" | "exu";
   text: string;
   timestamp: string;
+  /** O que saiu no jogo desta resposta, para a tela mostrar. */
+  mesa?: string[];
 };
 
 async function persistMessages(messages: PersistedMessage[]): Promise<void> {
@@ -1893,45 +1897,27 @@ async function persistMessages(messages: PersistedMessage[]): Promise<void> {
   await batch.commit();
 }
 
-async function loadUserMessages(userId: string): Promise<PersistedMessage[]> {
-  const snapshot = await firestore
-    .collection("messages")
-    .where("userId", "==", userId)
-    .limit(200)
-    .get();
+const porHora = (a: PersistedMessage, b: PersistedMessage) =>
+  new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime() ||
+  // Pergunta e resposta são gravadas na mesma hora: a pergunta vem primeiro.
+  Number(a.sender === "exu") - Number(b.sender === "exu");
 
+/** As conversas mais novas da pessoa, da mais antiga para a mais nova. Sem ordem na busca, o banco devolvia as primeiras de todas e Exu esquecia o que era recente. */
+async function loadUserMessages(userId: string, limite = 200): Promise<PersistedMessage[]> {
+  const busca = firestore.collection("messages").where("userId", "==", userId);
+  const snapshot = await busca.orderBy("timestamp", "desc").limit(limite).get()
+    // Enquanto o índice da busca em ordem não existir no Firebase, lê um tanto maior e ordena aqui.
+    .catch(() => busca.limit(1000).get());
   return snapshot.docs
-    .map((doc) => ({
-      id: doc.id,
-      ...doc.data()
-    } as PersistedMessage))
-    .sort(
-      (a, b) =>
-        new Date(a.timestamp || 0).getTime() -
-        new Date(b.timestamp || 0).getTime()
-    );
+    .map((doc) => ({ id: doc.id, ...doc.data() } as PersistedMessage))
+    .sort(porHora)
+    .slice(-limite);
 }
 
+/** Na conversa, falta de memória não derruba a consulta. */
 async function loadRecentUserMessages(userId: string, limitCount = 8): Promise<PersistedMessage[]> {
   try {
-    const snapshot = await firestore
-      .collection("messages")
-      .where("userId", "==", userId)
-      .limit(limitCount * 2)
-      .get();
-
-    const messages = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data()
-    } as PersistedMessage));
-
-    messages.sort(
-      (a, b) =>
-        new Date(a.timestamp || 0).getTime() -
-        new Date(b.timestamp || 0).getTime()
-    );
-
-    return messages.slice(-limitCount);
+    return await loadUserMessages(userId, limitCount);
   } catch (err) {
     console.error("[FIRESTORE] Falha ao carregar mensagens recentes:", err);
     return [];
@@ -5218,6 +5204,7 @@ if (matchedArticles.length > 0) {
 }
 
   let finalResponseText = "";
+  let pecasNaMesa: string[] = [];
   try {
     const ai = getGeminiClient();
 
@@ -5229,6 +5216,13 @@ if (matchedArticles.length > 0) {
     : null;
   // Jogo só quando a pessoa pede, e feito de verdade; pergunta comum procura a resposta no livro.
   const mesa = abrirMesa(String(text), natal, liturgy.timeZone);
+  const falasGuardadas = await loadRecentUserMessages(user.id, 160);
+  const perguntasDela = falasGuardadas.filter((m) => m.sender === "user");
+  const perguntaAnterior = perguntasDela[perguntasDela.length - 1]?.text;
+  // "E agora?" sozinho não acha nada no livro: a busca leva junto o assunto anterior.
+  if (!mesa.raw && perguntaAnterior && String(text).trim().split(/\s+/).length <= 6) {
+    mesa.perguntas.push(...perguntasLivres(perguntaAnterior).slice(0, 1));
+  }
   const userSpiritualDetails = formatSpiritualProfileForPrompt(user);
 
 const liturgiaDoDia = `
@@ -5362,6 +5356,14 @@ FUNDAMENTOS E ENERGIAS DO DIA:
 ${liturgiaDoDia}
 
 ${themeDirectives}
+
+${PRESENCA}
+
+${memoriaDaPessoa(falasGuardadas, liturgy.timeZone)}
+
+${MAPA_DA_CASA}
+
+${fechoDaResposta({ pergunta: String(text), jogou: Boolean(mesa.raw), creditos: Number(user.credits) || 0, quantas: perguntasDela.length })}
 
 JOGO DESTA PERGUNTA:
 ${mesa.regra}
@@ -5580,8 +5582,7 @@ Nunca pareça um sistema computacional ou assistente impessoal.
 Pareça Exu conversando.
 `;
 
-const userRecentMsgs = await loadRecentUserMessages(user.id, 8);
-const recentMessages = userRecentMsgs
+const recentMessages = falasGuardadas.slice(-8)
   .map((msg: any) => {
     const speaker = msg.sender === "user" ? "Consulente" : "Exu Responde";
     return `${speaker}: ${msg.text}`;
@@ -5600,7 +5601,19 @@ ${recentMessages}
 const consultationType = req.body.type || "comum";
 
 const responseDepthInstruction =
-  consultationType === "completa"
+  mesa.raw
+    ? `
+TIPO DE CONSULTA: JOGO COMPLETO — 5 CRÉDITOS
+
+REGRAS DO JOGO (nunca pela metade):
+- Abra dizendo o que caiu e a primeira impressão da mesa sobre a pergunta.
+- Leia cada peça, na ordem, em um parágrafo só dela: o nome, o que o livro da casa ensina sobre ela e o que isso diz da pergunta.
+- Mostre também o lado difícil da peça e o cuidado que ela pede, como o livro traz.
+- Depois junte tudo: o que as peças dizem umas às outras.
+- Feche com a resposta clara à pergunta e um conselho para fazer hoje.
+- Se o trecho do livro trouxer oração, folha, banho ou preceito daquela peça, conte por inteiro, com o que se usa e como se faz.
+`
+    : consultationType === "completa"
     ? `
 TIPO DE CONSULTA: CONSULTA COMPLETA — 5 CRÉDITOS
 
@@ -5676,9 +5689,10 @@ A profundidade da resposta deve corresponder ao tipo de consulta selecionado.
       pedido: userMessagePayload,
       perguntas: mesa.perguntas,
       pecas: mesa.pecas,
-      maxTokens: consultationType === "completa" ? 5000 : consultationType === "outros" ? 3200 : 2200,
+      maxTokens: mesa.raw || consultationType === "completa" ? 5000 : consultationType === "outros" ? 3200 : 2200,
       inicio: comeco,
     }));
+    pecasNaMesa = mesa.pecas.map((p) => p.titulo);
   } catch (err: any) {
     console.error("Gemini Failure in chat:", err);
     if (debitResult && creditsCost > 0) {
@@ -5741,7 +5755,8 @@ A profundidade da resposta deve corresponder ao tipo de consulta selecionado.
     userId: user.id,
     sender: "exu",
     text: finalResponseText,
-    timestamp: messageTimestamp
+    timestamp: messageTimestamp,
+    ...(pecasNaMesa.length ? { mesa: pecasNaMesa } : {})
   };
 
   try {

@@ -29,7 +29,7 @@ const carta = (casa: string, nome: string): Peca => ({ titulo: `${casa}: ${nome}
 /** Tudo que saiu na mesa e precisa aparecer na leitura. */
 export function pecasDaMesa(raw: OracleRawResult): Peca[] {
   const p: Peca[] = [];
-  for (const c of raw.tarotSpread || []) if (c.card?.name) p.push(carta('Carta', c.card.name));
+  for (const c of raw.tarotSpread || []) if (c.card?.name) p.push(carta((raw.tarotSpread!.length > 1 && c.label) || 'Carta', c.card.name));
   for (const c of raw.baralhoCigano?.cards || []) if (c.card?.name) p.push(carta('Carta', c.card.name));
   for (const c of raw.baralhoTradicional?.cards || []) if (c.card?.name) p.push(carta('Carta', c.card.name));
   for (const [casa, b] of [['Primeira caída', raw.buzios], ['Segunda caída', raw.buziosSegundaCaida]] as const) {
@@ -46,6 +46,7 @@ export function pecasDaMesa(raw: OracleRawResult): Peca[] {
     if (changing?.length) p.push({ titulo: `Linhas em mutação: ${changing.join(', ')}`, nomes: ['linha', 'linhas'] });
     if (second) p.push({ titulo: `Caminha para ${second.number}: ${second.name}`, nomes: nome(second) });
   }
+  if (raw.dados?.dice) p.push({ titulo: `Dados: ${raw.dados.dice.join(', ')}, soma ${raw.dados.total}`, nomes: [`soma ${raw.dados.total}`, `soma dá ${raw.dados.total}`, String(raw.dados.total)] });
   if (raw.numerology) {
     const n = raw.numerology;
     p.push(

@@ -116,8 +116,11 @@ export function drawForChat(message: string, natal: NatalData, timezone: string)
     case 'moedas': return { type, raw: { moedas: castThreeCoins() } };
     case 'dados': return { type, raw: { dados: rollThreeDice() } };
     default: {
-      const tarotSpread = drawTarotCards(1);
-      return { type: 'tarot', raw: { tarotSpread }, label: tarotSpread[0]?.card?.name };
+      // "três cartas", "um jogo", "passado, presente e futuro": três. "uma carta": uma.
+      const t = plain(message);
+      const tres = /\b(tres|3|passado|futuro|jogo|tiragem|as cartas|minhas cartas|jogue|joga|jogar)\b/.test(t) && !/\b(uma|1) carta\b/.test(t);
+      const tarotSpread = drawTarotCards(tres ? 3 : 1, { positionLabels: tres ? ['Passado', 'Presente', 'Futuro'] : ['A carta'] });
+      return { type: 'tarot', raw: { tarotSpread }, label: tarotSpread.map((c) => c.card.name).join(', ') };
     }
   }
 }

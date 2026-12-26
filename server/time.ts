@@ -1,4 +1,4 @@
-import { isValidIanaTimeZone } from "./validation.ts";
+import { isValidIanaTimeZone } from "./validation.js";
 
 export interface UserDateTimeContext {
   timeZone: string;

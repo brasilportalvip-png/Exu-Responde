@@ -83,7 +83,7 @@ test("Recados: 30 do livro e 30 de agrado, sem repetir antes da volta completa",
   const textos = JSON.stringify(L.RECADOS) + JSON.stringify(L.LIVRO_PARTES);
   assert.doesNotMatch(textos, /\bIA\b|intelig[eê]ncia artificial|simb[oó]lic|rob[oô]/i);
   assert.match(L.AGRADO_AVISO, /voluntário/);
-  assert.ok(L.RECADOS.agrado.every((r) => r.desenho), "todo agrado tem desenho");
+  for (const { foto } of [...L.RECADOS.agrado, ...L.AGRADOS]) assert.ok(fs.existsSync(path.join(raiz, `public/images/agrados/${foto}.webp`)), `sem foto: ${foto}`);
 });
 
 test("Sofrimento grave não vira consulta", () => {
@@ -112,29 +112,119 @@ test("O baralho da casa tem as 78 cartas do livro, com O Louco", () => {
   assert.ok(!nomes.includes("O Cometa"));
 });
 
-test("Cada assunto na sua página: a conversa não divide espaço com livro, oráculos nem agrado", () => {
+test("Só duas telas, conversa e livro; o agrado abre por cima e a conversa não divide espaço", () => {
   const app = ler("src/App.tsx");
+  assert.deepEqual([...app.slice(app.indexOf("const TELAS"), app.indexOf("const telaDoEndereco")).matchAll(/id: "(\w+)"/g)].map((m) => m[1]), ["conversa", "livro"]);
   const i = app.indexOf('{tela === "conversa" && (');
   const conversa = app.slice(i, app.indexOf('{tela !== "conversa" && (', i));
   assert.ok(i > 0 && conversa.includes("chat_container") && conversa.includes("campo_pergunta_gpt"));
-  assert.doesNotMatch(conversa, /<BookOffer|<Oraculos|<PaginaAgrado/);
+  assert.doesNotMatch(conversa, /<BookOffer|<JanelaAgrado/);
   assert.match(conversa, /h-\[calc\(100dvh-128px\)\]/, "a conversa cabe na tela do celular, entre o topo e o menu");
   for (const janela of new Set([...app.matchAll(/setActiveModal\("(\w+)"\)/g)].map((m) => m[1]))) {
     assert.ok(app.includes(`{activeModal === "${janela}" && user`), `botão sem tela: ${janela}`);
   }
   assert.match(app, /tela === "livro" && <BookOffer \/>/);
-  assert.match(app, /tela === "agrado" && <PaginaAgrado \/>/);
-  assert.match(app, /tela === "oraculos" && \(user \?/);
-  for (const f of ["App.tsx", "components/Oraculos.tsx", "components/PortalEntrance.tsx", "components/PremiumCredits.tsx", "components/PaginaAgrado.tsx"]) {
+  assert.match(app, /agradoAberto && <JanelaAgrado/);
+  for (const f of ["App.tsx", "components/PortalEntrance.tsx", "components/PremiumCredits.tsx", "components/JanelaAgrado.tsx", "components/CaminhosDaConversa.tsx", "components/RecadosDeExu.tsx"]) {
     assert.doesNotMatch(ler(`src/${f}`), /text-\[(\d|10|11)(\.\d)?px\]/, `${f}: letra pequena demais`);
   }
-  const tela = ler("src/components/Oraculos.tsx");
-  for (const id of ["draw_tarot_action", "launch_buzios_action", "calc_numerology_action", "calc_astrology_action"]) assert.ok(tela.includes(id), id);
-  for (const campo of ["personalityNumber", "karmicLessons", "moonSign"]) assert.ok(tela.includes(campo), campo);
-  assert.doesNotMatch(tela, /odu\.elemento|\bIA\b|simb[oó]lic|cabal[ií]stic/i);
+});
+
+test("Todo jogo oferecido na conversa é entendido e feito inteiro pelo servidor", () => {
+  const feitos = new Set();
+  for (const j of L.JOGOS) {
+    const frase = j.pedido.endsWith(" ") ? `${j.pedido}a minha vida` : j.pedido;
+    const mesa = L.abrirMesa(frase, natal, FUSO);
+    assert.ok(mesa.raw, `${j.nome}: "${frase}" não abriu jogo`);
+    assert.ok(mesa.pecas.length > 0, `${j.nome}: sem peças`);
+    assert.ok(mesa.perguntas.length > 0, `${j.nome}: não procurou no livro`);
+    feitos.add(L.requestedOracle(frase));
+  }
+  assert.equal(feitos.size, L.JOGOS.length, "cada botão é um jogo diferente");
+  assert.equal(L.abrirMesa("Tire três cartas do tarot para mim sobre meu trabalho", natal, FUSO).pecas.map((p) => p.titulo.split(":")[0]).join(), "Passado,Presente,Futuro");
+  assert.match(ler("api/index.ts"), /mesa\.raw\s+\? `\s+TIPO DE CONSULTA: JOGO COMPLETO/, "jogo não segue a regra de resposta curta");
+  assert.equal(L.abrirMesa("tire uma carta sobre meu trabalho", natal, FUSO).pecas.length, 1);
+  for (const t of ["é sobre amor, ele sumiu", "minha loja não vende", "preciso de emprego", "minha mãe e eu", "inveja no meu caminho", "me fale de Tranca-Rua", "devo mudar de cidade?", "e agora?"]) {
+    for (const c of L.continuacoes(t).filter((c) => c.rotulo.startsWith("Pedir"))) assert.ok(L.abrirMesa(c.texto, natal, FUSO).raw, c.texto);
+    for (let vez = 0; vez < 6; vez++) {
+      const r = L.escolherRecado({ vez, nome: "Ana", tema: L.temaDe(t), creditos: 50, semLivro: false, semAgrado: false });
+      if (r.pedido) assert.ok(L.abrirMesa(r.pedido, natal, FUSO).raw, r.pedido);
+      if (r.foto) assert.ok(fs.existsSync(path.join(raiz, `public/images/agrados/${r.foto}.webp`)), r.foto);
+    }
+  }
+});
+
+test("Exu recebe a pessoa só com o que ela cadastrou ou já perguntou", () => {
+  const agora = new Date(2026, 11, 28, 20, 0); // segunda-feira
+  const pessoa = { id: "u", name: "Ana Lima", birthDate: "1990-05-15", signoSolar: "Touro", luaNatal: "Aquário", destinyNumber: 3, personalYear: 5, credits: 50 };
+  const nova = L.saudacaoDeExu(pessoa, [], agora);
+  assert.match(nova, /Boa noite, Ana\..*segunda/);
+  assert.match(nova, /Touro.*Aquário.*\*\*3\*\*.*expressão, criatividade e alegria/s);
+  assert.match(nova, /ano pessoal \*\*5\*\*: mudar, viajar, libertar-se/);
+  const semData = L.saudacaoDeExu({ id: "u", name: "Ana", credits: 0 }, [], agora);
+  assert.match(semData, /não sei o dia em que você nasceu/);
+  const fala = (text, dias) => [{ id: "1", userId: "u", sender: "user", text, timestamp: new Date(agora.getTime() - dias * 864e5).toISOString() }];
+  const volta = L.saudacaoDeExu(pessoa, fala("Será que o Paulo ainda me ama?", 3), agora);
+  assert.match(volta, /Faz 3 dias que você me perguntou: \*\*“Será que o Paulo ainda me ama\?”/);
+  assert.match(L.saudacaoDeExu(pessoa, fala("Vou conseguir o emprego?", 1), agora), /Ontem você me perguntou/);
+  for (const dor of ["minha mãe está no hospital", "não aguento mais viver assim"]) {
+    const s = L.saudacaoDeExu(pessoa, fala(dor, 2), agora);
+    assert.doesNotMatch(s, /hospital|viver assim/);
+    assert.match(s, /Como você está hoje/);
+  }
+});
+
+test("Na hora da dor Exu não oferece nada, e fora dela não ameaça nem inventa", () => {
+  for (const vez of [0, 1, 2, 3, 4, 5]) assert.equal(L.escolherRecado({ vez, nome: "Ana", tema: "saude", creditos: 0, semLivro: false, semAgrado: false }), null);
+  const base = { creditos: 50, quantas: 2, jogou: false };
+  assert.match(L.fechoDaResposta({ ...base, pergunta: "meu pai faleceu ontem" }), /Não ofereça jogo, livro, recarga nem agrado/);
+  assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?" }), /livro da casa/);
+  assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?", creditos: 0 }), /Recarga/);
+  assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?", quantas: 0 }), /Sem oferecer nada/);
+  assert.equal(L.escolherRecado({ vez: 0, nome: "Ana", tema: "amor", creditos: 0, semLivro: false, semAgrado: false }).tipo, "recarga");
+  const tudo = ["amor", "dinheiro", "trabalho", "familia", "protecao", "fe", "decisao"].flatMap((tema) => [0, 1, 2].map((vez) => L.escolherRecado({ vez, nome: "Ana", tema, creditos: 50, semLivro: false, semAgrado: false })));
+  assert.equal(new Set(tudo.map((r) => r.chamada)).size, 21);
+  assert.ok(tudo.every((r) => r.marca.startsWith("Ana, ")));
+  assert.doesNotMatch(JSON.stringify([tudo, L.RECADOS, L.AGRADOS]), /últim[ao]s? (chance|vaga|hora)|só hoje|castigo|vai se arrepender|Exu (exige|cobra|manda você pagar)|Exu viu|\bIA\b|simb[oó]lic/i);
+  assert.equal(L.agradosPara("amor")[0].nome, "Rosas vermelhas");
+  assert.equal(L.agradosPara().length, L.AGRADOS.length);
+});
+
+test("A memória vem do registro e o mapa da casa bate com o site", () => {
+  const agora = new Date("2026-12-26T15:00:00Z");
+  assert.match(L.memoriaDaPessoa([], FUSO, agora), /primeira pergunta/);
+  const falas = [["Será que o Paulo ainda me ama?", 20], ["O Paulo vai voltar para mim?", 5], ["Consigo o emprego na loja?", 1]].flatMap(([text, d]) => [
+    { sender: "user", text, timestamp: new Date(agora.getTime() - d * 864e5).toISOString() }, { sender: "exu", text: "resposta guardada", timestamp: "" }]);
+  const m = L.memoriaDaPessoa(falas, FUSO, agora);
+  assert.match(m, /Primeira pergunta guardada: 06\/12\/2026\. Perguntas guardadas: 3\. Última: ontem/);
+  assert.match(m, /amor \(2\)/);
+  assert.match(m, /Paulo/);
+  assert.doesNotMatch(m, /resposta guardada/);
+  const planos = ler("src/components/PremiumCredits.tsx");
+  assert.match(planos, /price: 49[\s\S]*credits: 50[\s\S]*price: 120[\s\S]*credits: 125/);
+  assert.match(L.MAPA_DA_CASA, /R\$ 49 por 50 créditos[\s\S]*R\$ 120 por 125 créditos/);
+  for (const [parte] of L.LIVRO_PARTES) assert.ok(L.MAPA_DA_CASA.includes(parte), parte);
+  for (const j of L.JOGOS) assert.ok(L.MAPA_DA_CASA.includes(j.nome), j.nome);
 });
 
 test("Toda chamada ao servidor leva sessão e selo antibot", () => {
   const arquivos = fs.readdirSync(path.join(raiz, "src"), { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f) && !/(^|[\\/])api\.ts$/.test(f));
   for (const f of arquivos) assert.doesNotMatch(ler(path.join("src", f)), /(^|[^\w.])fetch\(/m, `${f}: use apiFetch`);
+});
+
+test("Tudo que o servidor importa tem extensão .js, como a Vercel exige", () => {
+  const vistos = new Set();
+  const seguir = (arquivo) => {
+    if (vistos.has(arquivo)) return;
+    vistos.add(arquivo);
+    const codigo = fs.readFileSync(arquivo, "utf8");
+    for (const [linha, caminho] of codigo.matchAll(/^(?:import|export)\s(?!type\b)[^;]*?from\s*["'](\.[^"']+)["']/gm)) {
+      assert.match(caminho, /\.js$/, `${path.relative(raiz, arquivo)}: ${linha.slice(-80)}`);
+      const js = path.resolve(path.dirname(arquivo), caminho);
+      const ts = js.replace(/\.js$/, ".ts");
+      if (fs.existsSync(ts)) seguir(ts); else assert.ok(fs.existsSync(js), `não existe: ${caminho}`);
+    }
+  };
+  seguir(path.join(raiz, "api/index.ts"));
+  assert.ok(vistos.size > 20);
 });
