@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { auth, onAuthStateChanged } from '../firebase';
+import { apiFetch } from '../api';
 import { buildPdfBook, partTitles } from '../utils/pdfBook.js';
 import {
   RELIGIOUS_AREAS,
@@ -78,21 +79,8 @@ const EPISTEMIC_LABELS: Record<EpistemicDefault, string> = {
   interpretacao_academica: 'Interpretação acadêmica',
 };
 
-async function ragFetch(url: string, init?: RequestInit): Promise<Response> {
-  const headers = new Headers(init?.headers || {});
-  if (init?.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
-  try {
-    const token = await auth?.currentUser?.getIdToken();
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
-    }
-  } catch {
-    // Non-fatal: server decides whether auth is required
-  }
-  return fetch(url, { ...init, headers });
-}
+/** Usa o mesmo caminho do resto do site: sessão e selo antibot (App Check) vão juntos em toda chamada. */
+const ragFetch = (url: string, init?: RequestInit): Promise<Response> => apiFetch(url, init);
 
 /** A Vercel aceita no máximo ~4,5 MB por envio: obras grandes vão em partes de até 2,5 MB. */
 const MAX_PART_BYTES = 2_500_000;
