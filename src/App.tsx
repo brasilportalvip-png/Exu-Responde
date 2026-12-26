@@ -24,6 +24,7 @@ import AdminPanel from "./components/AdminPanel";
 import { TextoDeExu } from "./components/TextoDeExu";
 import { BookOffer } from "./components/BookOffer";
 import { JanelaAgrado } from "./components/JanelaAgrado";
+import { PrimeiraPalavra } from "./components/PrimeiraPalavra";
 import { CaminhosDaConversa } from "./components/CaminhosDaConversa";
 import { EsperaDeExu, prepararEspera } from "./components/EsperaDeExu";
 import { saudacaoDeExu, temaDe, ultimaPergunta, horaDeAcolher } from "./data/caminhos";
@@ -110,6 +111,8 @@ const SESSION_KEY = "exu_responde_chat_session";
     window.addEventListener("exu:abrir-entrada", abrir);
     return () => window.removeEventListener("exu:abrir-entrada", abrir);
   }, []);
+  /** O dia que o visitante contou a Exu na porta: já vai preenchido no cadastro. */
+  const [nascimento, setNascimento] = useState("");
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalTab>("termos");
@@ -876,9 +879,8 @@ const SESSION_KEY = "exu_responde_chat_session";
             
             {/* Standard Welcome layout fallback or Message Logs */}
             {messages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-8 text-center h-full text-zinc-300">
-                <p className="text-sm uppercase tracking-wide font-mono">Nenhuma consulta iniciada nesta encruzilhada.</p>
-                <p className="text-xs font-mono text-zinc-300 mt-2">Sua jornada de conselho espiritual começa quando escrever abaixo.</p>
+              <div className="max-w-2xl rounded-2xl rounded-tl-none border border-[#4a2b22] bg-[#1d1614] p-4 sm:p-6">
+                <PrimeiraPalavra onSeguir={(dia) => { setNascimento(dia); setShowEntranceModal(true); }} />
               </div>
             ) : (
               messages.map((msg, index) => {
@@ -1191,7 +1193,7 @@ const SESSION_KEY = "exu_responde_chat_session";
               >
                 ✕ FECHAR
               </button>
-              <PortalEntrance onLoginSuccess={handleLoginSuccess} />
+              <PortalEntrance onLoginSuccess={handleLoginSuccess} nascimento={nascimento} />
             </div>
           </motion.div>
         )}

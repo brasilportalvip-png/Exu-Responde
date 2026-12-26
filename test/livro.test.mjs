@@ -289,3 +289,27 @@ test("O que é chamado pelo nome abre a ficha certa do livro", () => {
   });
   assert.equal(L.temaDe("minha mãe morta apareceu no sonho"), "saude");
 });
+
+test("Porta: a primeira palavra usa a conta verdadeira do dia, sem buraco e sem palavra proibida", () => {
+  const numeros = new Set(), anos = new Set();
+  for (let i = 0; i < 900; i++) {
+    const dia = new Date(Date.UTC(1930, 0, 1) + i * 32 * 86_400_000).toISOString().slice(0, 10);
+    if (dia > "2008") break;
+    const p = L.perfilNatal("", dia, null), { conta, pergunta } = L.palavraDaPorta(dia, p);
+    numeros.add(p.destinyNumber); anos.add(p.personalYear);
+    assert.ok(conta.includes(p.signoSolar) && /nasceu num/.test(conta) && conta.includes(`**${p.destinyNumber}**`), dia);
+    assert.doesNotMatch(conta + pergunta, /undefined|null|NaN|simb[oó]lic|\bIA\b|intelig[eê]ncia/i, dia);
+    assert.ok(pergunta.endsWith("?"), pergunta);
+  }
+  for (let n = 1; n <= 9; n++) { assert.ok(numeros.has(n), `destino ${n}`); assert.ok(anos.has(n), `ano ${n}`); }
+  assert.equal(L.perfilNatal("", "1990-05-15", null).signoSolar, "Touro");
+  assert.match(L.chamadoDaPorta(new Date(2026, 0, 1, 20)), /Boa noite/);
+});
+
+test("Porta: o dia escrito à mão vira data certa, e o ano pessoal começa no aniversário", () => {
+  assert.equal(L.comBarras("15051990"), "15/05/1990"); assert.equal(L.comBarras("5/3/1980"), "05/03/1980"); assert.equal(L.comBarras("1990-05-15"), "15/05/1990");
+  assert.equal(L.diaEscrito("15/05/1990"), "1990-05-15"); assert.equal(L.diaEscrito("31/02/1990"), ""); assert.equal(L.diaEscrito("15/05/90"), "");
+  assert.match(L.palavraDaPorta("1990-05-14", L.perfilNatal("", "1990-05-14", null)).conta, /segunda-feira\*\*, que é o meu dia/);
+  assert.equal(L.anoDoCicloPessoal("1990-05-15", new Date("2027-05-14T15:00:00Z")), 2026);
+  assert.equal(L.anoDoCicloPessoal("1990-05-15", new Date("2027-05-15T15:00:00Z")), 2027);
+});

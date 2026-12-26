@@ -42,9 +42,16 @@ export function parseBirthDateParts(birthDate: string): { day: number; month: nu
  * Calculates current Personal Year (Ano Pessoal) deterministically:
  * Reduced Day of Birth + Reduced Month of Birth + Reduced Current Year
  */
+/** O livro da casa: o ano pessoal começa no aniversário. Antes dele, ainda vale o ano que passou (data de Brasília). */
+export function anoDoCicloPessoal(birthDate: string, agora = new Date()): number {
+  const { day, month } = parseBirthDateParts(birthDate);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(agora).map((x) => [x.type, Number(x.value)]));
+  return p.year - (p.month > month || (p.month === month && p.day >= day) ? 0 : 1);
+}
+
 export function calculatePersonalYear(birthDate: string, currentYear?: number): number {
   const { day, month } = parseAndValidateDate(birthDate);
-  const targetYear = currentYear || new Date().getFullYear();
+  const targetYear = currentYear || anoDoCicloPessoal(birthDate);
 
   const daySum = reduceToSingleOrMaster(day);
   const monthSum = reduceToSingleOrMaster(month);

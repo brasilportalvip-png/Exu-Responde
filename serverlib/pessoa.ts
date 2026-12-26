@@ -1,5 +1,5 @@
 /** Dados de nascimento por conta de verdade: numerologia do livro e posição real dos astros. Nada sorteado. */
-import { calculateNumerology, parseBirthDateParts, reduceToSingleOrMaster } from '../src/oraculos/numerologyEngine.js';
+import { anoDoCicloPessoal, calculateNumerology, parseBirthDateParts, reduceToSingleOrMaster } from '../src/oraculos/numerologyEngine.js';
 import { calculateAstrology } from '../src/oraculos/astrologyEngine.js';
 import { readSky, type SkyResult } from '../src/oraculos/skyEngine.js';
 
@@ -34,7 +34,6 @@ export interface PerfilNatal {
 }
 
 const FUSO = 'America/Sao_Paulo';
-export const anoNoBrasil = (agora = new Date()) => Number(new Intl.DateTimeFormat('en-US', { timeZone: FUSO, year: 'numeric' }).format(agora));
 
 /** O instante do nascimento no horário de Brasília, com o horário de verão da época. */
 export function instanteDoNascimento(birthDate: string, hora: number, minuto = 0): Date {
@@ -62,7 +61,7 @@ function personalidade(nome: string): number {
 export function perfilNatal(birthName: string, birthDate: string, birthTime?: string | null, agora = new Date()): PerfilNatal {
   const hora = lerHora(birthTime);
   const hhmm = hora ? `${String(hora.hora).padStart(2, '0')}:${String(hora.minuto).padStart(2, '0')}` : null;
-  const numeros = calculateNumerology(birthName, birthDate, anoNoBrasil(agora));
+  const numeros = calculateNumerology(birthName, birthDate, anoDoCicloPessoal(birthDate, agora));
   const ceu: SkyResult = readSky(instanteDoNascimento(birthDate, hora?.hora ?? 12, hora?.minuto ?? 0));
   const luaCerta = Boolean(hora) || readSky(instanteDoNascimento(birthDate, 0)).moonSign === readSky(instanteDoNascimento(birthDate, 23, 59)).moonSign;
 
