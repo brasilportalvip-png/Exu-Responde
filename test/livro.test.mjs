@@ -231,13 +231,14 @@ test("Quem pede ebó recebe o ebó do livro, e não sermão", () => {
     const mesa = L.abrirMesa(m, natal, FUSO);
     assert.ok(mesa.ensina, m);
     assert.match(String(mesa.perguntas[0].wholeSection.chapter), /º Odu/, m);
+    assert.ok(mesa.perguntas.some((q) => q.wholeSection && !q.wholeSection.keep && /ebó/i.test(q.names?.[0] || "")), "vão os cuidados inteiros");
     assert.equal(L.modoDaResposta(m, false, mesa.ensina), "receita");
   }
   assert.ok(L.abrirMesa("Odi", natal, FUSO).ensina);
   assert.equal(L.modoDaResposta("banho para abrir caminho", false), "receita");
   assert.equal(L.modoDaResposta("quem é Tranca-Rua?", false), "ensino");
   assert.equal(L.modoDaResposta("ele vai voltar para mim?", false), "vida");
-  assert.match(L.regraDaResposta("receita"), /material inteiro[\s\S]*passo a passo[\s\S]*PROIBIDO[\s\S]*Sermão/);
+  assert.match(L.regraDaResposta("receita"), /material inteiro[\s\S]*passo a passo[\s\S]*FIEL AO LIVRO[\s\S]*Cuidados[\s\S]*PROIBIDO[\s\S]*Sermão/);
   const api = ler("api/index.ts");
   assert.doesNotMatch(api, /Entregue apenas leitura principal, alerta e conselho|Use entre 2 e 4 parágrafos|Você não entrega aula|Banho tradicional sugerido|sabedoria ancestral pura/);
 });

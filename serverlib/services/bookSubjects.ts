@@ -82,6 +82,14 @@ export const ebosDoOdu = (abertos: number, nome: string): BookQuestion => ({
   take: 6,
 });
 
+/** O que vai em todo ebó de odù, quem passa, a ordem, a entrega, o resguardo e os dias seguintes: a seção inteira. */
+export const CUIDADOS_DO_EBO: BookQuestion = {
+  query: 'O jogo de búzios os ebós de odù o que vai em todo ebó cuidados como se passa resguardo lugares de entrega',
+  names: ['Os ebós de odù'],
+  wholeSection: { chapter: /^o jogo de b[uú]zios \(I\)/i, start: /^os eb[oó]s de od[uù]/i },
+  take: 11,
+};
+
 /** O que procurar no livro para uma pergunta livre do chat. */
 export function perguntasLivres(message: string): BookQuestion[] {
   const f = simples(message);

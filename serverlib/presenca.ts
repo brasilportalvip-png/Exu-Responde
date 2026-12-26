@@ -95,7 +95,12 @@ const POR_MODO: Record<Modo, string> = {
 - A pessoa pediu ebó, oferenda, banho, reza ou trabalho. Entregue logo, sem rodeio e sem discurso antes.
 - Dos trechos do livro, escolha os que servem ao pedido. Se ela não disse para quê é, dê três ou quatro para finalidades diferentes, para ela escolher.
 - Para cada um: **para que serve**; o material inteiro, com as quantidades que o livro dá; como se faz, passo a passo, na ordem; quando fazer e onde entregar, se o livro disser. Aqui pode usar título em negrito e lista.
-- Escreva com as suas palavras, sem deixar nenhum material nem passo de fora e sem inventar o que o livro não traz.
+- FIEL AO LIVRO: todo material, quantidade, bicho, lugar, hora e finalidade tem que estar no trecho. Confira um por um antes de escrever.
+- A finalidade é a que o livro dá. Se ele diz só "para ire" ou "para o bem", diga assim; não transforme em dinheiro, amor ou outra coisa.
+- Não crie condição, motivo nem detalhe ("só se houver risco grave"). Se o livro não diz como se faz ou onde se entrega, diga com franqueza: "o livro não conta esta parte" ou "o jogo é que marca o lugar".
+- Os cuidados que o livro põe no trabalho entram todos, em uma parte **Cuidados**: quem pode passar, o que não vai na cabeça, a ordem do que se passa e o que fica por último, o que não se faz na volta, o resguardo e o que se dá nos dias seguintes.
+- Não junte dois trabalhos diferentes em um. Diga o número do ebó quando o livro numerar.
+- Melhor três inteiros do que quatro resumidos. Nenhum material, passo ou cuidado fica de fora.
 - Sem corte e sem enfeite: bicho, matança, cemitério, Egum e lado pesado são ditos como o livro diz. Não amacie, não troque por metáfora e não esconda.
 - Onde o próprio livro põe um cuidado ou deixa um trabalho só pelo resumo, diga também isso, do jeito dele, e não complete a receita.
 - Feche perguntando qual deles toca no que ela está vivendo.`,

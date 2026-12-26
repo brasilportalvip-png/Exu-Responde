@@ -4,7 +4,7 @@ import { METHOD_NOTES } from '../src/oraculos/methodNotes.js';
 import { drawForChat, namedOdu, requestedOracle, type ChatDraw } from '../src/oraculos/chatOracle.js';
 import type { NatalData, OracleRawResult } from '../src/types/spiritual.js';
 import { oracleBookQuestions, requireBookContext, type BookQuestion } from './services/bookContextService.js';
-import { ebosDoOdu, PEDE_RECEITA, perguntasLivres } from './services/bookSubjects.js';
+import { CUIDADOS_DO_EBO, ebosDoOdu, PEDE_RECEITA, perguntasLivres } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
@@ -122,7 +122,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const abertos = abertosDo(citado.raw);
     const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
     return {
-      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos, citado.name)] : []), trabalhosDoOdu(citado.raw, abertos)] : []), ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
+      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos, citado.name), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
       regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.`,
     };
   }
@@ -151,13 +151,14 @@ export async function lerComLivro(p: {
   perguntas: BookQuestion[];
   pecas?: Peca[];
   maxTokens?: number;
+  temperatura?: number;
   inicio: number;
 }): Promise<string> {
   const livro = p.perguntas.length ? await requireBookContext(p.perguntas) : '';
   const base = `${p.pedido}\n${livro}`;
   const resta = () => LIMITE_MS - (Date.now() - p.inicio);
   const escrever = async (extra: string, tempo: number) =>
-    (await escreverLeitura({ ai: p.ai, systemInstruction: p.sistema, prompt: base + extra, tempoTotalMs: tempo, maxTokens: p.maxTokens ?? 2500 })).texto;
+    (await escreverLeitura({ ai: p.ai, systemInstruction: p.sistema, prompt: base + extra, tempoTotalMs: tempo, maxTokens: p.maxTokens ?? 2500, temperatura: p.temperatura })).texto;
 
   const pecas = p.pecas || [];
   let texto = await escrever('', Math.max(12_000, resta() - (pecas.length ? 6_000 : 0)));
