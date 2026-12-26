@@ -62,7 +62,7 @@ import {
 import { queueAndSendPurchaseEmails } from "../server/email.js";
 import { ligarBanco } from "../serverlib/_firebaseAdmin.js";
 import { cerebroHandler } from "../serverlib/cerebro.js";
-import { perfilNatal, type PerfilNatal } from "../serverlib/pessoa.js";
+import { nomeDaOutraPessoa, perfilNatal, type PerfilNatal } from "../serverlib/pessoa.js";
 import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from "../serverlib/presenca.js";
 import { perguntasLivres } from "../serverlib/services/bookSubjects.js";
 import { abrirMesa, lerComLivro, pecasDaMesa, type Peca } from "../serverlib/leitura.js";
@@ -5050,11 +5050,7 @@ function dadosDaOutraPessoa(input: string): string {
     ? `${data[4]}-${data[5]}-${data[6]}`
     : `${data[3]}-${data[2].padStart(2, "0")}-${data[1].padStart(2, "0")}`;
   if (nascimento === user.birthDate) return "";
-  const nome = (
-    input.match(/nome[^:\n]{0,25}:\s*([^\n\r,;]+)/i)?.[1] ||
-    input.match(/\p{Lu}\p{L}+(?:\s+(?:d[aeo]s?|e)\b)?(?:\s+\p{Lu}\p{L}+)+/u)?.[0] ||
-    ""
-  ).trim();
+  const nome = nomeDaOutraPessoa(input);
   const hora = input.match(/\b([01]?\d|2[0-3])\s?[:h]\s?([0-5]\d)\b/);
   try {
     const p = perfilNatal(nome, nascimento, hora ? `${hora[1]}:${hora[2]}` : null);

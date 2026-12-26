@@ -85,6 +85,9 @@ test("Duas pessoas: a leitura recebe a conta real da outra, sem resposta pronta"
   assert.equal(r.status, 200, JSON.stringify(r.dados));
   assert.match(pedidos.at(-1), /DADOS DA OUTRA PESSOA[\s\S]*Nome: João Pereira Lima[\s\S]*Sol em Escorpião/);
   assert.doesNotMatch(r.dados.exuMessage.text, /Sim, existe compatibilidade/);
+  const s = await p.pedir("/api/chat", { type: "outros", text: "Exu, o João Carlos da Silva, de 03/11/1985, me ama?" });
+  assert.equal(s.status, 200, JSON.stringify(s.dados));
+  assert.match(pedidos.at(-1), /DADOS DA OUTRA PESSOA[\s\S]*Nome: João Carlos da Silva\n/);
 });
 
 test("Se a leitura não sai, os créditos voltam", async () => {
