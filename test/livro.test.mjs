@@ -313,3 +313,16 @@ test("Porta: o dia escrito à mão vira data certa, e o ano pessoal começa no a
   assert.equal(L.anoDoCicloPessoal("1990-05-15", new Date("2027-05-14T15:00:00Z")), 2026);
   assert.equal(L.anoDoCicloPessoal("1990-05-15", new Date("2027-05-15T15:00:00Z")), 2027);
 });
+
+test("Outra pessoa: o nome sai inteiro, sem cortar no \"da Silva\" e sem engolir a data", () => {
+  const casos = [
+    ['Exu, e o João Carlos da Silva, 03/11/1985?','João Carlos da Silva'],['nome: João Carlos da Silva nascido em 03/11/1985','João Carlos da Silva'],
+    ['Nome completo dele: joão carlos da silva 03/11/1985','joão carlos da silva'],['Nome: Maria das Dores de Souza e Silva\nNascimento: 03/11/1985','Maria das Dores de Souza e Silva'],
+    ['Exu João Carlos da Silva 03/11/1985 me ama?','João Carlos da Silva'],['Jogue Tarot para mim com Ana Paula dos Santos (03/11/1985)','Ana Paula dos Santos'],
+    ['Meu Marido Pedro Henrique de Souza nasceu em 03/11/1985','Pedro Henrique de Souza'],['Eu sou Ana Lima e ele é Carlos Eduardo Reis, 03/11/1985','Carlos Eduardo Reis'],
+    ['JOÃO CARLOS DA SILVA 03/11/1985','JOÃO CARLOS DA SILVA'],["Antônio D'Ávila Sá-Pereira 03/11/1985","Antônio D'Ávila Sá-Pereira"],['ele nasceu em 03/11/1985','' ],['O João nasceu 03/11/1985','' ],
+    ['03/11/1985 Rita de Cássia Moura','Rita de Cássia Moura'],['Nome dela: Fernanda','Fernanda'],['Boa noite Exu quero saber da Bia Dias Tardelli 03/11/1985','Bia Dias Tardelli'],
+    ['nome: Emanuel Domingos Asafe 03/11/1985','Emanuel Domingos Asafe'],['Nome: Dona Rosa Dias 03/11/1985','Rosa Dias']
+  ];
+  for (const [escrito, nome] of casos) assert.equal(L.nomeDaOutraPessoa(escrito), nome, escrito);
+});

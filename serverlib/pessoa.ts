@@ -92,3 +92,25 @@ export function perfilNatal(birthName: string, birthDate: string, birthTime?: st
     karmicLessons: numeros.karmicLessons ?? [],
   };
 }
+
+const NOME_COMPOSTO = /\p{Lu}[\p{L}'’-]+(?:(?:\s+(?:d[aeo]s?|e))?\s+\p{Lu}[\p{L}'’-]+)+/gu;
+/** Palavras que começam frase ou chamam a casa, e não são nome de gente. */
+const NAO_E_NOME = /^(?:(?:exu|laroy[eê]|oi|ol[aá]|salve|bom|boa|dia|tarde|noite|quero|queria|gostaria|saber|jogue|joga|tire|tira|fa[cç]a|fale|veja|leia|consulte|calcule|tarot?|tar[oô]|b[uú]zios|if[aá]|para|pra|sobre|como|qual|quem|ser[aá]|que|meu|minha|nosso|nossa|marido|esposa|esposo|namorad[oa]|noiv[oa]|ex|amor|chefe|s[oó]ci[oa]|amig[oa]|irm[aã]o?|filh[oa]|pai|m[aã]e|ele|ela|nome|completo|dele|dela|nascid[oa]|nasceu|data|sr|sra|senhor|senhora|seu|dona|de|do|da|e)\.?\s+)+/iu;
+const DEPOIS_DO_NOME = /\s*(?:\d|\(|\b(?:nascid[oa]|nasceu|nasc|data|dn|signo|hor[aá]rio|às|as|em|no dia|dia)\b).*$/iu;
+
+/** O nome de quem nasceu na data citada: inteiro, sem engolir o resto da frase. */
+export function nomeDaOutraPessoa(texto: string): string {
+  const limpa = (t: string) => `${t.trim()} `.replace(NAO_E_NOME, '').trim();
+  const rotulo = texto.match(/\bnome[^:\n]{0,25}:\s*([^\n\r,;]+)/i)?.[1];
+  if (rotulo) {
+    const n = limpa(rotulo.replace(DEPOIS_DO_NOME, ''));
+    if (n) return n;
+  }
+  const data = texto.search(/\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{4}-\d{2}-\d{2}/);
+  const nomes = [...texto.matchAll(NOME_COMPOSTO)]
+    .map((m) => ({ onde: m.index ?? 0, nome: limpa(m[0]) }))
+    .filter((m) => m.nome.split(/\s+/).length > 1);
+  // Vale o nome mais perto da data, de preferência o que vem antes dela.
+  const antes = nomes.filter((m) => data < 0 || m.onde < data);
+  return (antes[antes.length - 1] ?? nomes[0])?.nome ?? '';
+}
