@@ -43,10 +43,12 @@ export interface AskedOdu { name: string; raw: OracleRawResult }
 export function namedOdu(message: string): AskedOdu | undefined {
   const text = ` ${plain(message)} `;
   for (const [name, odu] of ODU_BY_NAME) if (text.includes(` ${name} `)) return { name: odu.name, raw: { ifa: odu } };
-  const explains = /\b(o que (e|significa|quer dizer|diz)|fal[ae]|quem e|expli\w+|sobre|ensina)\b/.test(text);
+  const explains = /\b(o que (e|significa|quer dizer|diz)|fal[ae]|quem e|expli\w+|sobre|ensin\w+|ebos?|trabalhos?|oferendas?|banhos?|rezas?|itans?|preceitos?|proibic\w+|filh[oa]s?|conselhos?)\b/.test(text);
+  // "Odi" sozinho, ou "Exu, Obará?", também é pergunta sobre o odù.
+  const so = text.replace(/\b(exu|o|a|me|de|do|da)\b/g, ' ').replace(/\s+/g, ' ').trim();
   for (const [open, names] of BUZIOS_NAMES) {
     // "Oxe" também é interjeição: sozinho, só vale depois da palavra odù.
-    const hit = names.map(plain).some((n) => text.includes(` odu ${n} `) || (explains && n !== 'oxe' && text.includes(` ${n} `)));
+    const hit = names.map(plain).some((n) => text.includes(` odu ${n} `) || (explains && n !== 'oxe' && text.includes(` ${n} `)) || (n !== 'oxe' && so === n));
     if (hit) return { name: MERINDILOGUN_ODUS[open].name, raw: { buzios: { openCount: open, oduName: MERINDILOGUN_ODUS[open].name } as BuziosResult } };
   }
   const single = IFA_ODUS.findIndex((o) => text.includes(` odu ${plain(o.name)} `));

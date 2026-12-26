@@ -10,8 +10,6 @@ export const MAXIMO_POR_VISITA = 10;
 /** Depois de uma resposta, dá tempo de ler antes de falar de novo. */
 export const DEPOIS_DA_RESPOSTA_MS = 40_000;
 const VEZ = 'exu_recado_vez';
-const JA_TEM = 'exu_ja_tem_livro';
-const SEM_AGRADO = 'exu_sem_agrado';
 
 const ler = (chave: string) => { try { return localStorage.getItem(chave); } catch { return null; } };
 const gravar = (chave: string, valor: string) => { try { localStorage.setItem(chave, valor); } catch { /* sem armazenamento */ } };
@@ -35,12 +33,10 @@ export function RecadosDeExu({ pausado, nome, tema, creditos, respostas, onEscre
   const [atual, setAtual] = useState<Recado | null>(null);
   const [vistos, setVistos] = useState(0);
   const [lidas, setLidas] = useState(0);
-  const [semLivro, setSemLivro] = useState(() => ler(JA_TEM) === '1');
-  const [semAgrado, setSemAgrado] = useState(() => ler(SEM_AGRADO) === '1');
 
   useEffect(() => {
     if (pausado) { setAtual(null); return; }
-    if (atual || vistos >= MAXIMO_POR_VISITA || (semLivro && semAgrado)) return;
+    if (atual || vistos >= MAXIMO_POR_VISITA) return;
     let relogio: number;
     const tentar = () => {
       if (digitando() || document.visibilityState !== 'visible') {
@@ -50,12 +46,12 @@ export function RecadosDeExu({ pausado, nome, tema, creditos, respostas, onEscre
       const vez = Number(ler(VEZ)) || 0;
       gravar(VEZ, String((vez + 1) % 6000));
       setLidas(respostas);
-      setAtual(escolherRecado({ vez, nome, tema, creditos, semLivro, semAgrado }));
+      setAtual(escolherRecado({ vez, nome, tema, creditos }));
       setVistos((n) => n + 1);
     };
     relogio = window.setTimeout(tentar, respostas > lidas ? DEPOIS_DA_RESPOSTA_MS : vistos === 0 ? PRIMEIRO_MS : INTERVALO_MS);
     return () => window.clearTimeout(relogio);
-  }, [pausado, atual, vistos, lidas, respostas, nome, tema, creditos, semLivro, semAgrado]);
+  }, [pausado, atual, vistos, lidas, respostas, nome, tema, creditos]);
 
   useEffect(() => {
     if (!atual) return;
@@ -67,7 +63,6 @@ export function RecadosDeExu({ pausado, nome, tema, creditos, respostas, onEscre
   if (!atual || pausado) return null;
   const doLivro = atual.tipo === 'livro';
   const botao = 'mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-extrabold cursor-pointer hover:brightness-110';
-  const linkPequeno = 'underline underline-offset-2 hover:text-white cursor-pointer';
   return (
     <aside
       role="dialog"
@@ -97,8 +92,6 @@ export function RecadosDeExu({ pausado, nome, tema, creditos, respostas, onEscre
           <a href="#livro" onClick={() => setAtual(null)} className={`${botao} bg-gradient-to-r from-yellow-400 via-amber-400 to-amber-600 text-black`}>{atual.botao}</a>
           <p className="mt-2 text-center text-sm text-zinc-200">
             {LIVRO.pages} páginas em PDF por R$ {LIVRO.price}
-            <span aria-hidden="true"> · </span>
-            <button type="button" onClick={() => { gravar(JA_TEM, '1'); setSemLivro(true); setAtual(null); }} className={linkPequeno}>Já tenho o livro</button>
           </p>
         </>
       ) : atual.tipo !== 'agrado' ? (
@@ -109,11 +102,6 @@ export function RecadosDeExu({ pausado, nome, tema, creditos, respostas, onEscre
       ) : (
         <>
           <button type="button" onClick={() => { setAtual(null); onAgrado(); }} className={`${botao} bg-red-700 text-white`}>{atual.botao}</button>
-          <p className="mt-2 text-center text-sm text-zinc-200">
-            Voluntário, só se quiser
-            <span aria-hidden="true"> · </span>
-            <button type="button" onClick={() => { gravar(SEM_AGRADO, '1'); setSemAgrado(true); setAtual(null); }} className={linkPequeno}>Não mostrar mais agrados</button>
-          </p>
         </>
       )}
     </aside>

@@ -74,15 +74,13 @@ test("Lua do nascimento só é afirmada quando é certa", () => {
 test("Recados: 30 do livro e 30 de agrado, sem repetir antes da volta completa", () => {
   assert.equal(L.RECADOS.livro.length, 30);
   assert.equal(L.RECADOS.agrado.length, 30);
-  const volta = Array.from({ length: 60 }, (_, i) => L.proximoRecado(i, false, false));
+  const volta = Array.from({ length: 60 }, (_, i) => L.proximoRecado(i));
   assert.equal(new Set(volta.map((r) => r.chamada)).size, 60);
   assert.ok(volta.every((r, i) => r.tipo === (i % 2 ? "agrado" : "livro")));
-  assert.equal(L.proximoRecado(4, true, false).tipo, "agrado");
-  assert.equal(L.proximoRecado(4, false, true).tipo, "livro");
-  assert.equal(L.proximoRecado(4, true, true), null);
   const textos = JSON.stringify(L.RECADOS) + JSON.stringify(L.LIVRO_PARTES);
   assert.doesNotMatch(textos, /\bIA\b|intelig[eê]ncia artificial|simb[oó]lic|rob[oô]/i);
   assert.match(L.AGRADO_AVISO, /voluntário/);
+  assert.doesNotMatch(ler("src/components/RecadosDeExu.tsx"), /[Vv]oluntário|Não mostrar mais/, "o recado convida, não desanima");
   for (const { foto } of [...L.RECADOS.agrado, ...L.AGRADOS]) assert.ok(fs.existsSync(path.join(raiz, `public/images/agrados/${foto}.webp`)), `sem foto: ${foto}`);
 });
 
@@ -142,12 +140,11 @@ test("Todo jogo oferecido na conversa é entendido e feito inteiro pelo servidor
   }
   assert.equal(feitos.size, L.JOGOS.length, "cada botão é um jogo diferente");
   assert.equal(L.abrirMesa("Tire três cartas do tarot para mim sobre meu trabalho", natal, FUSO).pecas.map((p) => p.titulo.split(":")[0]).join(), "Passado,Presente,Futuro");
-  assert.match(ler("api/index.ts"), /mesa\.raw\s+\? `\s+TIPO DE CONSULTA: JOGO COMPLETO/, "jogo não segue a regra de resposta curta");
   assert.equal(L.abrirMesa("tire uma carta sobre meu trabalho", natal, FUSO).pecas.length, 1);
   for (const t of ["é sobre amor, ele sumiu", "minha loja não vende", "preciso de emprego", "minha mãe e eu", "inveja no meu caminho", "me fale de Tranca-Rua", "devo mudar de cidade?", "e agora?"]) {
     for (const c of L.continuacoes(t).filter((c) => c.rotulo.startsWith("Pedir"))) assert.ok(L.abrirMesa(c.texto, natal, FUSO).raw, c.texto);
     for (let vez = 0; vez < 6; vez++) {
-      const r = L.escolherRecado({ vez, nome: "Ana", tema: L.temaDe(t), creditos: 50, semLivro: false, semAgrado: false });
+      const r = L.escolherRecado({ vez, nome: "Ana", tema: L.temaDe(t), creditos: 50 });
       if (r.pedido) assert.ok(L.abrirMesa(r.pedido, natal, FUSO).raw, r.pedido);
       if (r.foto) assert.ok(fs.existsSync(path.join(raiz, `public/images/agrados/${r.foto}.webp`)), r.foto);
     }
@@ -175,14 +172,14 @@ test("Exu recebe a pessoa só com o que ela cadastrou ou já perguntou", () => {
 });
 
 test("Na hora da dor Exu não oferece nada, e fora dela não ameaça nem inventa", () => {
-  for (const vez of [0, 1, 2, 3, 4, 5]) assert.equal(L.escolherRecado({ vez, nome: "Ana", tema: "saude", creditos: 0, semLivro: false, semAgrado: false }), null);
+  for (const vez of [0, 1, 2, 3, 4, 5]) assert.equal(L.escolherRecado({ vez, nome: "Ana", tema: "saude", creditos: 0 }), null);
   const base = { creditos: 50, quantas: 2, jogou: false };
   assert.match(L.fechoDaResposta({ ...base, pergunta: "meu pai faleceu ontem" }), /Não ofereça jogo, livro, recarga nem agrado/);
   assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?" }), /livro da casa/);
   assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?", creditos: 0 }), /Recarga/);
   assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?", quantas: 0 }), /Sem oferecer nada/);
-  assert.equal(L.escolherRecado({ vez: 0, nome: "Ana", tema: "amor", creditos: 0, semLivro: false, semAgrado: false }).tipo, "recarga");
-  const tudo = ["amor", "dinheiro", "trabalho", "familia", "protecao", "fe", "decisao"].flatMap((tema) => [0, 1, 2].map((vez) => L.escolherRecado({ vez, nome: "Ana", tema, creditos: 50, semLivro: false, semAgrado: false })));
+  assert.equal(L.escolherRecado({ vez: 0, nome: "Ana", tema: "amor", creditos: 0 }).tipo, "recarga");
+  const tudo = ["amor", "dinheiro", "trabalho", "familia", "protecao", "fe", "decisao"].flatMap((tema) => [0, 1, 2].map((vez) => L.escolherRecado({ vez, nome: "Ana", tema, creditos: 50 })));
   assert.equal(new Set(tudo.map((r) => r.chamada)).size, 21);
   assert.ok(tudo.every((r) => r.marca.startsWith("Ana, ")));
   assert.doesNotMatch(JSON.stringify([tudo, L.RECADOS, L.AGRADOS]), /últim[ao]s? (chance|vaga|hora)|só hoje|castigo|vai se arrepender|Exu (exige|cobra|manda você pagar)|Exu viu|\bIA\b|simb[oó]lic/i);
@@ -227,4 +224,29 @@ test("Tudo que o servidor importa tem extensão .js, como a Vercel exige", () =>
   };
   seguir(path.join(raiz, "api/index.ts"));
   assert.ok(vistos.size > 20);
+});
+
+test("Quem pede ebó recebe o ebó do livro, e não sermão", () => {
+  for (const m of ["ebo de odi", "ebó de odi para dinheiro", "qual o ebo de Obará?"]) {
+    const mesa = L.abrirMesa(m, natal, FUSO);
+    assert.ok(mesa.ensina, m);
+    assert.match(String(mesa.perguntas[0].wholeSection.chapter), /º Odu/, m);
+    assert.equal(L.modoDaResposta(m, false, mesa.ensina), "receita");
+  }
+  assert.ok(L.abrirMesa("Odi", natal, FUSO).ensina);
+  assert.equal(L.modoDaResposta("banho para abrir caminho", false), "receita");
+  assert.equal(L.modoDaResposta("quem é Tranca-Rua?", false), "ensino");
+  assert.equal(L.modoDaResposta("ele vai voltar para mim?", false), "vida");
+  assert.match(L.regraDaResposta("receita"), /material inteiro[\s\S]*passo a passo[\s\S]*PROIBIDO[\s\S]*Sermão/);
+  const api = ler("api/index.ts");
+  assert.doesNotMatch(api, /Entregue apenas leitura principal, alerta e conselho|Use entre 2 e 4 parágrafos|Você não entrega aula|Banho tradicional sugerido|sabedoria ancestral pura/);
+});
+
+test("Pergunta sobre o dia faz os búzios caírem de verdade", () => {
+  for (const m of ["como vaiser meu dia hoje", "como vai ser meu dia amanhã?", "bom dia exu o que posso esperar oje?", "o que posso esperar para amanha", "Um bom conselho", "mais 1 dica?"]) {
+    const mesa = L.abrirMesa(m, natal, FUSO);
+    assert.ok(mesa.raw?.buzios, m);
+    assert.equal(mesa.pecas.length, 2, m);
+  }
+  assert.equal(L.abrirMesa("ele vem hoje?", natal, FUSO).raw, undefined);
 });

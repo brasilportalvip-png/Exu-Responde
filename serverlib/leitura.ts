@@ -4,7 +4,9 @@ import { METHOD_NOTES } from '../src/oraculos/methodNotes.js';
 import { drawForChat, namedOdu, requestedOracle, type ChatDraw } from '../src/oraculos/chatOracle.js';
 import type { NatalData, OracleRawResult } from '../src/types/spiritual.js';
 import { oracleBookQuestions, requireBookContext, type BookQuestion } from './services/bookContextService.js';
-import { perguntasLivres } from './services/bookSubjects.js';
+import { ebosDoOdu, PEDE_RECEITA, perguntasLivres } from './services/bookSubjects.js';
+import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
+import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
 
 export interface Peca { titulo: string; nomes: string[] }
@@ -80,6 +82,27 @@ export function pediuJogo(mensagem: string): boolean {
   return PEDE_JOGO.test(t);
 }
 
+const QUANDO = '(hoje|oje|hj|amanha|dia|semana|mes|ano|futuro|fim de semana)';
+const PEDE_PREVISAO = new RegExp(`\\b(como (vai|vais|ira) ?ser|o que (posso|devo|eu posso)? ?esperar|o que (me )?(vem|aguarda|espera|reserva)|previs(ao|oes)|vaiser)\\b.*\\b${QUANDO}\\b|\\b${QUANDO}\\b.*\\b(o que (posso )?esperar|como (vai|ira) ser)\\b`);
+/** "Como vai ser meu dia?" pede que Exu olhe: os búzios caem de verdade, em vez de conselho solto. */
+const PEDE_CONSELHO = /^((oi|exu|me|da|de|quero|queria|preciso|um|uma|outro|outra|mais|1|so|bom|boa|hoje|para|pra|mim|o|a|seu|sua) )*(conselho|dica|recado|mensagem|orientacao)s?( (exu|para mim|pra mim|para hoje|pra hoje|de hoje|de exu|por favor))*$/;
+export const pediuPrevisao = (mensagem: string) => { const t = plano(mensagem); return PEDE_PREVISAO.test(t) || PEDE_CONSELHO.test(t); };
+
+/** A parte "Trabalhos" ou "Ebó" do capítulo do odù no livro de Ifá. */
+function trabalhosDoOdu(raw: OracleRawResult, abertos?: number): BookQuestion {
+  const meji = abertos === undefined ? undefined : MEJI_DOS_BUZIOS[abertos];
+  const nome = raw.ifa?.name || (meji === undefined ? raw.buzios!.oduName : ifaOdu(meji, meji).name);
+  return { query: `Trabalhos e ebós de ${nome}`, names: [nome], wholeSection: { chapter: new RegExp(`^${nome}(?=\\s*(\\(|$))`, 'i'), start: /trabalho|eb[oó]|amasi|banho|àṣẹ/i }, take: 6 };
+}
+
+/** Número de búzios abertos do odù, quando o livro liga os dois. */
+function abertosDo(raw: OracleRawResult): number | undefined {
+  if (raw.buzios) return raw.buzios.openCount;
+  const i = raw.ifa?.isMeji ? IFA_ODUS.findIndex((_, n) => ifaOdu(n, n).name === raw.ifa!.name) : -1;
+  const achado = i < 0 ? undefined : Object.entries(MEJI_DOS_BUZIOS).find(([, meji]) => meji === i);
+  return achado ? Number(achado[0]) : undefined;
+}
+
 export interface Mesa {
   raw?: OracleRawResult;
   pecas: Peca[];
@@ -87,6 +110,8 @@ export interface Mesa {
   /** O que dizer ao Exu sobre o jogo. */
   regra: string;
   rotulo?: string;
+  /** Perguntou sobre um odù: a resposta ensina, não aconselha. */
+  ensina?: boolean;
 }
 
 const SEM_JOGO = 'Nenhum jogo foi feito nesta pergunta. Não diga que saiu carta, odù, búzio ou qualquer sorteio, e não invente resultado. Se um jogo ajudar, convide a pessoa a pedir: "jogue os búzios para mim", "tire uma carta" ou "consulte o Ifá".';
@@ -94,12 +119,16 @@ const SEM_JOGO = 'Nenhum jogo foi feito nesta pergunta. Não diga que saiu carta
 export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: string): Mesa {
   const citado = namedOdu(mensagem);
   if (citado && !/\b(jog|lanc|consult)\w*/.test(plano(mensagem))) {
+    const abertos = abertosDo(citado.raw);
+    const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
     return {
-      pecas: [], perguntas: oracleBookQuestions(citado.raw, mensagem), rotulo: citado.name,
+      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos, citado.name)] : []), trabalhosDoOdu(citado.raw, abertos)] : []), ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
       regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.`,
     };
   }
-  if (!pediuJogo(mensagem)) return { pecas: [], perguntas: perguntasLivres(mensagem), regra: SEM_JOGO };
+  const previsao = !pediuJogo(mensagem) && pediuPrevisao(mensagem);
+  if (previsao) mensagem = `Jogue os búzios para mim: ${mensagem}`;
+  if (!previsao && !pediuJogo(mensagem)) return { pecas: [], perguntas: perguntasLivres(mensagem), regra: SEM_JOGO };
   const tipo = requestedOracle(mensagem);
   const precisaNascimento = ['numerology', 'cabala', 'astrology', 'anjos_72'].includes(tipo);
   if (precisaNascimento && !natal?.birthDate) {

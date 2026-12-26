@@ -69,9 +69,32 @@ export function perguntasDoOrixa(f: string): BookQuestion[] {
   return lista;
 }
 
+/** Pedido de fazer: ebó, banho, oferenda, reza. No livro, a receita vem como "Para quê" e "O que se faz", ou "Material" e "Como se faz". */
+export const PEDE_RECEITA = /\b(ebos?|oferendas?|oferecer|agrad(o|ar)|pades?|banhos?|defum\w+|simpatias?|trabalhos? (de|para|pra|espiritual)|feiticos?|amarrac\w+|magias?|rezas?|orac(ao|oes)|velas?|firmeza|firmar|assentamento|limpeza|descarrego)\b/;
+/** Pergunta de fundamento: a pessoa quer aprender o que o livro ensina. */
+export const PEDE_ENSINO = /\b(o que (e|sao|significa\w*|quer dizer)|quem (e|foi|sao|eram)|como (se )?(faz|fazer|faco|cuida\w*|usa\w*|joga\w*|firma\w*)|qual (e )?(o|a) (dia|cor|folha|comida|saudacao|historia|significado)|quais|expli\w+|ensin\w+|fale (de|do|da|sobre)|historia|itans?|lendas?|qualidades?|falanges?|significado|odus?|orixas?|preceitos?|quizilas?|folhas?|pontos? cantados?|livro)\b/;
+
+/** Os ebós deste odù no livro dos 666 ebós, um por um. */
+export const ebosDoOdu = (abertos: number, nome: string): BookQuestion => ({
+  query: `${abertos}º Odu: ${nome} Meji ebó para quê o que se faz`,
+  names: [nome],
+  wholeSection: { chapter: new RegExp(`^${abertos}º Odu`, 'i'), start: /./, radius: 14 },
+  take: 6,
+});
+
 /** O que procurar no livro para uma pergunta livre do chat. */
 export function perguntasLivres(message: string): BookQuestion[] {
   const f = simples(message);
+  if (PEDE_RECEITA.test(f)) {
+    // "Exu, qual ebó…" é só o chamado; "ebó de Exu" é o assunto, e o livro tem os 25 dele.
+    const semChamado = f.replace(/^((oi|ola|laroye|salve) )?exu /, '');
+    const deExu = tem(semChamado, 'exu');
+    const pedido = deExu ? palavrasDoPedido(semChamado) : comNomesDoLivro(palavrasDoPedido(semChamado) || message);
+    return [
+      ...(deExu && /\bebos?\b/.test(semChamado) ? [{ query: 'Os 25 ebós de Exu regras material como se faz', names: ['Os 25 ebós de Exu'], wholeSection: { chapter: /^Mais eb[oó]s/i, start: /25 eb[oó]s de Exu/i }, take: 6 }] : []),
+      ...(deExu && /\b(oferendas?|agrad\w+|pades?)\b/.test(semChamado) ? [{ query: 'As 81 oferendas as oferendas dos Exus para quem a oferenda onde entregar', names: ['As 81 oferendas'], wholeSection: { chapter: /81 oferendas/i, start: /81 oferendas/i }, take: 5 }] : []),
+      { query: `${pedido} para quê o que se faz`, take: 4 }, { query: `${pedido} material como se faz`, take: 4 }];
+  }
   const orixa = perguntasDoOrixa(f);
   if (orixa.length) return orixa;
   return [{ query: comNomesDoLivro(f.split(' ').length <= 10 ? palavrasDoPedido(f) || message : message), take: 5 }];
