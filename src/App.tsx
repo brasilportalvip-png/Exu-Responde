@@ -21,6 +21,8 @@ import UserProfilePanel from "./components/UserProfile";
 import PremiumCredits from "./components/PremiumCredits";
 import { SpecialOrderReturn } from "./components/SpecialTarotPlan";
 import AdminPanel from "./components/AdminPanel";
+import { TextoDeExu } from "./components/TextoDeExu";
+import Oraculos from "./components/Oraculos";
 import { BookOffer } from "./components/BookOffer";
 import { JanelaDoAgrado, RecadosDeExu } from "./components/RecadosDeExu";
 import LegalModal, { LegalTab } from "./components/LegalModal";
@@ -76,7 +78,7 @@ const SESSION_KEY = "exu_responde_chat_session";
  
   // Modal controllers
   const [showEntranceModal, setShowEntranceModal] = useState(true);
-  const [activeModal, setActiveModal] = useState<"profile" | "library" | "credits" | "admin" | null>(null);
+  const [activeModal, setActiveModal] = useState<"profile" | "library" | "credits" | "admin" | "oraculos" | null>(null);
   const [showAgrado, setShowAgrado] = useState(false);
   // O Plano Especial pede login com o mesmo portal de entrada do site
   useEffect(() => {
@@ -812,6 +814,19 @@ const SESSION_KEY = "exu_responde_chat_session";
           Em que posso ajudar?
         </p>
 
+        <button
+          type="button"
+          data-testid="abrir-oraculos"
+          onClick={() => {
+            AudioEngine.playCrystalBell();
+            if (user) setActiveModal("oraculos"); else setShowEntranceModal(true);
+          }}
+          className="mt-4 min-h-[48px] rounded-2xl border border-yellow-500/70 bg-black/80 px-5 py-2 text-center hover:border-yellow-400 hover:bg-red-950/80 transition cursor-pointer"
+        >
+          <span className="block text-base font-black text-yellow-400">🔱 Oráculos de Exu</span>
+          <span className="block text-xs text-zinc-200">Tarot, Búzios, Numerologia e Astrologia</span>
+        </button>
+
         {/* CHAT ESTILO GPT */}
         
 
@@ -872,7 +887,9 @@ const SESSION_KEY = "exu_responde_chat_session";
                       )}
 
                       {/* Content block */}
-                      <p className="whitespace-pre-line tracking-wide pr-7 sm:pr-8 select-text">{msg.text}</p>
+                      {isExu
+                        ? <div className="tracking-wide pr-7 sm:pr-8 select-text"><TextoDeExu texto={msg.text} /></div>
+                        : <p className="whitespace-pre-line tracking-wide pr-7 sm:pr-8 select-text">{msg.text}</p>}
 
                       {/* Info line */}
                       <div className="mt-2 text-[8px] font-mono text-zinc-500 uppercase tracking-widest flex items-center justify-end gap-1.5 selection:bg-transparent">
@@ -1162,6 +1179,43 @@ const SESSION_KEY = "exu_responde_chat_session";
                 <UserProfilePanel 
                   user={user}
                   onUpdateUser={syncUpdatedUser}
+                />
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* ORÁCULOS */}
+        {activeModal === "oraculos" && user && (
+          <motion.div
+            key="oraculos_drawer"
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ type: "spring", damping: 25, stiffness: 180 }}
+            className="fixed inset-x-0 bottom-0 top-14 bg-zinc-950 border-t border-yellow-500/20 z-40 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.98)]"
+          >
+            {/* Header */}
+            <div className="px-4 sm:px-6 py-3 sm:py-4 bg-zinc-900 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none">
+              <div className="flex items-center gap-2">
+                <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500" />
+                <h2 className="text-xs sm:text-sm font-black font-mono uppercase tracking-[0.1em] sm:tracking-[0.2em] text-yellow-500 truncate max-w-[240px] sm:max-w-none font-extrabold">ORÁCULOS DE EXU</h2>
+              </div>
+              <button
+                onClick={() => setActiveModal(null)}
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-[10.5px] sm:text-xs font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
+              >
+                ✕ VOLTAR À CONVERSA
+              </button>
+            </div>
+
+            {/* Scrollable container */}
+            <div className="flex-1 overflow-y-auto p-3 sm:p-10 scrolling-pane">
+              <div className="max-w-6xl mx-auto">
+                <Oraculos
+                  user={user}
+                  onUpdateUser={syncUpdatedUser}
+                  openCreditsMenu={() => setActiveModal("credits")}
                 />
               </div>
             </div>

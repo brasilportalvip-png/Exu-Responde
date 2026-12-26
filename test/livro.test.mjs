@@ -111,3 +111,13 @@ test("O baralho da casa tem as 78 cartas do livro, com O Louco", () => {
   assert.ok(nomes.includes("O Louco"));
   assert.ok(!nomes.includes("O Cometa"));
 });
+
+test("Oráculos na tela: visitante entra na conta, cliente abre os quatro", () => {
+  const app = ler("src/App.tsx");
+  assert.match(app, /activeModal === "oraculos" && user && \(/);
+  assert.match(app, /if \(user\) setActiveModal\("oraculos"\); else setShowEntranceModal\(true\)/);
+  const tela = ler("src/components/Oraculos.tsx");
+  for (const id of ["draw_tarot_action", "launch_buzios_action", "calc_numerology_action", "calc_astrology_action"]) assert.ok(tela.includes(id), id);
+  for (const campo of ["personalityNumber", "karmicLessons", "moonSign"]) assert.ok(tela.includes(campo), campo);
+  assert.doesNotMatch(tela, /odu\.elemento|\bIA\b|simb[oó]lic|cabal[ií]stic/i);
+});

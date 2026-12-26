@@ -3361,7 +3361,7 @@ FORMATO:
         sistema: "Você é Exu realizando uma leitura de Numerologia Ancestral. Use só os números calculados e o sentido que o livro da casa dá a cada um. Responda de forma espiritual, humana e direta.",
         pedido: prompt,
         perguntas: oracleBookQuestions(mesaDaNumerologia(numDetails), ""),
-        pecas: pecasDaMesa(mesaDaNumerologia(numDetails)),
+        pecas: [...pecasDaMesa(mesaDaNumerologia(numDetails)), { titulo: `Personalidade: ${numDetails.personalityNumber}`, nomes: ["Personalidade"] }],
         inicio: comeco,
       });
 
@@ -3495,6 +3495,8 @@ app.post(
 
     const user = { id: portalUser.id, ...portalUser } as any;
     const birthDate = String(req.body.birthDate || user.birthDate || "").trim();
+    // A hora guardada no perfil só vale para a data do perfil.
+    if (birthDate !== user.birthDate) Object.assign(user, { birthTime: "", birthPlace: "" });
     if (!birthDate) return res.status(400).json({ error: "Informe sua data de nascimento." });
 
     // Calcula os dados antes do debito; entrada invalida nao deve gerar cobranca.
@@ -3555,7 +3557,6 @@ vida afetiva, prosperidade e orientacao atual. Nao faca horoscopo generico.`;
         pedido: prompt,
         perguntas: oracleBookQuestions(ceuNatal, ""),
         pecas: [
-          ...pecasDaMesa(ceuNatal),
           ...spiritualProfile.planetasNatais.map((x): Peca => ({ titulo: `${x.astro} em ${x.signo}`, nomes: [x.astro] })),
         ],
         inicio: comeco,
