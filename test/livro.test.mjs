@@ -121,3 +121,8 @@ test("Oráculos na tela: visitante entra na conta, cliente abre os quatro", () =
   for (const campo of ["personalityNumber", "karmicLessons", "moonSign"]) assert.ok(tela.includes(campo), campo);
   assert.doesNotMatch(tela, /odu\.elemento|\bIA\b|simb[oó]lic|cabal[ií]stic/i);
 });
+
+test("Toda chamada ao servidor leva sessão e selo antibot", () => {
+  const arquivos = fs.readdirSync(path.join(raiz, "src"), { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f) && !/(^|[\\/])api\.ts$/.test(f));
+  for (const f of arquivos) assert.doesNotMatch(ler(path.join("src", f)), /(^|[^\w.])fetch\(/m, `${f}: use apiFetch`);
+});
