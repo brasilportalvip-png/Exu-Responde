@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { escolherRecado, type Recado } from '../data/recadosDeExu';
+import { escolherRecado, proximoRecado, type Recado } from '../data/recadosDeExu';
 import { LIVRO } from '../data/livro';
 import { fotoDe, type Tema } from '../data/caminhos';
 
@@ -33,6 +33,7 @@ export function RecadosDeExu({ pausado, nome, tema, creditos, respostas, onEscre
   const [atual, setAtual] = useState<Recado | null>(null);
   const [vistos, setVistos] = useState(0);
   const [lidas, setLidas] = useState(0);
+  const passo = useRef(0);
 
   useEffect(() => {
     if (pausado) { setAtual(null); return; }
@@ -44,9 +45,12 @@ export function RecadosDeExu({ pausado, nome, tema, creditos, respostas, onEscre
         return;
       }
       const vez = Number(ler(VEZ)) || 0;
-      gravar(VEZ, String((vez + 1) % 6000));
+      passo.current = respostas > lidas ? 0 : passo.current + 1;
+      const recado = escolherRecado({ vez, nome, tema, creditos, respostas, passo: passo.current });
+      // A volta dos 60 só anda quando um deles aparece: assim nenhum é pulado.
+      if (recado === proximoRecado(vez)) gravar(VEZ, String((vez + 1) % 6000));
       setLidas(respostas);
-      setAtual(escolherRecado({ vez, nome, tema, creditos }));
+      setAtual(recado);
       setVistos((n) => n + 1);
     };
     relogio = window.setTimeout(tentar, respostas > lidas ? DEPOIS_DA_RESPOSTA_MS : vistos === 0 ? PRIMEIRO_MS : INTERVALO_MS);

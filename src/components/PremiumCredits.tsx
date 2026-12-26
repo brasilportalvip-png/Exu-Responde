@@ -102,9 +102,8 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
         </h2>
 
         <p className="text-sm text-zinc-300 leading-normal">
-          Para garantir o equilíbrio ético de Ifá, todas as consultas e
-          análises profundas exigem uma fração de axé. Adquira créditos
-          e evolua seus níveis.
+          Cada consulta ou jogo usa 5 créditos. Eles não têm mensalidade:
+          você usa quando quiser voltar à porteira.
         </p>
       </div>
 
@@ -126,7 +125,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
           >
             {plan.popular && (
               <span className="absolute top-3 right-3 text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-yellow-500 text-black tracking-wider uppercase shadow-sm">
-                Mais Solicitado
+                Menor preço por consulta
               </span>
             )}
 
@@ -147,7 +146,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
                     {plan.credits + plan.bonus}
                   </span>
                   <span className="text-xs text-zinc-300 font-mono block">
-                    Créditos Totais
+                    créditos, {(plan.credits + plan.bonus) / 5} consultas
                   </span>
                 </div>
               </div>
@@ -171,7 +170,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
                 </span>
 
                 <span className="text-xs text-zinc-300 font-mono">
-                  pix
+                  R$ {(plan.price / ((plan.credits + plan.bonus) / 5)).toFixed(2).replace(".", ",")} cada consulta
                 </span>
               </div>
 

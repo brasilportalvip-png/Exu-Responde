@@ -402,7 +402,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
       <div className="absolute inset-0 z-0 overflow-hidden select-none pointer-events-none bg-zinc-950 bg-[radial-gradient(circle_at_center,rgba(115,10,10,0.45)_0%,rgba(0,0,0,1)_100%)] animate-pulse duration-[10000ms]">
        <img
   id="main_portal_bg_video"
-  src="/images/Exu Responde Fundo.png"
+  src="/images/fundo.webp"
   alt=""
   className="w-full h-full object-cover brightness-75"
 />
@@ -464,7 +464,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                     
                     {/* Exu Responde Avatar Picture */}
                     <img 
-  src="/images/Exu Responde Logo.png"
+  src="/images/logo.webp"
   alt="Exu Responde"
   className="w-full h-full object-cover z-10"
 />
@@ -661,7 +661,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                       onChange={(e) => setAgeConfirmed(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded border-zinc-700 bg-black text-yellow-500 focus:ring-0 cursor-pointer accent-yellow-500 shrink-0"
                     />
-                    <span className="text-xs text-zinc-300 group-hover:text-amber-100 leading-tight">
+                    <span className="text-sm text-zinc-100 group-hover:text-amber-100 leading-snug">
                       Declaro expressamente ter <strong className="text-yellow-400">18 anos de idade ou mais</strong> e plena capacidade civil.
                     </span>
                   </label>
@@ -675,7 +675,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                       onChange={(e) => setTermsAccepted(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded border-zinc-700 bg-black text-yellow-500 focus:ring-0 cursor-pointer accent-yellow-500 shrink-0"
                     />
-                    <span className="text-xs text-zinc-300 group-hover:text-amber-100 leading-tight">
+                    <span className="text-sm text-zinc-100 group-hover:text-amber-100 leading-snug">
                       Li e concordo com os{" "}
                       <button
                         type="button"
@@ -700,7 +700,7 @@ export default function PortalEntrance({ onLoginSuccess }: PortalEntranceProps) 
                       onChange={(e) => setPrivacyAccepted(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded border-zinc-700 bg-black text-yellow-500 focus:ring-0 cursor-pointer accent-yellow-500 shrink-0"
                     />
-                    <span className="text-xs text-zinc-300 group-hover:text-amber-100 leading-tight">
+                    <span className="text-sm text-zinc-100 group-hover:text-amber-100 leading-snug">
                       Li e concordo com a{" "}
                       <button
                         type="button"

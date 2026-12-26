@@ -130,13 +130,17 @@ export interface MomentoDoRecado {
   /** Assunto da última pergunta desta visita; sem pergunta, sem assunto. */
   tema?: Tema;
   creditos?: number;
+  /** Quantas respostas já chegaram e quantos recados apareceram desde a última. */
+  respostas?: number;
+  passo?: number;
 }
 
 /** O recado certo para o momento: depois da pergunta, fala do assunto dela; sem pergunta, segue a volta dos 60. */
 export function escolherRecado(m: MomentoDoRecado): Recado | null {
   // Na hora da dor, Exu não vende nada.
   if (m.tema === 'saude') return null;
-  if (m.tema && m.creditos !== undefined && m.creditos < 5 && m.vez % 2 === 0) {
+  const passo = m.passo ?? 0;
+  if (m.tema && m.creditos !== undefined && m.creditos < 5 && passo === 0) {
     return {
       tipo: 'recarga', marca: m.nome ? `${m.nome}, a conversa parou aqui` : 'A conversa parou aqui', chamada: 'Ficou pergunta no ar?',
       texto: 'Os seus créditos não chegam para a próxima consulta. A Recarga começa em R$ 49, com 10 consultas.', botao: 'Continuar a conversa', foto: 'fumaca',
@@ -145,9 +149,11 @@ export function escolherRecado(m: MomentoDoRecado): Recado | null {
   const trio = m.tema && POR_TEMA[m.tema];
   if (trio) {
     const ordem = (['livro', 'jogo', 'agrado'] as const).filter((t) => t !== 'jogo' || (m.creditos ?? 0) >= 5);
-    const tipo = ordem[m.vez % ordem.length];
+    // Um do assunto, um geral, outro do assunto… sem repetir; depois só os gerais.
+    const doAssunto = passo % 2 === 0 ? passo / 2 : ordem.length;
+    const tipo = ordem[(doAssunto + Math.max(0, (m.respostas ?? 1) - 1)) % ordem.length];
     const r = trio[tipo];
-    return { tipo, ...r, marca: m.nome ? `${m.nome}, ${r.marca[0].toLowerCase()}${r.marca.slice(1)}` : r.marca };
+    if (doAssunto < ordem.length) return { tipo, ...r, marca: m.nome ? `${m.nome}, ${r.marca[0].toLowerCase()}${r.marca.slice(1)}` : r.marca };
   }
   return proximoRecado(m.vez);
 }

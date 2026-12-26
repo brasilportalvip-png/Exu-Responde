@@ -4,7 +4,9 @@ import { METHOD_NOTES } from '../src/oraculos/methodNotes.js';
 import { drawForChat, namedOdu, requestedOracle, type ChatDraw } from '../src/oraculos/chatOracle.js';
 import type { NatalData, OracleRawResult } from '../src/types/spiritual.js';
 import { oracleBookQuestions, requireBookContext, type BookQuestion } from './services/bookContextService.js';
-import { CUIDADOS_DO_EBO, ebosDoOdu, PEDE_RECEITA, perguntasLivres } from './services/bookSubjects.js';
+import { citadosNoLivro, receitaPara } from './citados.js';
+import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
+import { CUIDADOS_DO_EBO, ebosDoOdu, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, perguntasLivres } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
@@ -122,13 +124,18 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const abertos = abertosDo(citado.raw);
     const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
     return {
-      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos, citado.name), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
+      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
       regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.`,
     };
   }
   const previsao = !pediuJogo(mensagem) && pediuPrevisao(mensagem);
   if (previsao) mensagem = `Jogue os búzios para mim: ${mensagem}`;
-  if (!previsao && !pediuJogo(mensagem)) return { pecas: [], perguntas: perguntasLivres(mensagem), regra: SEM_JOGO };
+  if (!previsao && !pediuJogo(mensagem)) {
+    const certos = citadosNoLivro(mensagem, orixaCitado(mensagem));
+    const f = plano(mensagem);
+    const daVida = !certos.length && !PEDE_RECEITA.test(f) && !PEDE_ENSINO.test(f) && !horaDeAcolher(mensagem);
+    return { pecas: [], perguntas: [...certos, ...perguntasLivres(mensagem), ...(daVida ? receitaPara(temaDe(mensagem)) : [])], regra: SEM_JOGO, ensina: certos.length > 0 };
+  }
   const tipo = requestedOracle(mensagem);
   const precisaNascimento = ['numerology', 'cabala', 'astrology', 'anjos_72'].includes(tipo);
   if (precisaNascimento && !natal?.birthDate) {

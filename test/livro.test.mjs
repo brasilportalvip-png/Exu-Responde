@@ -179,7 +179,7 @@ test("Na hora da dor Exu não oferece nada, e fora dela não ameaça nem inventa
   assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?", creditos: 0 }), /Recarga/);
   assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?", quantas: 0 }), /Sem oferecer nada/);
   assert.equal(L.escolherRecado({ vez: 0, nome: "Ana", tema: "amor", creditos: 0 }).tipo, "recarga");
-  const tudo = ["amor", "dinheiro", "trabalho", "familia", "protecao", "fe", "decisao"].flatMap((tema) => [0, 1, 2].map((vez) => L.escolherRecado({ vez, nome: "Ana", tema, creditos: 50 })));
+  const tudo = ["amor", "dinheiro", "trabalho", "familia", "protecao", "fe", "decisao"].flatMap((tema) => [0, 1, 2].map((vez) => L.escolherRecado({ vez: 0, nome: "Ana", tema, creditos: 50, passo: vez * 2 })));
   assert.equal(new Set(tudo.map((r) => r.chamada)).size, 21);
   assert.ok(tudo.every((r) => r.marca.startsWith("Ana, ")));
   assert.doesNotMatch(JSON.stringify([tudo, L.RECADOS, L.AGRADOS]), /últim[ao]s? (chance|vaga|hora)|só hoje|castigo|vai se arrepender|Exu (exige|cobra|manda você pagar)|Exu viu|\bIA\b|simb[oó]lic/i);
@@ -240,7 +240,7 @@ test("Quem pede ebó recebe o ebó do livro, e não sermão", () => {
   assert.equal(L.modoDaResposta("ele vai voltar para mim?", false), "vida");
   assert.match(L.regraDaResposta("receita"), /material inteiro[\s\S]*passo a passo[\s\S]*FIEL AO LIVRO[\s\S]*Cuidados[\s\S]*PROIBIDO[\s\S]*Sermão/);
   const api = ler("api/index.ts");
-  assert.doesNotMatch(api, /Entregue apenas leitura principal, alerta e conselho|Use entre 2 e 4 parágrafos|Você não entrega aula|Banho tradicional sugerido|sabedoria ancestral pura/);
+  assert.doesNotMatch(api, /O consulente não procura informação|- Professor|Entregue apenas leitura principal, alerta e conselho|Use entre 2 e 4 parágrafos|Você não entrega aula|Banho tradicional sugerido|sabedoria ancestral pura/);
 });
 
 test("Pergunta sobre o dia faz os búzios caírem de verdade", () => {
@@ -250,4 +250,42 @@ test("Pergunta sobre o dia faz os búzios caírem de verdade", () => {
     assert.equal(mesa.pecas.length, 2, m);
   }
   assert.equal(L.abrirMesa("ele vem hoje?", natal, FUSO).raw, undefined);
+});
+
+test("Os recados do assunto não se repetem e dão lugar aos gerais", () => {
+  const passos = (respostas, n = 10) => Array.from({ length: n }, (_, passo) => L.escolherRecado({ vez: passo, nome: "Ana", tema: "amor", creditos: 50, respostas, passo }));
+  const visita = passos(1);
+  assert.deepEqual([0, 2, 4].map((i) => visita[i].tipo), ["livro", "jogo", "agrado"]);
+  assert.equal(new Set(visita.map((r) => r.chamada)).size, 10, "dez recados diferentes na visita");
+  assert.equal(passos(2)[0].tipo, "jogo", "a pergunta seguinte começa por outro");
+});
+
+test("As páginas do Google abrem de verdade e dizem o que o site faz", () => {
+  const main = ler("src/main.tsx");
+  for (const [, rota] of ler("public/sitemap.xml").matchAll(/vercel\.app\/([\w-]+)<\/loc>/g)) assert.ok(main.includes(`'${rota}'`), `sem página: ${rota}`);
+  const paginas = ler("src/components/PublicLegalPage.tsx") + ler("src/components/LegalModal.tsx");
+  assert.match(paginas, /Google Analytics/);
+  assert.match(paginas, /ficam guardadas na sua conta/);
+  assert.doesNotMatch(paginas, /CSPRNG|fail-closed|processados transitoriamente|exu-responde\.com\b/);
+});
+
+test("O que é chamado pelo nome abre a ficha certa do livro", () => {
+  const cap = (m) => L.abrirMesa(m, natal, FUSO).perguntas.map((q) => `${q.wholeSection?.chapter || ""} ${q.wholeSection?.start || ""} ${q.line || ""} ${q.names?.join() || ""} ${q.query}`).join("\n");
+  assert.match(cap("sonhei com cobra"), /significado dos sonhos[\s\S]*/);
+  assert.match(cap("quem é Belial na goetia"), /Nº: 68 — Espírito/);
+  assert.match(cap("a carta Os Ratos no baralho cigano"), /O Rato|Os Ratos/);
+  assert.match(cap("significado da carta O Diabo"), /O Diabo/);
+  assert.match(cap("o número 7 na numerologia"), /sentido dos n/);
+  assert.match(cap("reza para Ogum"), /rezas e cantigas do terreiro/);
+  assert.match(cap("o que oferecer para Oxum"), /oferendas de cada orix/);
+  assert.match(cap("o que é uma falange?"), /falanges de Exu e Pombagira/);
+  assert.match(cap("como assentar Exu"), /assentamentos de Exu/);
+  assert.match(cap("vou perder meu emprego?"), /achar um bom emprego/, "pergunta da vida leva uma receita do livro");
+  assert.doesNotMatch(cap("minha mãe faleceu"), /material como se faz/);
+  const nomes = ["okanran", "ejioko", "etaogunda", "irosun", "oxe", "obara", "odi", "ejionile", "ossa", "ofun", "owarin", "ejilaxebora", "ejiologbon", "ika", "obeogunda", "alafia"];
+  nomes.forEach((n, i) => {
+    const q = L.abrirMesa(`ebo de ${n}`, natal, FUSO).perguntas[0];
+    assert.equal(q.wholeSection.numero, i + 1, n);
+  });
+  assert.equal(L.temaDe("minha mãe morta apareceu no sonho"), "saude");
 });

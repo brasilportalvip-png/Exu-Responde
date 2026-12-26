@@ -198,7 +198,7 @@ export default function TerreiroChat({ user, initialChats = [], onUpdateUser, op
           
           <div className="relative w-full max-w-xs aspect-video mb-3.5 rounded-xl border-2 border-yellow-500/30 overflow-hidden shadow-[0_0_15px_rgba(234,179,8,0.2)] select-none bg-black">
             <img
-  src="/images/Exu Responde Logo.png"
+  src="/images/logo.webp"
   alt="Exu Responde"
   className="w-full h-full object-cover"
 />
@@ -232,7 +232,7 @@ export default function TerreiroChat({ user, initialChats = [], onUpdateUser, op
                 }`}>
                   {isExu ? (
                     <img 
-                      src="/images/Exu Responde Logo.png" 
+                      src="/images/logo.webp" 
                       alt="Exu Responde" 
                       className="w-full h-full object-cover" 
                     />
@@ -285,7 +285,7 @@ export default function TerreiroChat({ user, initialChats = [], onUpdateUser, op
           <div className="flex gap-3 justify-start mr-auto max-w-[80%]">
             <div className="w-8 h-8 rounded-full bg-black border border-red-900/40 text-yellow-500 flex items-center justify-center shrink-0 animate-pulse text-xs font-mono overflow-hidden">
               <img 
-                src="/images/Exu Responde Logo.png" 
+                src="/images/logo.webp" 
                 alt="Exu Responde" 
                 className="w-full h-full object-cover" 
               />
