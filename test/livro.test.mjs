@@ -118,6 +118,7 @@ test("Cada assunto na sua página: a conversa não divide espaço com livro, or�
   const conversa = app.slice(i, app.indexOf('{tela !== "conversa" && (', i));
   assert.ok(i > 0 && conversa.includes("chat_container") && conversa.includes("campo_pergunta_gpt"));
   assert.doesNotMatch(conversa, /<BookOffer|<Oraculos|<PaginaAgrado/);
+  assert.match(conversa, /h-\[calc\(100dvh-128px\)\]/, "a conversa cabe na tela do celular, entre o topo e o menu");
   for (const janela of new Set([...app.matchAll(/setActiveModal\("(\w+)"\)/g)].map((m) => m[1]))) {
     assert.ok(app.includes(`{activeModal === "${janela}" && user`), `botão sem tela: ${janela}`);
   }

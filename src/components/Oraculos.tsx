@@ -344,15 +344,15 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
           <button
             id="tab_tarot"
             onClick={() => setActiveTab("tarot")}
-            className={`w-full min-w-0 text-left px-3 py-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
+            className={`w-full min-w-0 text-left px-2 sm:px-3 py-3 rounded-xl border flex items-center gap-1.5 sm:gap-2.5 transition-all cursor-pointer ${
               activeTab === "tarot"
                 ? "bg-red-950/40 border-yellow-500/40 text-yellow-400 shadow-[0_4px_15px_rgba(234,179,8,0.1)]"
                 : "bg-black/40 border-transparent text-zinc-300 hover:text-zinc-200 hover:bg-zinc-900"
             }`}
           >
-            <span className="text-2xl">🃏</span>
+            <span className="text-2xl max-[375px]:text-lg">🃏</span>
             <div className="text-sm">
-              <p className="text-base font-bold">Tarot</p>
+              <p className="text-base font-bold max-[375px]:text-sm">Tarot</p>
               <span className="hidden text-sm text-zinc-300 lg:block">1 ou 3 Cartas • 5 Axé</span>
             </div>
           </button>
@@ -360,15 +360,15 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
           <button
             id="tab_buzios"
             onClick={() => setActiveTab("buzios")}
-            className={`w-full min-w-0 text-left px-3 py-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
+            className={`w-full min-w-0 text-left px-2 sm:px-3 py-3 rounded-xl border flex items-center gap-1.5 sm:gap-2.5 transition-all cursor-pointer ${
               activeTab === "buzios"
                 ? "bg-red-950/40 border-yellow-500/40 text-yellow-400 shadow-[0_4px_15px_rgba(234,179,8,0.1)]"
                 : "bg-black/40 border-transparent text-zinc-300 hover:text-zinc-200 hover:bg-zinc-900"
             }`}
           >
-            <span className="text-2xl">🐚</span>
+            <span className="text-2xl max-[375px]:text-lg">🐚</span>
             <div className="text-sm">
-              <p className="text-base font-bold">Búzios</p>
+              <p className="text-base font-bold max-[375px]:text-sm">Búzios</p>
               <span className="hidden text-sm text-zinc-300 lg:block">16 Conchas de Ifá • 5 Axé</span>
             </div>
           </button>
@@ -376,15 +376,15 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
           <button
             id="tab_numerology"
             onClick={() => setActiveTab("numerology")}
-            className={`w-full min-w-0 text-left px-3 py-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
+            className={`w-full min-w-0 text-left px-2 sm:px-3 py-3 rounded-xl border flex items-center gap-1.5 sm:gap-2.5 transition-all cursor-pointer ${
               activeTab === "numerology"
                 ? "bg-red-950/40 border-yellow-500/40 text-yellow-400 shadow-[0_4px_15px_rgba(234,179,8,0.1)]"
                 : "bg-black/40 border-transparent text-zinc-300 hover:text-zinc-200 hover:bg-zinc-900"
             }`}
           >
-            <span className="text-2xl">🔢</span>
+            <span className="text-2xl max-[375px]:text-lg">🔢</span>
             <div className="text-sm">
-              <p className="text-base font-bold">Numerologia</p>
+              <p className="text-base font-bold max-[375px]:text-sm">Numerologia</p>
               <span className="hidden text-sm text-zinc-300 lg:block">Nome e nascimento • 5 Axé</span>
             </div>
           </button>
@@ -392,15 +392,15 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
           <button
             id="tab_astrology"
             onClick={() => setActiveTab("astrology")}
-            className={`w-full min-w-0 text-left px-3 py-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
+            className={`w-full min-w-0 text-left px-2 sm:px-3 py-3 rounded-xl border flex items-center gap-1.5 sm:gap-2.5 transition-all cursor-pointer ${
               activeTab === "astrology"
                 ? "bg-red-950/40 border-yellow-500/40 text-yellow-400 shadow-[0_4px_15px_rgba(234,179,8,0.1)]"
                 : "bg-black/40 border-transparent text-zinc-300 hover:text-zinc-200 hover:bg-zinc-900"
             }`}
           >
-            <span className="text-2xl">🪐</span>
+            <span className="text-2xl max-[375px]:text-lg">🪐</span>
             <div className="text-sm">
-              <p className="text-base font-bold">Astrologia</p>
+              <p className="text-base font-bold max-[375px]:text-sm">Astrologia</p>
               <span className="hidden text-sm text-zinc-300 lg:block">Signo & Elemento • 5 Axé</span>
             </div>
           </button>
@@ -436,7 +436,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                   <h2 className="text-lg font-bold tracking-wide text-yellow-400 uppercase">Tarô Sagrado das Encruzilhadas</h2>
                   <p className="text-sm text-zinc-300">Formule sua pergunta com mentalidade focada e receba a revelação guiada por Exu</p>
                 </div>
-                <span className="text-2xl">🃏</span>
+                <span className="text-2xl max-[375px]:text-lg">🃏</span>
               </div>
 
               {/* Form Input config */}

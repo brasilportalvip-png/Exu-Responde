@@ -8,7 +8,7 @@ const BuyLink: React.FC<{ id: string }> = ({ id }) => (
     href={LIVRO_PAGAMENTO}
     target="_blank"
     rel="noopener noreferrer"
-    className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-[#D4AF37] to-amber-600 px-7 py-3 text-base font-extrabold text-black shadow-[0_0_30px_rgba(212,175,55,0.45)] transition-all hover:brightness-110 sm:w-auto"
+    className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-[#D4AF37] to-amber-600 px-3 sm:px-7 py-3 text-base font-extrabold text-black shadow-[0_0_30px_rgba(212,175,55,0.45)] transition-all hover:brightness-110 sm:w-auto"
   >
     <BookOpen className="h-5 w-5" />
     <span className="whitespace-nowrap">Quero o livro por R$ {LIVRO.price}</span>
@@ -18,8 +18,8 @@ const BuyLink: React.FC<{ id: string }> = ({ id }) => (
 
 export const BookOffer: React.FC = () => {
   return (
-    <section id="livro" aria-labelledby="livro_titulo" className="scroll-mt-20 overflow-hidden rounded-3xl border border-yellow-500/60 bg-[linear-gradient(150deg,#3d0808_0%,#0c0303_45%,#050202_100%)] p-6 shadow-2xl shadow-red-950/50 md:p-10">
-      <div className="grid items-center gap-8 lg:grid-cols-[320px_1fr] lg:gap-12">
+    <section id="livro" aria-labelledby="livro_titulo" className="scroll-mt-20 overflow-hidden rounded-3xl border border-yellow-500/60 bg-[linear-gradient(150deg,#3d0808_0%,#0c0303_45%,#050202_100%)] p-4 sm:p-6 shadow-2xl shadow-red-950/50 md:p-10">
+      <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[320px_1fr] lg:gap-12">
         <div className="mx-auto w-52 sm:w-64 lg:w-full" style={{ perspective: '1100px' }}>
           <img
             src={LIVRO.cover}
@@ -33,7 +33,7 @@ export const BookOffer: React.FC = () => {
 
         <div>
           <p className="text-sm font-semibold text-[#F5D67A]">O livro que serve de base às respostas de Exu nesta casa</p>
-          <h2 id="livro_titulo" className="mt-2 text-3xl font-extrabold leading-tight text-white sm:text-4xl lg:text-5xl" style={{ textWrap: 'balance' } as React.CSSProperties}>
+          <h2 id="livro_titulo" className="mt-2 text-[1.7rem] font-extrabold leading-tight text-white sm:text-4xl lg:text-5xl" style={{ textWrap: 'balance' } as React.CSSProperties}>
             Exu abre a porteira. O livro mostra o caminho inteiro.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-gray-200">
