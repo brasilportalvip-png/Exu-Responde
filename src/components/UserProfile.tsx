@@ -101,12 +101,13 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
     }
   };
 
-  // Generate dynamic values for elemental balancing charts based on registry data
+  // Em que elementos estavam os astros no nascimento: conta real, feita no servidor
+  const mapa = user.mapaVibracional;
   const elements = [
-    { name: "Fogo (Ação/Atitude)", value: user.xp > 300 ? 85 : 50, icon: <Flame className="w-4 h-4 text-orange-500 animate-pulse" /> },
-    { name: "Ar (Mente/Estratégia)", value: user.birthName ? 90 : 45, icon: <ArIcon className="w-4 h-4 text-yellow-400" /> },
-    { name: "Terra (Prosperidade/Bases)", value: user.credits > 30 ? 75 : 40, icon: <Compass className="w-4 h-4 text-emerald-500" /> },
-    { name: "Água (Intuição/Espírito)", value: user.birthDate ? 80 : 35, icon: <AguaIcon className="w-4 h-4 text-sky-400" /> }
+    { name: "Fogo (Ação/Atitude)", value: mapa?.Fogo ?? 0, icon: <Flame className="w-4 h-4 text-orange-500 animate-pulse" /> },
+    { name: "Ar (Mente/Estratégia)", value: mapa?.Ar ?? 0, icon: <ArIcon className="w-4 h-4 text-yellow-400" /> },
+    { name: "Terra (Prosperidade/Bases)", value: mapa?.Terra ?? 0, icon: <Compass className="w-4 h-4 text-emerald-500" /> },
+    { name: "Água (Intuição/Espírito)", value: mapa?.Agua ?? 0, icon: <AguaIcon className="w-4 h-4 text-sky-400" /> }
   ];
 
   return (
@@ -163,7 +164,12 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
 
         {/* Tactical Elemental Balancing Grid */}
         <div className="bg-zinc-950/80 border border-red-950/40 p-6 rounded-3xl backdrop-blur-md">
-          <h3 className="text-xs font-mono font-bold tracking-widest text-yellow-500 uppercase mb-4">Equilíbrio Elementar Corrente</h3>
+          <h3 className="text-xs font-mono font-bold tracking-widest text-yellow-500 uppercase mb-1">Equilíbrio dos seus elementos</h3>
+          <p className="mb-4 text-xs leading-relaxed text-zinc-300">
+            {user.planetasNatais?.length
+              ? `No seu nascimento: ${user.planetasNatais.map((a) => `${a.astro} em ${a.signo}`).join(", ")}.`
+              : "Preencha nome de batismo e data de nascimento para ver onde estavam os astros."}
+          </p>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {elements.map((el, i) => (

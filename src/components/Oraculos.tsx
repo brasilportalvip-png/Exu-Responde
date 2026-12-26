@@ -914,7 +914,7 @@ Energia do ano atual
                   {/* Grid elements */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 border border-red-950/30 p-4 rounded-xl">
-                      <span className="text-[9px] font-mono text-yellow-600 block uppercase font-bold">Signo Sideral</span>
+                      <span className="text-[9px] font-mono text-yellow-600 block uppercase font-bold">Signo solar</span>
                       <strong className="text-lg font-bold text-yellow-400 block mt-1.5">{astrologyResult.sunSign}</strong>
                     </div>
 
@@ -929,8 +929,8 @@ Energia do ano atual
                     </div>
 
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 border border-red-950/30 p-4 rounded-xl">
-                      <span className="text-[9px] font-mono text-yellow-600 block uppercase font-bold">Sinastria Ideal</span>
-                      <strong className="text-xs font-bold text-yellow-400 block mt-1.5 leading-tight">{astrologyResult.compatibility}</strong>
+                      <span className="text-[9px] font-mono text-yellow-600 block uppercase font-bold">Lua do nascimento</span>
+                      <strong className="text-xs font-bold text-yellow-400 block mt-1.5 leading-tight">{astrologyResult.moonSign}</strong>
                     </div>
                   </div>
 
@@ -942,8 +942,8 @@ Energia do ano atual
                     <div className="border-t border-zinc-800 pt-4 flex gap-3 items-start select-text leading-relaxed">
                       <span className="text-xl">🔱</span>
                       <div>
-                        <strong className="text-xs font-mono text-yellow-500 block uppercase mb-1">ELEGBA ADVICE:</strong>
-                        <p className="text-sm text-zinc-400">{astrologyResult.advice}</p>
+                        <strong className="text-xs font-mono text-yellow-500 block uppercase mb-1">Seu céu</strong>
+                        <p className="text-sm text-zinc-400">{`Elemento com mais astros no nascimento: ${astrologyResult.dominantElement}. Lua: ${astrologyResult.moonPhase}.`}</p>
                       </div>
                     </div>
                   </div>

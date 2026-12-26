@@ -6,11 +6,11 @@
   "scripts": {
     "dev": "tsx server.ts --dev",
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
-    "build:test-api": "esbuild api/index.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/api.test.cjs",
+    "build:test-api": "esbuild api/index.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/api.test.cjs && esbuild test/entrada-livro.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/livro.test.cjs",
     "start": "node dist/server.cjs",
     "clean": "node scripts/clean.js",
     "lint": "tsc --noEmit",
-    "test:unit": "node --no-experimental-require-module --test test/api-startup.test.mjs test/consultation-consistency.test.mjs test/intent.test.mjs test/mercadopago-webhook.test.mjs test/spiritual-profile.test.mjs test/especial-tarot.test.mjs",
+    "test:unit": "node --no-experimental-require-module --test test/api-startup.test.mjs test/consultation-consistency.test.mjs test/intent.test.mjs test/mercadopago-webhook.test.mjs test/spiritual-profile.test.mjs test/especial-tarot.test.mjs test/livro.test.mjs test/conversa.test.mjs",
     "test:emulator": "firebase emulators:exec --only firestore --project demo-exu-responde \"node --no-experimental-require-module --test test/emulator-consultation-consistency.test.mjs\"",
     "test": "npm run build:test-api && npm run test:unit && npm run test:emulator"
   },
@@ -33,6 +33,7 @@
     "mercadopago": "^3.4.0",
     "motion": "^12.43.0",
     "nodemailer": "^10.0.14",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "vite": "^6.4.3",

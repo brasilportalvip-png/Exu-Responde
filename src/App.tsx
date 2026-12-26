@@ -19,8 +19,10 @@ import { parseApiResponse, apiFetch, generateIdempotencyKey } from "./api";
 import PortalEntrance from "./components/PortalEntrance";
 import UserProfilePanel from "./components/UserProfile";
 import PremiumCredits from "./components/PremiumCredits";
-import SpecialTarotPlan, { SpecialOrderReturn } from "./components/SpecialTarotPlan";
+import { SpecialOrderReturn } from "./components/SpecialTarotPlan";
 import AdminPanel from "./components/AdminPanel";
+import { BookOffer } from "./components/BookOffer";
+import { JanelaDoAgrado, RecadosDeExu } from "./components/RecadosDeExu";
 import LegalModal, { LegalTab } from "./components/LegalModal";
 
 type PendingConsultation = {
@@ -75,10 +77,10 @@ const SESSION_KEY = "exu_responde_chat_session";
   // Modal controllers
   const [showEntranceModal, setShowEntranceModal] = useState(true);
   const [activeModal, setActiveModal] = useState<"profile" | "library" | "credits" | "admin" | null>(null);
-  const [showSpecialPlan, setShowSpecialPlan] = useState(false);
+  const [showAgrado, setShowAgrado] = useState(false);
   // O Plano Especial pede login com o mesmo portal de entrada do site
   useEffect(() => {
-    const abrir = () => { setShowSpecialPlan(false); setActiveModal(null); setShowEntranceModal(true); };
+    const abrir = () => { setActiveModal(null); setShowEntranceModal(true); };
     window.addEventListener("exu:abrir-entrada", abrir);
     return () => window.removeEventListener("exu:abrir-entrada", abrir);
   }, []);
@@ -549,7 +551,7 @@ const SESSION_KEY = "exu_responde_chat_session";
   }
 
   return (
-    <main className="min-h-screen lg:h-screen bg-black text-white relative overflow-y-auto lg:overflow-hidden font-sans select-none flex flex-col">
+    <main className="min-h-screen bg-black text-white relative overflow-x-clip font-sans select-none flex flex-col">
 
       {/* ========================================== */}
       {/* INDEPENDENT DE INSTALLED PORTAL EMBELLISHMENTS */}
@@ -570,7 +572,7 @@ const SESSION_KEY = "exu_responde_chat_session";
         }
         /* Custom horizontal grid masks */
         .mystic-ray {
-          position: absolute;
+          position: fixed;
           top: 0;
           bottom: 0;
           width: 2px;
@@ -604,7 +606,7 @@ const SESSION_KEY = "exu_responde_chat_session";
      {/* FUNDO DA VINHETA */}
 <div
   id="portal_espiritual"
-  className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none"
+  className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none"
 >
   <img
   id="vinhete_video"
@@ -615,7 +617,7 @@ const SESSION_KEY = "exu_responde_chat_session";
 </div>
 
 {/* PARTICULAS ENERGETICAS */}
-<div id="particulas_energeticas" className="absolute inset-0 z-1 pointer-events-none overflow-hidden select-none">
+<div id="particulas_energeticas" className="fixed inset-0 z-1 pointer-events-none overflow-hidden select-none">
   {Array.from({ length: 18 }).map((_, i) => {
     const randWidth = 4 + Math.random() * 8;
     const randLeft = Math.random() * 100;
@@ -638,9 +640,9 @@ const SESSION_KEY = "exu_responde_chat_session";
 </div>
 
       {/* NEVOA MISTICA */}
-      <div id="nevoa_mistica" className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black via-black/85 to-transparent pointer-events-none z-2 select-none" />
-      <div className="absolute -bottom-10 left-10 w-96 h-96 bg-red-950/20 rounded-full blur-[120px] pointer-events-none z-1 animate-pulse" />
-      <div className="absolute -bottom-10 right-10 w-96 h-96 bg-orange-950/15 rounded-full blur-[130px] pointer-events-none z-1 animate-pulse" style={{ animationDuration: "9000ms" }} />
+      <div id="nevoa_mistica" className="fixed inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black via-black/85 to-transparent pointer-events-none z-2 select-none" />
+      <div className="fixed -bottom-10 left-10 w-96 h-96 bg-red-950/20 rounded-full blur-[120px] pointer-events-none z-1 animate-pulse" />
+      <div className="fixed -bottom-10 right-10 w-96 h-96 bg-orange-950/15 rounded-full blur-[130px] pointer-events-none z-1 animate-pulse" style={{ animationDuration: "9000ms" }} />
 
       {/* RAIOS VERMELHOS  */}
       <div id="raios_vermelhos_left" className="mystic-ray left-[2%] opacity-45 sm:opacity-85 z-1" />
@@ -677,16 +679,13 @@ const SESSION_KEY = "exu_responde_chat_session";
 
         {/* BOTAO LOGIN / USER PROFILE HUB */}
         <div className="flex items-center gap-2 sm:gap-4.5">
-          {/* Plano Especial: jogo de tarot com profissional */}
-          <button
-            type="button"
-            data-testid="special-plan-open"
-            onClick={() => { AudioEngine.playCrystalBell(); setShowSpecialPlan(true); }}
-            className="px-3 py-1.5 rounded-full border border-yellow-500/40 bg-gradient-to-r from-red-950/40 to-amber-900/30 text-yellow-300 text-[10px] sm:text-xs font-bold font-mono tracking-wider hover:border-yellow-400 transition cursor-pointer whitespace-nowrap"
-            title="Plano Especial: Magia do Tarot com o Cigano"
+          <a
+            href="#livro"
+            data-testid="livro-topo"
+            className="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full border border-yellow-500/50 bg-red-950/60 text-yellow-300 text-xs font-bold hover:border-yellow-400 transition whitespace-nowrap"
           >
-            ✨ TAROT <span className="hidden sm:inline">COM O CIGANO</span>
-          </button>
+            📖 O livro da casa
+          </a>
           {user && (
             <>
               {/* Wallet indicator */}
@@ -762,7 +761,7 @@ const SESSION_KEY = "exu_responde_chat_session";
       {/* ========================================== */}
 
 
-      <section className="flex-1 lg:h-full flex flex-col items-center justify-center relative z-20 px-4 sm:px-6 pt-24 pb-8 lg:py-16 max-w-7xl mx-auto w-full transition-all">
+      <section className="lg:min-h-screen flex flex-col items-center justify-center relative z-20 px-4 sm:px-6 pt-24 pb-8 lg:py-16 max-w-7xl mx-auto w-full transition-all">
 
 {/* AVATAR EXU CINEMATOGRAFICO */}
         <div id="avatar_exu_cinematografico" className="relative shrink-0 flex items-center justify-center select-none w-[180px] h-[180px] sm:w-[240px] sm:h-[240px] lg:w-[300px] lg:h-[300px] my-1.5 sm:my-3 lg:my-0 transition-all origin-center">
@@ -1084,6 +1083,20 @@ const SESSION_KEY = "exu_responde_chat_session";
 
       </section>
 
+      {/* LIVRO DA CASA E AGRADO, LOGO ABAIXO DA CONVERSA */}
+      <div className="relative z-20 mx-auto w-full max-w-6xl space-y-6 px-4 pb-16 sm:px-6">
+        <BookOffer />
+        <section aria-labelledby="agrado_chamada" className="flex flex-col items-start gap-4 rounded-3xl border border-red-800 bg-[linear-gradient(120deg,#0a0303,#3a0606)] p-6 sm:flex-row sm:items-center sm:justify-between md:px-10">
+          <div>
+            <h2 id="agrado_chamada" className="text-2xl font-black text-white">A palavra de Exu ajudou?</h2>
+            <p className="mt-1 text-base text-zinc-200">Se quiser, deixe um charuto, uma vela ou um padê na porteira. É voluntário.</p>
+          </div>
+          <button type="button" data-testid="abrir-agrado" onClick={() => setShowAgrado(true)} className="min-h-[52px] w-full shrink-0 rounded-xl bg-gradient-to-r from-red-700 to-red-600 px-6 text-base font-extrabold text-white hover:brightness-110 cursor-pointer sm:w-auto">
+            Deixar um agrado
+          </button>
+        </section>
+      </div>
+
       {/* OVERLAYS MODALS DRAWER ENGINE */}
       <AnimatePresence>
         
@@ -1290,19 +1303,11 @@ const SESSION_KEY = "exu_responde_chat_session";
         initialTab={legalModalTab}
         onClose={() => setLegalModalOpen(false)}
       />
-      {/* Plano Especial: janela com o cartão completo */}
-      {showSpecialPlan && (
-        <div className="fixed inset-0 z-[70] bg-black/90 overflow-y-auto p-3 sm:p-6" role="dialog" aria-modal="true" data-testid="special-plan-dialog">
-          <div className="max-w-5xl mx-auto">
-            <div className="flex justify-end">
-              <button onClick={() => setShowSpecialPlan(false)} className="px-4 py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-xs font-mono font-bold cursor-pointer bg-black/60">
-                ✕ VOLTAR AO ORÁCULO
-              </button>
-            </div>
-            <SpecialTarotPlan />
-          </div>
-        </div>
-      )}
+      {showAgrado && <JanelaDoAgrado onClose={() => setShowAgrado(false)} />}
+      <RecadosDeExu
+        pausado={showEntranceModal || activeModal !== null || showSupportModal || legalModalOpen || showAgrado || loading}
+        onAgrado={() => setShowAgrado(true)}
+      />
 
       {/* Volta do Mercado Pago do Plano Especial: envio do comprovante no WhatsApp */}
       <SpecialOrderReturn />

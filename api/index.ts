@@ -32,11 +32,6 @@ import { getSpecialPlan, type SpecialPlan } from "../server/specialPlans.ts";
 import { getUserDateTimeContext } from "../server/time.ts";
 import { classifyQuestionIntent, type IntentCategory } from "../server/intent.ts";
 import {
-  executeGeminiWithFallback,
-  GEMINI_MODELS,
-  type GeminiTelemetryResult,
-} from "../server/gemini.ts";
-import {
   checkAtomicDurableRateLimit,
   executeCreditDebitTransactional as executeCreditDebitTransactionalCore,
   executeCreditRefundTransactional as executeCreditRefundTransactionalCore,
@@ -64,13 +59,15 @@ import {
   getPlanById,
   verifyMercadoPagoSignature,
 } from "../server/mercadopago.ts";
-import {
-  drawTarotCardsReal,
-  castBuziosReal,
-  TAROT_DECK,
-  ODUS_BUZIOS,
-} from "../server/oracles.ts";
 import { queueAndSendPurchaseEmails } from "../server/email.ts";
+import { ligarBanco } from "../serverlib/_firebaseAdmin.js";
+import { cerebroHandler } from "../serverlib/cerebro.js";
+import { perfilNatal, type PerfilNatal } from "../serverlib/pessoa.js";
+import { abrirMesa, lerComLivro, pecasDaMesa, type Peca } from "../serverlib/leitura.js";
+import { oracleBookQuestions } from "../serverlib/services/bookContextService.js";
+import { careReply, isCrisisMessage } from "../serverlib/services/careService.js";
+import { throwBuzios } from "../src/oraculos/buziosEngine.js";
+import type { NatalData, OracleRawResult } from "../src/types/spiritual.js";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -416,7 +413,9 @@ const mp = new MercadoPagoConfig({
 const app = express();
 const PORT = 3000;
 
-app.use(express.json({ limit: "256kb" }));
+// O livro sobe em partes de até 2,5 MB: a rota do Cérebro lê o próprio corpo, depois da trava de administrador.
+const lerJson = express.json({ limit: "256kb" });
+app.use((req, res, next) => (req.path === "/api/rag" ? next() : lerJson(req, res, next)));
 app.use(
   createAppCheckMiddleware(() => {
     try {
@@ -487,6 +486,8 @@ app.get("/api/health", (_req, res) => {
 app.use("/api", (_req, res, next) => {
   try {
     initializeFirebaseAdmin();
+    // O Cérebro usa o mesmo banco; no modo de teste sem Firebase ele fica desligado.
+    ligarBanco(getApps().length ? firestore : null);
     return next();
   } catch (error) {
     const initializationError =
@@ -759,33 +760,6 @@ function getGeminiClient(): GoogleGenAI {
   }
   return geminiClientCache;
 }
-
-async function generateWithGeminiFallback(params: {
-  contents: any;
-  systemInstruction: string;
-}): Promise<{ text: string; model: string; fallbackCount: number; fallbackReasons: string[] }> {
-  const result = await executeGeminiWithFallback(getGeminiClient(), params);
-  return {
-    text: result.text,
-    model: result.modelUsed,
-    fallbackCount: result.fallbackCount,
-    fallbackReasons: result.fallbackReasons,
-  };
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-// Low-cost fallback logic if Gemini fails or is unconfigured to preserve premium interface
 
 function getBrazilDateTime(requestedTimeZone?: string): any {
   const dtCtx = getUserDateTimeContext(requestedTimeZone);
@@ -2008,113 +1982,19 @@ async function loadRecentActivityLogs(): Promise<any[]> {
   }));
 }
 
-// Numerology Core Calculations
+// Numerologia pela conta do livro da casa e signo pela posição real do Sol.
 function calculateNumerology(name: string, dateStr: string): any {
-  const sanitize = (str: string) => str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-  const cleanName = sanitize(name);
-
-  // Chaldean/Pythagorean alphabet mapping (Standard Pythagorean)
-  const letterMap: Record<string, number> = {
-    A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, I: 9,
-    J: 1, K: 2, L: 3, M: 4, N: 5, O: 6, P: 7, Q: 8, R: 9,
-    S: 1, T: 2, U: 3, V: 4, W: 5, X: 6, Y: 7, Z: 8
-  };
-
-  const getSingleDigit = (num: number): number => {
-    while (num > 9 && num !== 11 && num !== 22 && num !== 33) {
-      num = num.toString().split("").reduce((acc, current) => acc + parseInt(current), 0);
-    }
-    return num;
-  };
-
-  // Convert numbers in date to array
-  const dateNumbers = dateStr.replace(/\D/g, "").split("").map(Number);
-  const dateSum = dateNumbers.reduce((a, b) => a + b, 0);
-  const destinyNumber = getSingleDigit(dateSum); // Destino (Caminho da Vida)
-
-  // Expressions and Souls
-  let totalNameValue = 0;
-  let vowelsValue = 0;
-  let consonantsValue = 0;
-  const vowels = ["A", "E", "I", "O", "U"];
-
-  for (let char of cleanName) {
-    if (letterMap[char]) {
-      const val = letterMap[char];
-      totalNameValue += val;
-      if (vowels.includes(char)) {
-        vowelsValue += val;
-      } else {
-        consonantsValue += val;
-      }
-    }
-  }
-
-  const expressionNumber = getSingleDigit(totalNameValue); // Expressão
-  const soulNumber = getSingleDigit(vowelsValue); // Alma (Desejo do Coração)
-  const personalityNumber = getSingleDigit(consonantsValue); // Personalidade (Aparência)
-
-  // Karmic Lessons (Numbers missing from the name)
-  const presentNumbers = new Set(cleanName.split("").map(c => letterMap[c]).filter(Boolean));
-  const karmicLessons = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(n => !presentNumbers.has(n));
-
-  // Personal Year Calculation (Day + Month of birth + Current Server Year)
-  let personalYear = 5; // default
-  const parsedDate = parseBirthDateStrict(dateStr);
-  if (parsedDate.isValid) {
-    const currentYear = new Date().getFullYear();
-    const sum = parsedDate.day + parsedDate.month + currentYear.toString().split("").map(Number).reduce((a,b)=>a+b,0);
-    personalYear = getSingleDigit(sum);
-  }
-
-  // Astrological Sign fallback computation
-  let sunSign = "Aries";
-  let element: "Fogo" | "Terra" | "Ar" | "Água" = "Fogo";
-  let rulingPlanet = "Marte";
-  let dominantHouse = 1;
-
-  if (parsedDate.isValid) {
-    const month = parsedDate.month;
-    const day = parsedDate.day;
-
-    if ((month == 3 && day >= 21) || (month == 4 && day <= 19)) {
-      sunSign = "Áries"; element = "Fogo"; rulingPlanet = "Marte"; dominantHouse = 1;
-    } else if ((month == 4 && day >= 20) || (month == 5 && day <= 20)) {
-      sunSign = "Touro"; element = "Terra"; rulingPlanet = "Vênus"; dominantHouse = 2;
-    } else if ((month == 5 && day >= 21) || (month == 6 && day <= 20)) {
-      sunSign = "Gêmeos"; element = "Ar"; rulingPlanet = "Mercúrio"; dominantHouse = 3;
-    } else if ((month == 6 && day >= 21) || (month == 7 && day <= 22)) {
-      sunSign = "Câncer"; element = "Água"; rulingPlanet = "Lua"; dominantHouse = 4;
-    } else if ((month == 7 && day >= 23) || (month == 8 && day <= 22)) {
-      sunSign = "Leão"; element = "Fogo"; rulingPlanet = "Sol"; dominantHouse = 5;
-    } else if ((month == 8 && day >= 23) || (month == 9 && day <= 22)) {
-      sunSign = "Virgem"; element = "Terra"; rulingPlanet = "Mercúrio"; dominantHouse = 6;
-    } else if ((month == 9 && day >= 23) || (month == 10 && day <= 22)) {
-      sunSign = "Libra"; element = "Ar"; rulingPlanet = "Vênus"; dominantHouse = 7;
-    } else if ((month == 10 && day >= 23) || (month == 11 && day <= 21)) {
-      sunSign = "Escorpião"; element = "Água"; rulingPlanet = "Plutão/Marte"; dominantHouse = 8;
-    } else if ((month == 11 && day >= 22) || (month == 12 && day <= 21)) {
-      sunSign = "Sagitário"; element = "Fogo"; rulingPlanet = "Júpiter"; dominantHouse = 9;
-    } else if ((month == 12 && day >= 22) || (month == 1 && day <= 19)) {
-      sunSign = "Capricórnio"; element = "Terra"; rulingPlanet = "Saturno"; dominantHouse = 10;
-    } else if ((month == 1 && day >= 20) || (month == 2 && day <= 18)) {
-      sunSign = "Aquário"; element = "Ar"; rulingPlanet = "Urano"; dominantHouse = 11;
-    } else {
-      sunSign = "Peixes"; element = "Água"; rulingPlanet = "Netuno"; dominantHouse = 12;
-    }
-  }
-
+  const p = perfilNatal(name, dateStr);
   return {
-    destinyNumber,
-    soulNumber,
-    expressionNumber,
-    personalityNumber,
-    karmicLessons,
-    personalYear,
-    sunSign,
-    element,
-    rulingPlanet,
-    dominantHouse
+    destinyNumber: p.destinyNumber,
+    soulNumber: p.soulNumber,
+    expressionNumber: p.expressionNumber,
+    personalityNumber: p.personalityNumber,
+    karmicLessons: p.karmicLessons,
+    personalYear: p.personalYear,
+    sunSign: p.signoSolar,
+    element: p.elementoSigno,
+    rulingPlanet: p.planetaRegente
   };
 }
 
@@ -2129,360 +2009,118 @@ function checkXpLevel(currentXp: number): { level: string; nextThreshold: number
   return { level: "Mestre dos Caminhos", nextThreshold: 999999 };
 }
 
-// Spiritual profile and symbolic affinity generator
-
-
+// Perfil de nascimento: só o que se calcula de verdade (números, signo, Lua e planetas).
+// Odù de nascimento e orixá de cabeça não saem de conta: quem mostra é o jogo.
 export function calculateZodiacProfile(birthDate: string): any {
-  if (!birthDate) {
-    return {
-      signoSolar: "Não calculado",
-      elementoSigno: "Não calculado",
-      planetaRegente: "Não calculado"
-    };
+  const semDado = { signoSolar: "Não calculado", elementoSigno: "Não calculado", planetaRegente: "Não calculado" };
+  if (!birthDate) return semDado;
+  try {
+    const { signoSolar, elementoSigno, planetaRegente } = perfilNatal("", birthDate);
+    return { signoSolar, elementoSigno, planetaRegente };
+  } catch {
+    return semDado;
   }
-
-  const parts = birthDate.split("-");
-  const month = Number(parts[1]);
-  const day = Number(parts[2]);
-
-  const signs = [
-    { name: "Capricórnio", element: "Terra", planet: "Saturno", start: [12, 22], end: [1, 19] },
-    { name: "Aquário", element: "Ar", planet: "Urano/Saturno", start: [1, 20], end: [2, 18] },
-    { name: "Peixes", element: "Água", planet: "Netuno/Júpiter", start: [2, 19], end: [3, 20] },
-    { name: "Áries", element: "Fogo", planet: "Marte", start: [3, 21], end: [4, 19] },
-    { name: "Touro", element: "Terra", planet: "Vênus", start: [4, 20], end: [5, 20] },
-    { name: "Gêmeos", element: "Ar", planet: "Mercúrio", start: [5, 21], end: [6, 20] },
-    { name: "Câncer", element: "Água", planet: "Lua", start: [6, 21], end: [7, 22] },
-    { name: "Leão", element: "Fogo", planet: "Sol", start: [7, 23], end: [8, 22] },
-    { name: "Virgem", element: "Terra", planet: "Mercúrio", start: [8, 23], end: [9, 22] },
-    { name: "Libra", element: "Ar", planet: "Vênus", start: [9, 23], end: [10, 22] },
-    { name: "Escorpião", element: "Água", planet: "Plutão/Marte", start: [10, 23], end: [11, 21] },
-    { name: "Sagitário", element: "Fogo", planet: "Júpiter", start: [11, 22], end: [12, 21] }
-  ];
-
-  for (const sign of signs) {
-    const [sm, sd] = sign.start;
-    const [em, ed] = sign.end;
-
-    if (sm > em) {
-      if ((month === sm && day >= sd) || (month === em && day <= ed)) {
-        return {
-          signoSolar: sign.name,
-          elementoSigno: sign.element,
-          planetaRegente: sign.planet
-        };
-      }
-    } else {
-      if ((month === sm && day >= sd) || (month === em && day <= ed)) {
-        return {
-          signoSolar: sign.name,
-          elementoSigno: sign.element,
-          planetaRegente: sign.planet
-        };
-      }
-    }
-  }
-
-  return {
-    signoSolar: "Não calculado",
-    elementoSigno: "Não calculado",
-    planetaRegente: "Não calculado"
-  };
 }
 
 export function calculateSpiritualProfile(
   birthName: string,
   birthDate: string,
   birthTime?: string,
-  birthPlace?: string
-): any {
+  _birthPlace?: string
+): PerfilNatal | Record<string, never> {
   if (!birthName || !birthDate) return {};
+  return perfilNatal(birthName, birthDate, birthTime);
+}
 
-  const normalizeText = (value: string): string =>
-    String(value || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
-
-  const safeIndex = (seed: string, length: number): number => {
-    if (!length) return 0;
-
-    let hash = 2166136261;
-
-    for (let i = 0; i < seed.length; i++) {
-      hash ^= seed.charCodeAt(i);
-      hash +=
-        (hash << 1) +
-        (hash << 4) +
-        (hash << 7) +
-        (hash << 8) +
-        (hash << 24);
-    }
-
-    return Math.abs(hash >>> 0) % length;
-  };
-
-  const parsedBirth = parseBirthDateStrict(birthDate);
-  const day = parsedBirth.isValid ? parsedBirth.day : 1;
-  const month = parsedBirth.isValid ? parsedBirth.month : 1;
-  const year = parsedBirth.isValid ? parsedBirth.year : 1900;
-
-  const extractDigits = (value: string): string =>
-    String(value || "").replace(/\D/g, "");
-
-  const hourDigits = extractDigits(birthTime || "");
-  const hour = Number(hourDigits.slice(0, 2)) || 0;
-  const minute = Number(hourDigits.slice(2, 4)) || 0;
-
-  const num = calculateNumerology(birthName, birthDate);
-  const zodiac = calculateZodiacProfile(birthDate);
-
-  const profileSeed = normalizeText(
-    `${birthName}|${birthDate}|${birthTime || ""}|${birthPlace || ""}`
-  );
-
-  const odus = [
-    { code: "01", name: "Òkànràn Méjì", element: "Fogo", lesson: "começos difíceis, impulso, palavra cortante e domínio emocional" },
-    { code: "02", name: "Èjì Òkò", element: "Terra", lesson: "parceria, paciência, equilíbrio e construção de base" },
-    { code: "03", name: "Ètà Ògúndá", element: "Fogo", lesson: "luta, corte, coragem, trabalho e conquista" },
-    { code: "04", name: "Ìrosùn Méjì", element: "Terra", lesson: "ancestralidade, marcas antigas, responsabilidade e consequência" },
-    { code: "05", name: "Òsé Méjì", element: "Água", lesson: "doçura, encanto, palavra, fertilidade e cuidado com vaidade" },
-    { code: "06", name: "Òbàrà Méjì", element: "Fogo", lesson: "prosperidade, inteligência, comércio e poder da palavra" },
-    { code: "07", name: "Òdí Méjì", element: "Terra", lesson: "proteção, limite, segredo, estratégia e disciplina" },
-    { code: "08", name: "Èjì Onílè", element: "Terra", lesson: "base, território, firmeza e proteção do que é seu" },
-    { code: "09", name: "Òsá Méjì", element: "Ar", lesson: "mudança, ventos fortes, força feminina e adaptação" },
-    { code: "10", name: "Òfún Méjì", element: "Ar", lesson: "sabedoria, maturidade, clareza e luz ancestral" },
-    { code: "11", name: "Òwónrín Méjì", element: "Ar", lesson: "instabilidade, virada rápida, movimento e adaptação" },
-    { code: "12", name: "Èjìlá Ṣeborá", element: "Fogo", lesson: "justiça, força, cobrança, liderança e responsabilidade" },
-    { code: "13", name: "Ìká Méjì", element: "Fogo", lesson: "conflito, discernimento diante de armadilhas, disputa e proteção" },
-    { code: "14", name: "Òtúrúpòn Méjì", element: "Água", lesson: "crise profunda, renascimento, correção de caminho e cura de raiz" },
-    { code: "15", name: "Òtúrá Méjì", element: "Ar", lesson: "clareza, intuição, abertura espiritual e cuidado com fantasia" },
-    { code: "16", name: "Ìretè Méjì", element: "Terra", lesson: "persistência, paciência, construção lenta e resultado sólido" }
-  ];
-
-  const oduIndex =
-    (day + month + year + hour + minute + safeIndex(profileSeed + "|odu", 97)) %
-    odus.length;
-
-  const selectedOdu = odus[oduIndex];
-
-  const elementScore: Record<string, number> = {
-    Fogo: 0,
-    Terra: 0,
-    Ar: 0,
-    Água: 0
-  };
-
-  elementScore[selectedOdu.element] += 30;
-
-  if (num.element && elementScore[num.element] !== undefined) {
-    elementScore[num.element] += 25;
+/** Conta como a pessoa vê: os cálculos saem na hora, nunca do que ficou guardado. */
+function contaPublica(id: string, dados: Record<string, any>): PublicUserDTO {
+  const conta = toPublicUserDTO(id, dados);
+  try {
+    const perfil = calculateSpiritualProfile(conta.birthName || conta.name, conta.birthDate || "", conta.birthTime, conta.birthPlace);
+    return { ...conta, ...perfil };
+  } catch {
+    return conta;
   }
-
-  if (zodiac.elementoSigno && elementScore[zodiac.elementoSigno] !== undefined) {
-    elementScore[zodiac.elementoSigno] += 25;
-  }
-
-  if (day >= 1 && day <= 9) elementScore.Fogo += 8;
-  if (day >= 10 && day <= 18) elementScore.Terra += 8;
-  if (day >= 19 && day <= 27) elementScore.Ar += 8;
-  if (day >= 28) elementScore.Água += 8;
-
-  if (hour >= 0 && hour < 6) elementScore.Água += 7;
-  if (hour >= 6 && hour < 12) elementScore.Fogo += 7;
-  if (hour >= 12 && hour < 18) elementScore.Ar += 7;
-  if (hour >= 18) elementScore.Terra += 7;
-
-  const elementoDominante = Object.entries(elementScore).sort((a, b) => b[1] - a[1])[0][0];
-
-  const orixas = [
-    "Exu", "Ogum", "Oxóssi", "Xangô", "Oyá", "Oxum", "Yemanjá",
-    "Oxalá", "Nanã", "Obaluaê", "Ossain", "Oxumaré", "Obá", "Iroko", "Logunedé", "Ewá"
-  ];
-
-  const entidadesExu = [
-    "Exu Tranca Rua", "Exu Marabô", "Exu Tiriri", "Exu Caveira",
-    "Exu Veludo", "Exu Sete Encruzilhadas", "Exu Sete Caminhos",
-    "Exu Odara", "Exu Lonan", "Exu Ventania", "Exu Meia-Noite",
-    "Exu das Matas", "Exu da Calunga", "Exu do Cruzeiro",
-    "Exu Rei das Sete Encruzilhadas", "Exu Pedra Negra",
-    "Maria Padilha", "Maria Mulambo", "Maria Quitéria",
-    "Pombagira Rainha", "Rosa Caveira", "Dama da Noite"
-  ];
-
-  const archetypes = [
-    "Guardião de Caminhos",
-    "Leitor de Sinais",
-    "Abridor de Portas",
-    "Estrategista da Encruzilhada",
-    "Construtor de Destino",
-    "Mensageiro de Movimento",
-    "Curador de Raiz",
-    "Observador do Invisível",
-    "Condutor de Recomeços",
-    "Senhor da Palavra",
-    "Alma de Travessia",
-    "Força de Transformação"
-  ];
-
-  const orixaAfinidade = orixas[safeIndex(profileSeed + "|orixa|" + elementoDominante, orixas.length)];
-
-  const exuAfinidade = entidadesExu[safeIndex(profileSeed + "|exu|" + selectedOdu.name, entidadesExu.length)];
-
-  const arquetipoDominante = archetypes[safeIndex(profileSeed + "|arquetipo|" + zodiac.signoSolar, archetypes.length)];
-
-  const assinaturaEnergetica = `AXE-${safeIndex(profileSeed + "|assinatura", 99999)
-    .toString()
-    .padStart(5, "0")}-${num.destinyNumber || 7}`;
-
-  const baseFogo = Math.min(95, Math.max(15, elementScore.Fogo + safeIndex(profileSeed + "|fogo", 18)));
-  const baseTerra = Math.min(95, Math.max(15, elementScore.Terra + safeIndex(profileSeed + "|terra", 18)));
-  const baseAr = Math.min(95, Math.max(15, elementScore.Ar + safeIndex(profileSeed + "|ar", 18)));
-  const baseAgua = Math.min(95, Math.max(15, elementScore.Água + safeIndex(profileSeed + "|agua", 18)));
-
-  return {
-    oduPrincipal: selectedOdu.name,
-    oduNumero: selectedOdu.code,
-    oduTipo: "afinidade espiritual calculada por nome, data, hora e local; não substitui jogo real de Ifá",
-    oduElemento: selectedOdu.element,
-    oduLicao: selectedOdu.lesson,
-
-    signoSolar: zodiac.signoSolar,
-    elementoSigno: zodiac.elementoSigno,
-    planetaRegente: zodiac.planetaRegente,
-
-    elementoDominante,
-    elementoNumerologico: num.element || "Não calculado",
-
-    orixaAfinidade,
-    exuAfinidade,
-    arquetipoDominante,
-    assinaturaEnergetica,
-
-    mapaVibracional: {
-      Fogo: baseFogo,
-      Terra: baseTerra,
-      Ar: baseAr,
-      Agua: baseAgua
-    },
-
-    destinyNumber: num.destinyNumber,
-    soulNumber: num.soulNumber,
-    expressionNumber: num.expressionNumber,
-    personalYear: num.personalYear
-  };
 }
 
 export function formatSpiritualProfileForPrompt(user: any): string {
-  return `
-PERFIL ESPIRITUAL DO CONSULENTE:
-
-- Nome social: ${user.name || "Consulente"}
-- Nome de nascimento/registro: ${user.birthName || user.name || "Não informado"}
-- Data de nascimento: ${user.birthDate || "Não informada"}
-- Hora de nascimento: ${user.birthTime || "Não informada"}
-
-MAPA CALCULADO PELO SISTEMA:
-
-- Signo solar: ${user.signoSolar || user.signo || "Não calculado"}
-- Elemento astrológico: ${user.elementoSigno || user.elementoAstrologico || "Não calculado"}
-- Planeta regente: ${user.planetaRegente || "Não calculado"}
-- Odù de afinidade: ${user.oduPrincipal || "Não calculado"}
-- Tipo de Odù: ${user.oduTipo || "afinidade espiritual calculada, não jogo presencial de Ifá"}
-- Orixá de afinidade: ${user.orixaAfinidade || "Não calculado"}
-- Exu de afinidade: ${user.exuAfinidade || "Não calculado"}
-- Arquétipo dominante: ${user.arquetipoDominante || "Não calculado"}
-- Assinatura energética: ${user.assinaturaEnergetica || "Não calculada"}
-
-FUNDAMENTOS NUMEROLÓGICOS:
-
-- Número de destino: ${user.destinyNumber !== undefined ? user.destinyNumber : "Não calculado"}
-- Número da alma: ${user.soulNumber !== undefined ? user.soulNumber : "Não calculado"}
-- Número de expressão: ${user.expressionNumber !== undefined ? user.expressionNumber : "Não calculado"}
-- Ano pessoal: ${user.personalYear !== undefined ? user.personalYear : "Não calculado"}
-
-MAPA ELEMENTAL:
-
-- Fogo: ${user.mapaVibracional?.Fogo || 0}%
-- Terra: ${user.mapaVibracional?.Terra || 0}%
-- Ar: ${user.mapaVibracional?.Ar || 0}%
-- Água: ${user.mapaVibracional?.Agua || 0}%
-`;
+  let p: any = {};
+  try {
+    p = calculateSpiritualProfile(user.birthName || user.name, user.birthDate, user.birthTime, user.birthPlace);
+  } catch {
+    p = {};
+  }
+  const linhas = [
+    "PERFIL DE NASCIMENTO DO CONSULENTE:",
+    "",
+    `- Nome social: ${user.name || "Consulente"}`,
+    `- Nome de nascimento/registro: ${user.birthName || user.name || "Não informado"}`,
+    `- Data de nascimento: ${user.birthDate || "Não informada"}`,
+    `- Hora de nascimento: ${user.birthTime || "Não informada"}`,
+    `- Local de nascimento: ${user.birthPlace || "Não informado"}`,
+  ];
+  if (p.signoSolar) {
+    linhas.push(
+      "",
+      "CÁLCULO REAL (posição dos astros e numerologia do livro da casa):",
+      "",
+      `- Signo solar: ${p.signoSolar}`,
+      `- Elemento astrológico: ${p.elementoSigno}`,
+      `- Planeta regente: ${p.planetaRegente}`,
+      `- Lua do nascimento: ${p.luaNatal || "mudou de signo naquele dia; só com a hora dá para afirmar"} (${p.faseLua})`,
+      `- Astros do nascimento: ${p.planetasNatais.map((a: any) => `${a.astro} em ${a.signo}`).join(", ")}`,
+      `- Elemento com mais astros: ${p.elementoDominante}`,
+      `- Número de destino (caminho de vida): ${p.destinyNumber}`,
+      `- Número da alma: ${p.soulNumber}`,
+      `- Número de expressão: ${p.expressionNumber}`,
+      `- Número de personalidade: ${p.personalityNumber}`,
+      `- Ano pessoal: ${p.personalYear}`,
+      `- Lições cármicas: ${p.karmicLessons.join(", ") || "nenhuma"}`
+    );
+  }
+  linhas.push(
+    "",
+    "Não diga qual é o orixá de cabeça, o Exu ou o odù de nascimento desta pessoa: isso só se sabe em jogo próprio, nunca por conta de nome e data."
+  );
+  return `\n${linhas.join("\n")}\n`;
 }
 
 function generateDeterministicInitialReading(user: any): string {
-  const name = user.birthName || user.name || "Consulente";
-  const odu = user.oduPrincipal || "Odù de afinidade ancestral não calculado";
-  const oduLesson = user.oduLicao || "escolha, responsabilidade e movimento";
-  const orixa = user.orixaAfinidade || "Orixá de afinidade não calculado";
-  const exu = user.exuAfinidade || "Exu de afinidade não calculado";
-  const archetype = user.arquetipoDominante || "Buscador de Caminhos";
-  const sign = user.signoSolar || "Signo não calculado";
-  const signElement = user.elementoSigno || "Elemento não calculado";
-  const dominantElement = user.elementoDominante || "Elemento dominante não calculado";
-  const planet = user.planetaRegente || "Planeta não calculado";
-  const dNum = user.destinyNumber || "Não calculado";
-  const sNum = user.soulNumber || "Não calculado";
-  const eNum = user.expressionNumber || "Não calculado";
-  const pYear = user.personalYear || "Não calculado";
-
+  const p: any = calculateSpiritualProfile(user.birthName || user.name, user.birthDate, user.birthTime, user.birthPlace);
   return `# 🔱 LEITURA INICIAL DO REINO DE EXU
 
-**Consulente:** ${name}
+**Consulente:** ${user.birthName || user.name || "Consulente"}
 
-Esta leitura foi formada pelos dados do seu cadastro: nome de nascimento, data, hora e local informados.
-
----
-
-## 1. Sua chave principal
-
-O Odù que se apresenta como de afinidade é **${odu}**.
-
-Ele fala de **${oduLesson}**.
+Esta leitura foi formada pelos dados do seu cadastro: nome de nascimento, data e hora informados.
 
 ---
 
-## 2. Sua força espiritual de afinidade
+## 1. O céu do seu nascimento
 
-Seu Orixá de afinidade é **${orixa}**.
+O Sol estava em **${p.signoSolar}**, signo de **${p.elementoSigno}**, regido por **${p.planetaRegente}**.
 
-Seu Exu de afinidade é **${exu}**.
+${p.luaNatal ? `A Lua estava em **${p.luaNatal}** (${p.faseLua}).` : "A Lua mudou de signo no dia em que você nasceu. Informe a hora em Meu Perfil para eu dizer em qual ela estava."}
 
-Seu arquétipo dominante é **${archetype}**.
-
----
-
-## 3. Sua marca astrológica
-
-Seu signo solar é **${sign}**.
-
-O elemento do seu signo é **${signElement}**.
-
-O planeta regente associado é **${planet}**.
+O elemento com mais astros no seu nascimento é **${p.elementoDominante}**.
 
 ---
 
-## 4. Seu mapa numerológico
+## 2. Seus números
 
-Número de destino: **${dNum}**  
-Número da alma: **${sNum}**  
-Número de expressão: **${eNum}**  
-Ano pessoal: **${pYear}**
-
----
-
-## 5. Elemento dominante
-
-Seu elemento dominante calculado é **${dominantElement}**.
-
-Quando esse elemento está equilibrado, ele vira força.
-
-Quando está desordenado, ele vira armadilha.
+Número de destino: **${p.destinyNumber}**  
+Número da alma: **${p.soulNumber}**  
+Número de expressão: **${p.expressionNumber}**  
+Ano pessoal: **${p.personalYear}**
 
 ---
 
-## 6. Palavra de Exu
+## 3. Seu orixá e seu odù
+
+Isso não sai de conta de nome e data. Odù se tira no jogo, e orixá de cabeça se confirma no jogo com quem tem fundamento. Quando quiser, peça aqui: **"consulte o Ifá para mim"** ou **"jogue os búzios"**.
+
+---
+
+## 4. Palavra de Exu
 
 O sinal principal da sua leitura não é para esperar milagre.
 
@@ -2755,35 +2393,32 @@ Dados sagrados do peregrino:
 
 Você DEVE estruturar o relatório obrigatoriamente utilizando Markdown com as seguintes seções bem delimitadas:
 
-### PERFIL ESPIRITUAL
-- Odu principal (calculado: ${newUser.oduPrincipal})
-- Odu complementar (calculado: Eji Ogbe)
-- Orixá de afinidade (calculado: ${newUser.orixaAfinidade})
-- Exu de afinidade (calculado: ${newUser.exuAfinidade})
-- Arquétipo predominante (calculado: ${newUser.arquetipoDominante})
-- Assinatura energética: ${newUser.assinaturaEnergetica}
+${formatSpiritualProfileForPrompt(newUser)}
 
 ### PERFIL NUMEROLÓGICO
-- Número de destino: ${newUser.destinyNumber}
-- Número da alma: ${newUser.soulNumber}
-- Número de expressão: ${newUser.expressionNumber}
-- Ano pessoal (calendário ${new Date().getFullYear()}): ${newUser.personalYear}
+- Número de destino, número da alma, número de expressão, ano pessoal e lições cármicas: diga cada número e o que ele traz, pelo livro da casa.
 
 ### PERFIL ASTROLÓGICO
-- Signo solar: ${newUser.signoSolar || "Áries"}
-- Influências planetárias dominantes
+- O signo solar, a Lua do nascimento e o elemento com mais astros, só com o que está no cálculo acima.
+
+### ODÙ E ORIXÁ
+- Explique em duas frases que o odù de nascimento e o orixá de cabeça só aparecem no jogo, e convide a pedir: "consulte o Ifá para mim" ou "jogue os búzios".
 
 ### RESUMO DOS DESTINOS
 - Quem é a pessoa e seus caminhos
 - Conselhos reflexivos e pragmáticos de Exu`;
 
-        const geminiResult = await generateWithGeminiFallback({
-          contents: prompt,
-          systemInstruction:
-            "Você é Exu falando no Exu Responde. Responda com dignidade tradicional de terreiro e sabedoria prática.",
+        const natal = calculateSpiritualProfile(birthName, birthDate, birthTime) as PerfilNatal;
+        const texto = await lerComLivro({
+          ai: getGeminiClient(),
+          sistema: "Você é Exu falando no Exu Responde. Responda com dignidade tradicional de terreiro e sabedoria prática. Nunca invente odù, orixá ou jogo que não foi feito.",
+          pedido: prompt,
+          perguntas: oracleBookQuestions(mesaDaNumerologia(natal), ""),
+          pecas: pecasDaMesa(mesaDaNumerologia(natal)),
+          inicio: Date.now(),
         });
 
-        readingReport = fixPortugueseEncoding(geminiResult.text);
+        readingReport = fixPortugueseEncoding(texto);
       } catch (err) {
         console.error("Gemini no cadastro falhou, usando leitura determinística:", err);
       }
@@ -2818,7 +2453,7 @@ Você DEVE estruturar o relatório obrigatoriamente utilizando Markdown com as s
 
     return res.json({
       success: true,
-      user: toPublicUserDTO(newUser.id, newUser),
+      user: contaPublica(newUser.id, newUser),
       requiresEmailVerification: !isEmailVerified
     });
   }
@@ -2891,7 +2526,7 @@ app.post("/api/auth/login", requireFirebaseAuth, async (req, res) => {
     const refreshed = await userRef.get();
     if (!refreshed.exists) throw portalAccountError(404, "USER_PROFILE_NOT_FOUND", "Usuário não encontrado.");
     validateAuthenticatedPortalData(refreshed.data() || {}, identity);
-    return res.json({ success: true, user: toPublicUserDTO(refreshed.id, refreshed.data() || {}) });
+    return res.json({ success: true, user: contaPublica(refreshed.id, refreshed.data() || {}) });
   } catch (error) {
     return sendPortalAccountError(res, error);
   }
@@ -2938,7 +2573,7 @@ app.get("/api/user/profile", requireFirebaseAuth, async (req, res) => {
     const snapshot = await account.ref.get();
     if (!snapshot.exists) throw portalAccountError(404, "USER_PROFILE_NOT_FOUND", "Usuário não encontrado.");
     validateAuthenticatedPortalData(snapshot.data() || {}, identity);
-    return res.json({ user: toPublicUserDTO(snapshot.id, snapshot.data() || {}), chats });
+    return res.json({ user: contaPublica(snapshot.id, snapshot.data() || {}), chats });
   } catch (error) {
     return sendPortalAccountError(res, error);
   }
@@ -2990,7 +2625,7 @@ app.post("/api/user/update", requireFirebaseAuth, async (req, res) => {
     const refreshed = await userRef.get();
     if (!refreshed.exists) throw portalAccountError(404, "USER_PROFILE_NOT_FOUND", "Usuário não encontrado.");
     validateAuthenticatedPortalData(refreshed.data() || {}, identity);
-    return res.json({ success: true, user: toPublicUserDTO(refreshed.id, refreshed.data() || {}) });
+    return res.json({ success: true, user: contaPublica(refreshed.id, refreshed.data() || {}) });
   } catch (error) {
     return sendPortalAccountError(res, error);
   }
@@ -3198,12 +2833,13 @@ const TAROT_MARSEILLE_78: TarotCard[] = [
     normal: "Sucesso, domínio e realização."
   },
   {
-    id: "maior_22_cometa",
+    id: "maior_00_louco",
     arcano: "maior",
-    numero: 22,
-    nome: "O Cometa",
-    traducao: "Sucesso, superação, êxtase, poder sobre a própria vida, alinhamento, sabedoria e equilíbrio acima de tudo.",
-    normal: "Carta ótima, superação e alinhamento."
+    numero: 0,
+    nome: "O Louco",
+    entidade: "Exu Tranca Ruas",
+    traducao: "Recomeço, liberdade, coragem e abertura de novos caminhos.",
+    normal: "Novos caminhos, liberdade e recomeços."
   },
 
   // PAUS
@@ -3271,6 +2907,19 @@ const TAROT_MARSEILLE_78: TarotCard[] = [
   { id: "ouros_01", arcano: "menor", grupo: "ouros", numero: 1, nome: "Ás de Ouros", traducao: "Concreto, material e percepção sensorial.", normal: "Ganhos materiais e riquezas." }
 ];
 
+/** O jogo da casa no formato que o livro entende. */
+const mesaDoTarot = (cartas: TarotCard[]): OracleRawResult =>
+  ({ tarotSpread: cartas.map((c) => ({ card: { name: c.nome } })) }) as unknown as OracleRawResult;
+
+function mesaDaNumerologia(n: Pick<PerfilNatal, "destinyNumber" | "expressionNumber" | "soulNumber" | "personalYear" | "karmicLessons">): OracleRawResult {
+  return {
+    numerology: {
+      lifePathNumber: n.destinyNumber, expressionNumber: n.expressionNumber, soulUrgeNumber: n.soulNumber,
+      personalYear: n.personalYear, karmicLessons: n.karmicLessons,
+    },
+  } as unknown as OracleRawResult;
+}
+
 function drawTarotCards(count = 3): TarotCard[] {
   const deck = [...TAROT_MARSEILLE_78];
   const drawn: TarotCard[] = [];
@@ -3283,48 +2932,39 @@ function drawTarotCards(count = 3): TarotCard[] {
   return drawn;
 }
 
-const BUZIOS_ODUS = [
-  { numero: 0, nome: "Òpìrà", orixa: "Nanã / Obaluaê", elemento: "Terra", tema: "Silêncio profundo, cautela, encerramento de ciclo e necessidade de recolhimento." },
-  { numero: 1, nome: "Òkànràn Méjì", orixa: "Exu", elemento: "Fogo", tema: "Começos turbulentos, novidades, palavra cortante, impulsividade e atitude." },
-  { numero: 2, nome: "Èjì Òkò", orixa: "Ogum / Ibeji", elemento: "Terra", tema: "Aliança, paciência, calma para não quebrar bases, construção sólida." },
-  { numero: 3, nome: "Ètà Ògúndá", orixa: "Ogum", elemento: "Fogo", tema: "Conquista pelo trabalho, corte de demandas, determinação, luta e vitória." },
-  { numero: 4, nome: "Ìrosùn Méjì", orixa: "Xangô / Iemanjá", elemento: "Terra", tema: "Ancestralidade, marcas do passado, responsabilidade, olho vivo com traições." },
-  { numero: 5, nome: "Òsé Méjì", orixa: "Oxum", elemento: "Água", tema: "Doçura, magnetismo, fertilidade, encanto, inteligência emocional e amor-próprio." },
-  { numero: 6, nome: "Òbàrà Méjì", orixa: "Oxóssi / Xangô", elemento: "Fogo", tema: "Riqueza, fartura, expansão de negócios, palavra próspera e astúcia." },
-  { numero: 7, nome: "Òdí Méjì", orixa: "Obaluaê", elemento: "Terra", tema: "Proteção fechada, muros de defesa, limites saudáveis, segredos guardados." },
-  { numero: 8, nome: "Èjì Onílè", orixa: "Oxaguiã", elemento: "Ar", tema: "Liderança, paz conquistada, vitória sobre calúnias, mente limpa e reta." },
-  { numero: 9, nome: "Òsá Méjì", orixa: "Oyá (Iansã)", elemento: "Ar", tema: "Ventos fortes de mudança, quebra de rotinas, coragem feminina e renovação." },
-  { numero: 10, nome: "Òfún Méjì", orixa: "Oxalufã", elemento: "Ar", tema: "Sabedoria anciã, clareza ética, respeito às origens, bênçãos puras e paz." },
-  { numero: 11, nome: "Òwónrín Méjì", orixa: "Oyá / Exu", elemento: "Fogo", tema: "Instabilidade passageira, reviravolta rápida, necessidade de jogo de cintura." },
-  { numero: 12, nome: "Èjìlá Ṣeborá", orixa: "Xangô", elemento: "Fogo", tema: "Justiça cósmica, prestígio, autoridade justa, resolução de pendências." },
-  { numero: 13, nome: "Ìká Méjì", orixa: "Ossain / Nanã", elemento: "Água", tema: "Cuidado com fofocas e armadilhas veladas, inteligência para desviar do veneno." },
-  { numero: 14, nome: "Òtúrúpòn Méjì", orixa: "Oxumaré", elemento: "Água", tema: "Renovação profunda, ciclos de transformação, curas espirituais e raízes firmes." },
-  { numero: 15, nome: "Òtúrá Méjì", orixa: "Oxalá", elemento: "Ar", tema: "Comunicação elevada, inspiração luminosa, expansão de horizontes e discernimento." },
-  { numero: 16, nome: "Ìretè Méjì", orixa: "Orunmilá / Oxaguiã", elemento: "Terra", tema: "Perseverança sagrada, frutos merecidos, vitória que vem pelo esforço disciplinado." }
+// Nome, orixás e assunto de cada caída como estão no livro da casa.
+const BUZIOS_ODUS: Array<{ numero: number; nome: string; orixa: string; elemento?: string; tema: string }> = [
+  { numero: 0, nome: "Òpìrà", orixa: "não se atribui", tema: "O jogo se fechou: silêncio, recolhimento e cautela." },
+  { numero: 1, nome: "Okanran", orixa: "Exu", tema: "Começo, choque, movimento e palavra que corre." },
+  { numero: 2, nome: "Ejioko", orixa: "Ibeji, Ogum e Oxóssi", tema: "Parceria, irmãos e dúvida entre dois caminhos." },
+  { numero: 3, nome: "Etaogundá", orixa: "Ogum", tema: "Ferro, trabalho duro, luta e corte." },
+  { numero: 4, nome: "Irossun", orixa: "Iemanjá, Oxóssi e Xangô", tema: "Segredo, ancestrais e sangue da família." },
+  { numero: 5, nome: "Oxé", orixa: "Oxum", tema: "Amor, encanto, fertilidade e ouro." },
+  { numero: 6, nome: "Obará", orixa: "Xangô, Oxóssi e Logunedé", tema: "Palavra, fartura e riqueza que vem depois da humilhação." },
+  { numero: 7, nome: "Odi", orixa: "Exu, Omolu, Iemanjá e Ogum", tema: "O que está fechado e escondido, e a saída depois da queda." },
+  { numero: 8, nome: "Ejionilé", orixa: "Oxaguiã", tema: "Cabeça, liderança e primeiro lugar." },
+  { numero: 9, nome: "Ossá", orixa: "Iansã e Iemanjá", tema: "Vento, mudança brusca e poder feminino." },
+  { numero: 10, nome: "Ofun", orixa: "Oxalufã", tema: "Paz, mistério e velhice." },
+  { numero: 11, nome: "Owarin", orixa: "Exu, Iansã e Oxóssi", tema: "Agitação, imprevisto e ingratidão." },
+  { numero: 12, nome: "Ejilaxeborá", orixa: "Xangô", tema: "Justiça, fogo, trovão e fala firme." },
+  { numero: 13, nome: "Ejiologbon", orixa: "Nanã e Omolu", tema: "Terra, doença e cura, os mais velhos e o renascimento." },
+  { numero: 14, nome: "Iká", orixa: "Oxumarê e Ewá", tema: "Riqueza que vai e volta, transformação e renovação." },
+  { numero: 15, nome: "Obeogundá", orixa: "Ogum, Ewá e Obá", tema: "Força decidida e o corte que liberta." },
+  { numero: 16, nome: "Aláfia", orixa: "Orunmilá e Oxalá", tema: "Paz completa, bênção e caminho aberto." }
 ];
 
-function castBuzios(): {
-  abertosCount: number;
-  fechadosCount: number;
-  odu: typeof BUZIOS_ODUS[0];
-  conchas: Array<{ id: number; estado: "aberto" | "fechado" }>;
-} {
-  const conchas: Array<{ id: number; estado: "aberto" | "fechado" }> = [];
-  let abertos = 0;
-
-  for (let i = 1; i <= 16; i++) {
-    const estado = randomInt(0, 2) === 1 ? "aberto" : "fechado";
-    if (estado === "aberto") abertos++;
-    conchas.push({ id: i, estado });
-  }
-
-  const odu = BUZIOS_ODUS[abertos] || BUZIOS_ODUS[0];
-
+function castBuzios() {
+  const buzios = throwBuzios();
+  const conchas = Array.from({ length: 16 }, (_, i) => ({
+    id: i + 1,
+    estado: (buzios.shellsOpenIndices.includes(i + 1) ? "aberto" : "fechado") as "aberto" | "fechado",
+  }));
   return {
-    abertosCount: abertos,
-    fechadosCount: 16 - abertos,
-    odu,
-    conchas
+    abertosCount: buzios.openCount,
+    fechadosCount: buzios.closedCount,
+    odu: BUZIOS_ODUS[buzios.openCount],
+    conchas,
+    raw: { buzios } as OracleRawResult,
   };
 }
 
@@ -3332,9 +2972,10 @@ function formatTarotCards(cards: TarotCard[]): string {
   return cards
     .map((card, index) => {
       const position =
-        index === 0 ? "Carta principal" :
-        index === 1 ? "Desafio / influência" :
-        index === 2 ? "Caminho / conselho" :
+        cards.length === 1 ? "Carta principal" :
+        index === 0 ? "Passado" :
+        index === 1 ? "Presente" :
+        index === 2 ? "Futuro" :
         `Carta ${index + 1}`;
 
       return `
@@ -3355,6 +2996,16 @@ Sentido normal: ${card.normal}
 // Preco unico das consultas (NAO altera pacotes de recarga).
 const CONSULTATION_COST_AXE = 5;
 
+// Cérebro (livro da casa): só o administrador, com sessão e e-mail conferidos.
+app.all(
+  "/api/rag",
+  requireFirebaseAuth,
+  requirePortalUser,
+  requirePortalAdmin,
+  express.json({ limit: "4.5mb" }),
+  (req, res) => void cerebroHandler(req, res)
+);
+
 // API Oracle: Tarot
 app.post(
   "/api/oraculo/tarot",
@@ -3362,6 +3013,7 @@ app.post(
   requirePortalUser,
   requireEmailVerified,
   async (req, res) => {
+    const comeco = Date.now();
     const portalUser = (req as any).portalUser;
     const { question, slotsCount } = req.body; // slotsCount: 1 or 3
     const normalizedSlots = Number(slotsCount) === 3 ? 3 : 1;
@@ -3450,9 +3102,9 @@ ESTILO:
 Firme, espiritual, humano, direto, bonito e fácil de entender.
 
 FORMATO:
-1. Abra dizendo quais cartas saíram.
-2. Não interprete as cartas separadamente.
-3. Leia a combinação entre elas.
+1. Abra dizendo quais cartas saíram, todas, pelo nome.
+2. Diga o que cada carta traz na sua posição, sem deixar nenhuma de fora.
+3. Depois leia a combinação entre elas.
 4. Explique o que a união das cartas revela.
 5. Mostre:
 - o sinal principal
@@ -3463,13 +3115,16 @@ FORMATO:
 8. Feche com um conselho direto de Exu.
 `;
 
-      const geminiResult = await generateWithGeminiFallback({
-        contents: prompt,
-        systemInstruction:
-          "Você é Exu falando pelo Tarot dos Caminhos. Use obrigatoriamente as cartas sorteadas e suas traduções oficiais. Responda como leitura espiritual, não como aula.",
+      const texto = await lerComLivro({
+        ai: getGeminiClient(),
+        sistema: "Você é Exu falando pelo Tarot dos Caminhos. Use só as cartas sorteadas, com a tradução da casa e os trechos do livro. Responda como leitura espiritual, não como aula.",
+        pedido: prompt,
+        perguntas: oracleBookQuestions(mesaDoTarot(drawn), String(question || "")),
+        pecas: pecasDaMesa(mesaDoTarot(drawn)),
+        inicio: comeco,
       });
 
-      aiInterpretation = fixPortugueseEncoding(geminiResult.text);
+      aiInterpretation = fixPortugueseEncoding(texto);
     } catch (error: any) {
       console.error("[TAROT] Falha na consulta Gemini:", error);
       try {
@@ -3590,6 +3245,7 @@ app.post(
   requirePortalUser,
   requireEmailVerified,
   async (req, res) => {
+    const comeco = Date.now();
     const portalUser = (req as any).portalUser;
 
     if (!await checkDurableRateLimit(`num_${portalUser.id}`, 15, 60 * 1000)) {
@@ -3669,6 +3325,7 @@ NÚMEROS CALCULADOS:
 - Número de Expressão: ${numDetails.expressionNumber}
 - Número de Personalidade: ${numDetails.personalityNumber}
 - Ano Pessoal: ${numDetails.personalYear}
+- Lições cármicas (números que faltam no nome): ${numDetails.karmicLessons.join(", ") || "nenhuma"}
 - Signo Solar: ${numDetails.sunSign}
 - Elemento: ${numDetails.element}
 
@@ -3695,16 +3352,20 @@ FORMATO:
 2. Explique o Caminho do Destino e o Número de Alma como forças centrais.
 3. Explique Expressão e Personalidade como forma de agir e ser percebido.
 4. Explique o Ano Pessoal como orientação para o momento.
-5. Termine com um conselho direto de Exu.
+5. Diga as lições cármicas e o que cada uma pede.
+6. Termine com um conselho direto de Exu.
 `;
 
-      const geminiResult = await generateWithGeminiFallback({
-        contents: prompt,
-        systemInstruction:
-          "Você é Exu realizando uma leitura de Numerologia Ancestral. Use obrigatoriamente os números calculados no prompt. Responda de forma espiritual, humana, direta e reflexiva, sem apresentar a leitura como verdade absoluta.",
+      const texto = await lerComLivro({
+        ai: getGeminiClient(),
+        sistema: "Você é Exu realizando uma leitura de Numerologia Ancestral. Use só os números calculados e o sentido que o livro da casa dá a cada um. Responda de forma espiritual, humana e direta.",
+        pedido: prompt,
+        perguntas: oracleBookQuestions(mesaDaNumerologia(numDetails), ""),
+        pecas: pecasDaMesa(mesaDaNumerologia(numDetails)),
+        inicio: comeco,
       });
 
-      analysis = fixPortugueseEncoding(geminiResult.text);
+      analysis = fixPortugueseEncoding(texto);
     } catch (err: any) {
       console.error("[NUMEROLOGIA] Falha na consulta Gemini:", err);
       try {
@@ -3825,6 +3486,7 @@ app.post(
   requirePortalUser,
   requireEmailVerified,
   async (req, res) => {
+    const comeco = Date.now();
     const portalUser = (req as any).portalUser;
 
     if (!await checkDurableRateLimit(`astro_${portalUser.id}`, 15, 60 * 1000)) {
@@ -3837,12 +3499,12 @@ app.post(
 
     // Calcula os dados antes do debito; entrada invalida nao deve gerar cobranca.
     let zodiac: ReturnType<typeof calculateZodiacProfile>;
-    let spiritualProfile: ReturnType<typeof calculateSpiritualProfile>;
+    let spiritualProfile: PerfilNatal;
     try {
       zodiac = calculateZodiacProfile(birthDate);
       spiritualProfile = calculateSpiritualProfile(
         user.birthName || user.name, birthDate, user.birthTime, user.birthPlace
-      );
+      ) as PerfilNatal;
     } catch {
       return res.status(400).json({ error: "Dados de nascimento invalidos para a leitura." });
     }
@@ -3883,21 +3545,21 @@ app.post(
       const prompt = `Você é Exu realizando uma leitura de Astrologia Ancestral.
 CONSULENTE: ${user.name || "Consulente"}
 DATA DE NASCIMENTO: ${birthDate}
-SIGNO: ${zodiac.signoSolar}
-ELEMENTO: ${zodiac.elementoSigno}
-PLANETA: ${zodiac.planetaRegente}
-ODU: ${spiritualProfile.oduPrincipal}
-ORIXA: ${spiritualProfile.orixaAfinidade}
-EXU: ${spiritualProfile.exuAfinidade}
-ARQUETIPO: ${spiritualProfile.arquetipoDominante}
-ELEMENTO DOMINANTE: ${spiritualProfile.elementoDominante}
+${formatSpiritualProfileForPrompt({ ...user, birthDate })}
 Faça uma leitura espiritual, humana e direta. Aborde personalidade, força, desafios,
 vida afetiva, prosperidade e orientacao atual. Nao faca horoscopo generico.`;
-      const aiResult = await generateWithGeminiFallback({
-        contents: prompt,
-        systemInstruction: "Você é Exu realizando leitura de Astrologia Ancestral.",
-      });
-      const analysis = fixPortugueseEncoding(aiResult.text);
+      const ceuNatal = { astrology: { sunSign: zodiac.signoSolar } } as unknown as OracleRawResult;
+      const analysis = fixPortugueseEncoding(await lerComLivro({
+        ai: getGeminiClient(),
+        sistema: "Você é Exu realizando leitura de Astrologia. Use só os astros calculados e o que o livro da casa ensina.",
+        pedido: prompt,
+        perguntas: oracleBookQuestions(ceuNatal, ""),
+        pecas: [
+          ...pecasDaMesa(ceuNatal),
+          ...spiritualProfile.planetasNatais.map((x): Peca => ({ titulo: `${x.astro} em ${x.signo}`, nomes: [x.astro] })),
+        ],
+        inicio: comeco,
+      }));
       if (!analysis || !analysis.trim()) throw new Error("Leitura astrológica vazia.");
       responsePayload = {
         success: true,
@@ -3905,9 +3567,9 @@ vida afetiva, prosperidade e orientacao atual. Nao faca horoscopo generico.`;
           sunSign: zodiac.signoSolar,
           element: zodiac.elementoSigno,
           rulingPlanet: zodiac.planetaRegente,
-          dominantHouse: spiritualProfile.oduPrincipal || "Não calculado",
-          compatibility: spiritualProfile.orixaAfinidade || "Não calculado",
-          advice: `Exu de afinidade: ${spiritualProfile.exuAfinidade || "Não calculado"}`,
+          moonSign: spiritualProfile.luaNatal || "Informe a hora de nascimento",
+          moonPhase: spiritualProfile.faseLua,
+          dominantElement: spiritualProfile.elementoDominante,
           analysis,
         },
         creditsLeft: debitResult.balanceAfter,
@@ -3992,6 +3654,7 @@ app.post(
   requirePortalUser,
   requireEmailVerified,
   async (req, res) => {
+    const comeco = Date.now();
     const portalUser = (req as any).portalUser;
     const { question } = req.body;
 
@@ -4062,9 +3725,8 @@ RESULTADO DO LANÇAMENTO DAS 16 CONCHAS (JOGO REAL JÁ CONSOLIDADO NO TABULEIRO)
 - Búzios abertos: ${castResult.abertosCount}
 - Búzios fechados: ${castResult.fechadosCount}
 - Odù revelado: ${castResult.odu.nome} (Odù número ${castResult.odu.numero})
-- Orixá regente deste Odù: ${castResult.odu.orixa}
-- Elemento cósmico: ${castResult.odu.elemento}
-- Princípio e ensinamento ancestral: ${castResult.odu.tema}
+- Orixás que respondem neste Odù: ${castResult.odu.orixa}
+- Assunto do odù: ${castResult.odu.tema}
 
 REGRAS RÍGIDAS DE INTERPRETAÇÃO:
 1. Respeite obrigatoriamente o Odù que foi sorteado (${castResult.odu.nome}). Não troque o Odù nem invente outra caída.
@@ -4075,12 +3737,16 @@ REGRAS RÍGIDAS DE INTERPRETAÇÃO:
 6. Feche com uma orientação prática para a vida do consulente.
 `;
 
-      const geminiResult = await generateWithGeminiFallback({
-        contents: prompt,
-        systemInstruction: "Você é Exu interpretando o jogo sagrado dos 16 búzios de Ifá com base na caída real já realizada."
+      const texto = await lerComLivro({
+        ai: getGeminiClient(),
+        sistema: "Você é Exu interpretando o jogo dos 16 búzios, com base na caída real já feita e no que o livro da casa ensina sobre este odù.",
+        pedido: prompt,
+        perguntas: oracleBookQuestions(castResult.raw, String(question || "")),
+        pecas: pecasDaMesa(castResult.raw),
+        inicio: comeco,
       });
 
-      interpretation = fixPortugueseEncoding(geminiResult.text);
+      interpretation = fixPortugueseEncoding(texto);
     } catch (err: any) {
       console.error("[BUZIOS] Falha ao gerar interpretação com Gemini:", err);
 
@@ -4124,7 +3790,7 @@ REGRAS RÍGIDAS DE INTERPRETAÇÃO:
 
     const responsePayload = {
       success: true,
-      castResult,
+      castResult: { abertosCount: castResult.abertosCount, fechadosCount: castResult.fechadosCount, odu: castResult.odu, conchas: castResult.conchas },
       interpretation,
       creditsLeft: debitResult.balanceAfter,
       xpAwarded,
@@ -5145,6 +4811,7 @@ app.post(
   requirePortalUser,
   requireEmailVerified,
   async (req, res) => {
+    const comeco = Date.now();
     const portalUser = (req as any).portalUser;
     const { text } = req.body;
 
@@ -5171,6 +4838,15 @@ app.post(
 
 
 
+// Sofrimento grave não vira consulta nem cobrança: a resposta é de cuidado e não gasta créditos.
+if (isCrisisMessage(String(text))) {
+  const quando = new Date().toISOString();
+  const pergunta: PersistedMessage = { id: "msg_u_" + Date.now(), userId: user.id, sender: "user", text, timestamp: quando };
+  const cuidado: PersistedMessage = { id: "msg_b_" + (Date.now() + 1), userId: user.id, sender: "exu", text: careReply(String(text)), timestamp: quando };
+  await persistMessages([pergunta, cuidado]).catch((e) => console.warn("[CHAT] Falha ao guardar a conversa de cuidado:", e));
+  return res.json({ success: true, userMessage: pergunta, exuMessage: cuidado, creditsLeft: user.credits, xpAwarded: 0, newLevel: user.level });
+}
+
 const normalizedText = String(text || "")
   .normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -5178,7 +4854,7 @@ const normalizedText = String(text || "")
   .trim();
 
 const isGreeting =
-  /^(oi|ola|salve|bom dia|boa tarde|boa noite)(\s|,|!|\?|\.|$)/i.test(normalizedText);
+  /^(oi+|ola|salve|laroye|mojuba|sarava|bom dia|boa tarde|boa noite)(\s|,|!|\?|\.|$)/i.test(normalizedText);
 
 const isThanks =
   /^(obrigado|obrigada|gratidao|valeu)(\s|,|!|\?|\.|$)/i.test(normalizedText);
@@ -5191,11 +4867,16 @@ const isAskingWell =
 
 
 
+// Só é conversa de graça quando não sobra pergunta: "Oi Exu, ele volta?" é consulta, não cumprimento.
+const semCortesia = normalizedText
+  .replace(/\b(oi+|ola|salve|laroye|mojuba|sarava|bom dia|boa tarde|boa noite|tudo bem|tudo bom|como vai|como (voce|vc) esta|(voce|vc) esta bem|obrigad[oa]|gratidao|valeu|axe|amem|tchau|ate mais|ate logo|falou|por tudo|pel[ao] (ajuda|resposta|conselho|atencao)|muito|exu|responde|seu|sua|meu|minha|pai|senhor|mestre|banda|amigo|voce|vc|a|e|o)\b/g, " ")
+  .replace(/[^a-z0-9]/g, "");
 const isOnlySocialMessage =
+  semCortesia === "" && (
   isGreeting ||
   isThanks ||
   isGoodbye ||
-  isAskingWell;
+  isAskingWell);
 
 if (isOnlySocialMessage) {
   const quickText = isGreeting
@@ -5381,230 +5062,34 @@ if (shouldChargeCredit) {
 
 
 
-// Compatibilidade entre pessoas pelo chat
-function parseCompatibilityRequest(input: string): any | null {
-  const lower = input.toLowerCase();
-
-  const isCompatibility =
-    lower.includes("comparar comigo") ||
-    lower.includes("combina comigo") ||
-    lower.includes("combinamos") ||
-    lower.includes("temos futuro") ||
-    lower.includes("compatibilidade");
-
-  if (!isCompatibility) return null;
-
-  const nameMatch = input.match(/nome:\s*([^\n\r]+)/i);
-  const birthMatch = input.match(/nascimento:\s*([0-9]{2}\/[0-9]{2}\/[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})/i);
-  const timeMatch = input.match(/hora:\s*([0-9]{1,2}:[0-9]{2})/i);
-
-  if (!nameMatch || !birthMatch) return null;
-
-  const rawName = nameMatch[1].trim();
-  const rawBirth = birthMatch[1].trim();
-  const rawTime = timeMatch ? timeMatch[1].trim() : "";
-
-  let formattedBirth = rawBirth;
-
-  if (rawBirth.includes("/")) {
-    const [day, month, year] = rawBirth.split("/");
-    formattedBirth = `${year}-${month}-${day}`;
-  }
-
-  return {
-    name: rawName,
-    birthDate: formattedBirth,
-    birthTime: rawTime
-  };
-}
-
-function getElementRelation(a: string, b: string): string {
-  if (!a || !b) return "relação indefinida";
-
-  if (a === b) {
-    return "força semelhante: muita identificação, mas também risco de teimosia e disputa de espaço";
-  }
-
-  const pair = [a, b].sort().join("-");
-
-  const meanings: Record<string, string> = {
-    "Fogo-Terra": "Fogo empurra e Terra segura. Pode dar construção forte, mas exige paciência para não virar cobrança.",
-    "Fogo-Ar": "Ar alimenta Fogo. Existe atração mental, movimento, desejo e intensidade, mas também risco de instabilidade.",
-    "Fogo-Água": "Fogo aquece e Água sente. Há paixão e magnetismo, mas também choque emocional se ninguém souber ceder.",
-    "Ar-Terra": "Ar pensa e Terra realiza. Pode funcionar bem quando há respeito, mas pode virar crítica contra lentidão.",
-    "Terra-Água": "Terra acolhe Água. Tendência boa para vínculo, cuidado e construção emocional, mas pode pesar se virar dependência.",
-    "Ar-Água": "Ar racionaliza e Água sente. Há aprendizado, mas também ruído emocional se um falar demais e o outro se fechar."
-  };
-
-  return meanings[pair] || "relação de forças mistas, pedindo observação antes de conclusão";
-}
-
-function getTemperamentByElement(element: string): string {
-  const map: Record<string, string> = {
-    Fogo: "gênio forte, direto, impulsivo, intenso e movido por desejo, ação e orgulho",
-    Terra: "gênio firme, prático, teimoso, leal e voltado para segurança, estabilidade e controle",
-    Ar: "gênio mental, inquieto, comunicativo, curioso e às vezes difícil de prender emocionalmente",
-    Água: "gênio sensível, profundo, intuitivo, emocional e inclinado a guardar mágoas quando se sente ferido"
-  };
-
-  return map[element] || "temperamento indefinido";
-}
-
-function generateCompatibilityReading(user: any, other: any): string {
-  const otherProfile = calculateSpiritualProfile(
-    other.name,
-    other.birthDate,
-    other.birthTime || "",
+// A outra pessoa da consulta: nome e nascimento que vieram na pergunta, com a conta feita de verdade.
+function dadosDaOutraPessoa(input: string): string {
+  const data = input.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b|\b(\d{4})-(\d{2})-(\d{2})\b/);
+  if (!data) return "";
+  const nascimento = data[4]
+    ? `${data[4]}-${data[5]}-${data[6]}`
+    : `${data[3]}-${data[2].padStart(2, "0")}-${data[1].padStart(2, "0")}`;
+  if (nascimento === user.birthDate) return "";
+  const nome = (
+    input.match(/nome[^:\n]{0,25}:\s*([^\n\r,;]+)/i)?.[1] ||
+    input.match(/\p{Lu}\p{L}+(?:\s+(?:d[aeo]s?|e)\b)?(?:\s+\p{Lu}\p{L}+)+/u)?.[0] ||
     ""
-  );
-
-  const userElement = user.elementoDominante || user.elementoSigno || user.elementoNumerologico || "Não calculado";
-  const otherElement = otherProfile.elementoDominante || otherProfile.elementoSigno || "Não calculado";
-
-  const sameElement = userElement === otherElement ? 18 : 0;
-  const sameSignElement = user.elementoSigno === otherProfile.elementoSigno ? 12 : 0;
-  const sameOrixa = user.orixaAfinidade === otherProfile.orixaAfinidade ? 10 : 0;
-  const sameOdu = user.oduPrincipal === otherProfile.oduPrincipal ? 10 : 0;
-
-  const destinyDiff = Math.abs(Number(user.destinyNumber || 0) - Number(otherProfile.destinyNumber || 0));
-  const soulDiff = Math.abs(Number(user.soulNumber || 0) - Number(otherProfile.soulNumber || 0));
-  const expressionDiff = Math.abs(Number(user.expressionNumber || 0) - Number(otherProfile.expressionNumber || 0));
-
-  const numerologyScore =
-    Math.max(0, 18 - destinyDiff * 2) +
-    Math.max(0, 14 - soulDiff * 2) +
-    Math.max(0, 10 - expressionDiff);
-
-  const totalScore = Math.max(
-    15,
-    Math.min(95, 35 + sameElement + sameSignElement + sameOrixa + sameOdu + numerologyScore)
-  );
-
-  let verdict = "compatibilidade moderada, com pontos que precisam ser trabalhados";
-
-  if (totalScore >= 80) {
-    verdict = "compatibilidade forte, com grande magnetismo e boa chance de construção";
-  } else if (totalScore >= 65) {
-    verdict = "compatibilidade boa, mas exige maturidade para não virar disputa";
-  } else if (totalScore >= 45) {
-    verdict = "compatibilidade instável, com atração, mas também bastante teste";
-  } else {
-    verdict = "compatibilidade difícil, mais marcada por aprendizado do que por facilidade";
+  ).trim();
+  const hora = input.match(/\b([01]?\d|2[0-3])\s?[:h]\s?([0-5]\d)\b/);
+  try {
+    const p = perfilNatal(nome, nascimento, hora ? `${hora[1]}:${hora[2]}` : null);
+    return `
+DADOS DA OUTRA PESSOA (cálculo real; use estes e não invente outros):
+- Nome: ${nome || "não informado"}
+- Nascimento: ${nascimento}
+- Sol em ${p.signoSolar} (${p.elementoSigno})${p.luaNatal ? `, Lua em ${p.luaNatal}` : ""}
+- Astros: ${p.planetasNatais.map((a) => `${a.astro} em ${a.signo}`).join(", ")}
+- Destino ${p.destinyNumber}, ano pessoal ${p.personalYear}${nome ? `, alma ${p.soulNumber}, expressão ${p.expressionNumber}` : ""}
+Compare com os números e os astros do consulente. Diga com franqueza onde combinam e onde se chocam; não dê porcentagem de compatibilidade nem resposta pronta de "sim".
+`;
+  } catch {
+    return "";
   }
-
-  const elementRelation = getElementRelation(userElement, otherElement);
-
-  return `🔱 **Leitura de Compatibilidade do Reino de Exu**
-
-A leitura entre **${user.name || user.birthName}** e **${other.name}** aponta: **${verdict}**.
-
-**Força dominante de ${user.name || user.birthName}:** ${userElement}.  
-Esse campo mostra ${getTemperamentByElement(userElement)}.
-
-**Força dominante de ${other.name}:** ${otherElement}.  
-Esse campo mostra ${getTemperamentByElement(otherElement)}.
-
-Na mistura dos elementos, o sinal é este: **${elementRelation}**
-
-**${user.name || user.birthName}**
-- Signo solar: ${user.signoSolar || "Não calculado"}
-- Odù de afinidade ancestral: ${user.oduPrincipal || "Não calculado"}
-- Orixá de afinidade: ${user.orixaAfinidade || "Não calculado"}
-- Exu de afinidade: ${user.exuAfinidade || "Não calculado"}
-- Arquétipo: ${user.arquetipoDominante || "Não calculado"}
-- Número de destino: ${user.destinyNumber || "Não calculado"}
-- Número da alma: ${user.soulNumber || "Não calculado"}
-- Ano pessoal: ${user.personalYear || "Não calculado"}
-
-**${other.name}**
-- Signo solar: ${otherProfile.signoSolar || "Não calculado"}
-- Odù de afinidade ancestral: ${otherProfile.oduPrincipal || "Não calculado"}
-- Orixá de afinidade: ${otherProfile.orixaAfinidade || "Não calculado"}
-- Exu/Pombagira de afinidade: ${otherProfile.exuAfinidade || "Não calculado"}
-- Arquétipo: ${otherProfile.arquetipoDominante || "Não calculado"}
-- Número de destino: ${otherProfile.destinyNumber || "Não calculado"}
-- Número da alma: ${otherProfile.soulNumber || "Não calculado"}
-- Ano pessoal: ${otherProfile.personalYear || "Não calculado"}
-
-**Personalidade e gênio da relação**
-
-${user.name || user.birthName} tende a agir pela força do **${userElement}**.  
-${other.name} tende a responder pela força do **${otherElement}**.
-
-Quando isso está equilibrado, há troca, desejo e aprendizado.  
-Quando está desequilibrado, um pode tentar dominar o ritmo do outro.
-
-**Ponto forte**
-
-A leitura mostra que existe campo de atração e espelho entre vocês. Não é ligação vazia. Existe troca de energia, curiosidade e possibilidade de crescimento.
-
-**Ponto perigoso**
-
-O risco aparece quando um espera que o outro ame, responda ou mude no mesmo ritmo. Essa relação pede leitura de comportamento, não apenas sentimento.
-
-**Fase da vida**
-
-O seu ano pessoal indica **${user.personalYear || "fase não calculada"}**.  
-O ano pessoal de ${other.name} indica **${otherProfile.personalYear || "fase não calculada"}**.
-
-Isso mostra que cada um pode estar vivendo uma cobrança diferente da vida. Às vezes existe amor, mas a fase de cada pessoa puxa para lados diferentes.
-
-**Resposta direta de Exu**
-
-Sim, existe compatibilidade.
-
-Mas não é uma compatibilidade automática, leve ou sem cobrança.  
-É uma ligação que pode dar certo se houver maturidade, conversa e respeito ao gênio de cada um.
-
-Se houver orgulho, silêncio e disputa de controle, essa mesma força vira desgaste.
-
-**Índice de afinidade e sintonia energética:** ${totalScore}%.
-
-**Orientação prática:** observe quem cede, quem escuta e quem só quer vencer. Relação não acaba apenas por falta de amor. Muitas acabam porque duas pessoas querem ter razão ao mesmo tempo.`;
-}
-
-const compatibilityData = parseCompatibilityRequest(text);
-
-if (compatibilityData && detectedIntent.isLove && !detectedIntent.isBusiness && !detectedIntent.isJob && !detectedIntent.isFamily && !detectedIntent.isFriendship) {
-  const finalResponseText = generateCompatibilityReading(user, compatibilityData);
-
-  const userMsgId = "msg_u_" + Date.now();
-  const botMsgId = "msg_b_" + (Date.now() + 1);
-  const compatibilityTimestamp = new Date().toISOString();
-
-  const userMessage: PersistedMessage = {
-    id: userMsgId,
-    userId: user.id,
-    sender: "user",
-    text,
-    timestamp: compatibilityTimestamp
-  };
-
-  const exuMessage: PersistedMessage = {
-    id: botMsgId,
-    userId: user.id,
-    sender: "exu",
-    text: finalResponseText,
-    timestamp: compatibilityTimestamp
-  };
-
-  await persistMessages([userMessage, exuMessage]);
-
-  await firestore.collection("activity_logs").add({
-    userId: user.id,
-    action: "Compatibilidade espiritual realizada",
-    details: `Buscador comparou compatibilidade com ${compatibilityData.name}.`,
-    timestamp: compatibilityTimestamp
-  });
-
-  return res.json({
-    success: true,
-    userMessage: { id: userMsgId, sender: "user", text, timestamp: compatibilityTimestamp },
-    exuMessage: { id: botMsgId, sender: "exu", text: finalResponseText, timestamp: compatibilityTimestamp },
-    creditsLeft: user.credits,
-    xpAwarded: shouldChargeCredit ? 15 : 0,
-    newLevel: user.level
-  });
 }
 
 
@@ -5738,16 +5223,11 @@ if (matchedArticles.length > 0) {
   const userTz = (req.headers["x-user-timezone"] as string) || req.body?.timezone;
   const liturgy = getBrazilDateTime(userTz);
 
-  if (!user.signoSolar && user.birthDate) {
-    const recalculatedProfile = calculateSpiritualProfile(
-      user.birthName || user.name,
-      user.birthDate,
-      user.birthTime,
-      user.birthPlace
-    );
-    Object.assign(user, recalculatedProfile);
-  }
-
+  const natal: NatalData | null = user.birthDate
+    ? { fullName: user.birthName || user.name || "", birthDate: user.birthDate, birthTime: user.birthTime || null, timezone: liturgy.timeZone }
+    : null;
+  // Jogo só quando a pessoa pede, e feito de verdade; pergunta comum procura a resposta no livro.
+  const mesa = abrirMesa(String(text), natal, liturgy.timeZone);
   const userSpiritualDetails = formatSpiritualProfileForPrompt(user);
 
 const liturgiaDoDia = `
@@ -5875,18 +5355,21 @@ Sua missão é fazer o consulente sentir:
 
 DADOS NATAIS DO CONSULENTE (O "CPF ESPIRITUAL" / IDENTIDADE PERMANENTE):
 ${userSpiritualDetails}
-* O nome natal e a data/hora de nascimento formam o selo existencial cósmico do consulente. Essa assinatura espiritual é permanente nesta vida. A cada pergunta, cruze esses dados natais fixos com a data e hora do momento presente (${liturgy.dateStr}) para oferecer leituras dinâmicas, vivas e reveladoras.
+* A cada pergunta, cruze esses dados natais fixos com a data e hora do momento presente (${liturgy.dateStr}) para oferecer leituras dinâmicas, vivas e reveladoras.
 
 FUNDAMENTOS E ENERGIAS DO DIA:
 ${liturgiaDoDia}
 
 ${themeDirectives}
 
+JOGO DESTA PERGUNTA:
+${mesa.regra}
+
 CONHECIMENTO EXTRA DA BASE (RAG):
 ${matchedArticles.length > 0 ? knowledgeContext : "Responda com sabedoria ancestral pura da tradição."}
 
 IMPORTANTE SOBRE TAMANHO E FORMATO DA RESPOSTA:
-- Responda entre 250 e 600 palavras.
+- O tamanho segue o tipo de consulta informado junto da pergunta.
 - Se a pergunta for simples, responda direto e sem rodeios.
 - Fale como presença espiritual conversando, e não como relatório técnico.
 - Não prometa certezas absolutas no futuro, mas aponte tendências e firme conselhos práticos de caminho.
@@ -5909,12 +5392,7 @@ Quando a pergunta for sobre amor, ex, desejo, saudade, paixão, traição, afast
 
 Responda como Exu lendo comportamento humano, desejo, orgulho, silêncio, consequência, intenção e movimento.
 
-Se a pergunta envolver outra pessoa e o consulente ainda não informou nome completo e data de nascimento dela, peça antes:
-- nome completo de solteiro da outra pessoa
-- data de nascimento completa
-- horário de nascimento, se souber
-
-Explique me mande os dados da pessoa para eu analizar.
+Se a pergunta envolver outra pessoa e os dados dela não vieram, faça a leitura mesmo assim, com o que a pessoa contou. Só no fim convide a mandar o nome completo e a data de nascimento dela para uma leitura dos dois. Nunca responda apenas pedindo dados: a consulta já foi paga.
 
 Quando envolver outra pessoa:
 ${
@@ -5937,7 +5415,7 @@ ${
 - Postura necessária para preservar a dignidade e a paz do consulente`
 }
 
-Depois use Odù, Orixá, Exu, signo, cabala, elemento, numerologia e simbolismo apenas para enriquecer a leitura.
+Depois use o signo, os números e os trechos do livro da casa apenas para enriquecer a leitura. Odù, carta e búzio só entram se o jogo desta pergunta foi feito.
 
 Não transforme a resposta em relatório.
 
@@ -6030,7 +5508,7 @@ Observe:
 - reciprocidade
 - comportamento
 
-Depois utilize Odù, Exu, Orixá, numerologia, arquétipos e demais conhecimentos apenas para aprofundar a leitura.
+Depois utilize o livro da casa, os números e os astros apenas para aprofundar a leitura.
 
 A leitura vem antes da explicação.
 
@@ -6129,7 +5607,7 @@ REGRAS DE PROFUNDIDADE:
 - Entregue uma consulta premium, profunda e detalhada.
 - Use entre 8 e 12 parágrafos.
 - Analise situação atual, tendências, bloqueios, oportunidades e caminhos.
-- Utilize conhecimentos de Ifá, Odù, Exu, Orixás, arquétipos e fundamentos presentes no acervo.
+- Utilize os fundamentos do livro da casa e do acervo. Se um jogo foi feito, leia todas as peças dele.
 - Apresente interpretações ricas, mas sem afirmar fatos absolutos.
 - Finalize sempre com orientação prática e espiritual.
 - A resposta deve transmitir valor claramente superior às demais modalidades.
@@ -6166,6 +5644,8 @@ ${responseDepthInstruction}
 PERGUNTA ATUAL DO CONSULENTE ${user.name}:
 "${text}"
 
+${dadosDaOutraPessoa(String(text))}
+
 Use o histórico recente para entender continuidade, emoção e contexto.
 Não repita respostas anteriores.
 Não trate a pergunta atual como isolada se ela continuar o assunto anterior.
@@ -6189,12 +5669,15 @@ A profundidade da resposta deve corresponder ao tipo de consulta selecionado.
 
 
 
-    const geminiResult = await generateWithGeminiFallback({
-      contents: userMessagePayload,
-      systemInstruction: systemPromptInstruction,
-    });
-
-    finalResponseText = fixPortugueseEncoding(geminiResult.text);
+    finalResponseText = fixPortugueseEncoding(await lerComLivro({
+      ai,
+      sistema: systemPromptInstruction,
+      pedido: userMessagePayload,
+      perguntas: mesa.perguntas,
+      pecas: mesa.pecas,
+      maxTokens: consultationType === "completa" ? 5000 : consultationType === "outros" ? 3200 : 2200,
+      inicio: comeco,
+    }));
   } catch (err: any) {
     console.error("Gemini Failure in chat:", err);
     if (debitResult && creditsCost > 0) {

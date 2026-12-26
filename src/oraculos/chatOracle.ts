@@ -1,0 +1,123 @@
+import type { BuziosResult, NatalData, OracleRawResult, OracleReadingRecord } from '../types/spiritual.js';
+import { drawAngel, guardianAngel } from './angelsEngine.js';
+import { calculateAstrology } from './astrologyEngine.js';
+import { drawBaralhoCigano } from './baralhoCiganoEngine.js';
+import { drawBaralhoTradicional } from './baralhoTradicionalEngine.js';
+import { MERINDILOGUN_ODUS, throwBuzios } from './buziosEngine.js';
+import { calculateCabala } from './cabalaEngine.js';
+import { rollThreeDice } from './dadosEngine.js';
+import { drawDaimon } from './daimonsEngine.js';
+import { drawHebrewLetters } from './hebrewLettersEngine.js';
+import { ifaOdu, IFA_ODUS, throwOpele, type IfaResult } from './ifaEngine.js';
+import { castThreeCoins } from './moedasEngine.js';
+import { calculateNumerology } from './numerologyEngine.js';
+import { readSky } from './skyEngine.js';
+import { drawTarotCards } from './tarotEngine.js';
+
+type OracleType = OracleReadingRecord['oracleType'];
+
+const plain = (t: string) =>
+  t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+const ODU_BY_NAME = new Map<string, IfaResult>();
+IFA_ODUS.forEach((_, r) => IFA_ODUS.forEach((__, l) => {
+  const odu = ifaOdu(r, l);
+  ODU_BY_NAME.set(plain(odu.name), odu);
+  if (odu.isMeji) {
+    ODU_BY_NAME.set(`${plain(odu.right)} meji`, odu);
+    ODU_BY_NAME.set(`eji ${plain(odu.right)}`, odu);
+  }
+}));
+
+/** Nomes simples dos odùs do jogo de búzios, em português e em iorubá. */
+const BUZIOS_NAMES: ReadonlyArray<[number, string[]]> = [
+  [1, ['okanran', 'okaran']], [2, ['ejioko']], [3, ['etaogunda', 'eta ogunda', 'ogunda']], [4, ['irosun', 'irossun', 'iroso']],
+  [5, ['oxe', 'ose', 'oshe']], [6, ['obara']], [7, ['odi']], [8, ['ejionile', 'ejionle']], [9, ['ossa', 'osa']], [10, ['ofun']],
+  [11, ['owarin', 'owonrin', 'ojuani']], [12, ['ejilaxebora', 'ejila xebora', 'ejila sebora']], [13, ['ejiologbon', 'ologbon', 'oyeku']],
+  [14, ['ika']], [15, ['obeogunda', 'obe ogunda']], [16, ['alafia', 'alaafia']],
+];
+
+export interface AskedOdu { name: string; raw: OracleRawResult }
+
+/** Odù que a pessoa citou: "Òdí Méjì", "oyeku irosun", "o que é Obará?", "fala do odù Ogbè". */
+export function namedOdu(message: string): AskedOdu | undefined {
+  const text = ` ${plain(message)} `;
+  for (const [name, odu] of ODU_BY_NAME) if (text.includes(` ${name} `)) return { name: odu.name, raw: { ifa: odu } };
+  const explains = /\b(o que (e|significa|quer dizer|diz)|fal[ae]|quem e|expli\w+|sobre|ensina)\b/.test(text);
+  for (const [open, names] of BUZIOS_NAMES) {
+    // "Oxe" também é interjeição: sozinho, só vale depois da palavra odù.
+    const hit = names.map(plain).some((n) => text.includes(` odu ${n} `) || (explains && n !== 'oxe' && text.includes(` ${n} `)));
+    if (hit) return { name: MERINDILOGUN_ODUS[open].name, raw: { buzios: { openCount: open, oduName: MERINDILOGUN_ODUS[open].name } as BuziosResult } };
+  }
+  const single = IFA_ODUS.findIndex((o) => text.includes(` odu ${plain(o.name)} `));
+  if (single >= 0) return { name: ifaOdu(single, single).name, raw: { ifa: ifaOdu(single, single) } };
+  return undefined;
+}
+
+/** Qual jogo a pessoa pediu. Sem pedido claro, continua sendo o tarot. */
+export function requestedOracle(message: string): OracleType {
+  const t = plain(message);
+  if (/\btaro(t|s)?\b/.test(t)) return 'tarot';
+  if (/\b(daimon|daimons|daemon|daemons|goetia)\b/.test(t)) return 'daimons_72';
+  if (/\bbuzios?\b|\bmerindilogun\b|\bodus?\b.*\b(cai|caiu|cairam|caida|caidas)\b|\b(cai|caiu|cairam|caida|caidas)\b.*\bodus?\b/.test(t)) return 'buzios_completo';
+  if (/\b(ifa|odu|odus|opele)\b/.test(t)) return 'ifa_256';
+  if (/\bcigan[oa]\b.*\b(baralho|cartas?)\b|\b(baralho|cartas?)\b.*\bcigan[oa]\b/.test(t)) return 'baralho_cigano';
+  if (/\bbaralho (comum|tradicional|normal)\b/.test(t)) return 'baralho_tradicional';
+  if (/\bletras? (hebraicas?|sagradas?|da cabala)\b/.test(t)) return 'cabala_letras';
+  if (/\b(anjo da guarda|72 anjos|meus anjos|os anjos|qual (o )?(meu )?anjo)\b/.test(t)) return 'anjos_72';
+  if (/\b(cabala|sefirot)\b/.test(t)) return 'cabala';
+  if (/\b(numerologia|caminho de vida)\b/.test(t)) return 'numerology';
+  if (/\b(fases? da lua|lua (de )?hoje|ceu (de )?(hoje|agora))\b/.test(t)) return 'lua_ceu';
+  if (/\b(astrologia|mapa astral|meu signo)\b/.test(t)) return 'astrology';
+  if (/\b(jog\w*|lanc\w*|oraculo d[ae]s) (as |os )?(3 |tres )?moedas\b/.test(t)) return 'moedas';
+  if (/\b(jog\w*|lanc\w*|oraculo d[ae]s|oraculo dos) (os )?(3 |tres )?dados\b/.test(t)) return 'dados';
+  return 'tarot';
+}
+
+export interface ChatDraw { type: OracleType; raw: OracleRawResult; label?: string }
+
+/** Faz de verdade o jogo pedido no chat. */
+export function drawForChat(message: string, natal: NatalData, timezone: string): ChatDraw {
+  const type = requestedOracle(message);
+  switch (type) {
+    case 'ifa_256': {
+      const ifa = throwOpele();
+      return { type, raw: { ifa }, label: ifa.name };
+    }
+    case 'buzios_completo': {
+      const buzios = throwBuzios();
+      const buziosSegundaCaida = throwBuzios();
+      return { type, raw: { buzios, buziosSegundaCaida }, label: `${buzios.oduName} e ${buziosSegundaCaida.oduName}` };
+    }
+    case 'baralho_cigano': {
+      const baralhoCigano = drawBaralhoCigano(3);
+      return { type, raw: { baralhoCigano }, label: baralhoCigano.cards.map((c) => c.card.name).join(', ') };
+    }
+    case 'baralho_tradicional': {
+      const baralhoTradicional = drawBaralhoTradicional(3);
+      return { type, raw: { baralhoTradicional }, label: baralhoTradicional.cards.map((c) => c.card.name).join(', ') };
+    }
+    case 'cabala_letras': {
+      const letras = drawHebrewLetters();
+      return { type, raw: { letras }, label: letras.map((l) => l.letter.name).join(', ') };
+    }
+    case 'anjos_72': {
+      const anjos = { guardiao: guardianAngel(natal.birthDate, natal.birthTime), mensageiro: drawAngel() };
+      return { type, raw: { anjos }, label: `${anjos.guardiao.name} e ${anjos.mensageiro.name}` };
+    }
+    case 'daimons_72': {
+      const daimon = drawDaimon();
+      return { type, raw: { daimon }, label: daimon.name };
+    }
+    case 'cabala': return { type, raw: { cabala: calculateCabala(natal.birthDate, natal.birthTime) } };
+    case 'numerology': return { type, raw: { numerology: calculateNumerology(natal.fullName, natal.birthDate) } };
+    case 'astrology': return { type, raw: { astrology: calculateAstrology(natal.birthDate, natal.birthTime, timezone) } };
+    case 'lua_ceu': return { type, raw: { ceu: readSky(new Date(), timezone) } };
+    case 'moedas': return { type, raw: { moedas: castThreeCoins() } };
+    case 'dados': return { type, raw: { dados: rollThreeDice() } };
+    default: {
+      const tarotSpread = drawTarotCards(1);
+      return { type: 'tarot', raw: { tarotSpread }, label: tarotSpread[0]?.card?.name };
+    }
+  }
+}
