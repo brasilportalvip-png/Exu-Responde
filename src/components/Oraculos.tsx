@@ -10,6 +10,7 @@ import { AudioEngine } from "./AudioEngine";
 import { UserProfile, TarotCard } from "../types";
 import { auth, onAuthStateChanged } from "../firebase";
 import { apiFetch, generateIdempotencyKey } from "../api";
+import { TextoDeExu } from "./TextoDeExu";
 
 interface OraculosProps {
   user: UserProfile;
@@ -64,7 +65,6 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
       numero: number;
       nome: string;
       orixa: string;
-      elemento: string;
       tema: string;
     };
     conchas: Array<{ id: number; estado: "aberto" | "fechado" }>;
@@ -324,7 +324,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
         <div className="col-span-full rounded-xl border border-amber-500/40 bg-zinc-950 p-4 space-y-3" aria-live="polite">
           {notice && <p className="text-sm text-amber-100">{notice}</p>}
           {pending && <div className="space-y-2">
-            <p className="text-sm text-amber-100">Consulta pendente: {pending.kind === "tarot" ? "Tarô" : pending.kind === "buzios" ? "Búzios" : "Numerologia"}.</p>
+            <p className="text-sm text-amber-100">Consulta pendente: {pending.kind === "tarot" ? "Tarô" : pending.kind === "buzios" ? "Búzios" : pending.kind === "numerology" ? "Numerologia" : "Astrologia"}.</p>
             <button id="recover_oracle_action" onClick={recoverPending} disabled={busy}
               className="rounded-lg bg-amber-400 px-4 py-3 font-bold text-black disabled:opacity-50">
               {busy ? "Aguarde a confirmação..." : "Verificar consulta pendente"}
@@ -353,7 +353,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
             <span className="text-sm">🃏</span>
             <div className="text-xs">
               <p className="font-bold tracking-wider">TARÔ DOS CAMINHOS</p>
-              <span className="text-[10px] text-zinc-500 font-mono">1 ou 3 Cartas • Consome Axé</span>
+              <span className="text-[10px] text-zinc-500 font-mono">1 ou 3 Cartas • 5 Axé</span>
             </div>
           </button>
 
@@ -385,7 +385,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
             <span className="text-sm">✨</span>
             <div className="text-xs">
               <p className="font-bold tracking-wider">MAPA NUMEROLÓGICO</p>
-              <span className="text-[10px] text-zinc-500 font-mono">Cabalístico Ifá • Consome Axé</span>
+              <span className="text-[10px] text-zinc-500 font-mono">Nome e nascimento • 5 Axé</span>
             </div>
           </button>
 
@@ -400,7 +400,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
           >
             <span className="text-sm">🪐</span>
             <div className="text-xs">
-              <p className="font-bold tracking-wider">ASTROLOGIA ANCESTRAL</p>
+              <p className="font-bold tracking-wider">ASTROLOGIA</p>
               <span className="text-[10px] text-zinc-500 font-mono">Signo & Elemento • 5 Axé</span>
             </div>
           </button>
@@ -412,7 +412,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
             <Info className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
             <div>
               <p className="font-mono font-bold text-yellow-500/90 mb-1 uppercase text-[10px]">REGRAS DOS PORTAIS</p>
-              <p>O Tarô e a Numerologia se fundamentam na sua identidade natal espiritual. Sempre preencha seu perfil para obter máxima calibração.</p>
+              <p>A Numerologia e a Astrologia usam seu nome e nascimento. Preencha o Meu Perfil, com a hora se souber, para a conta sair completa.</p>
             </div>
           </div>
         </div>
@@ -455,7 +455,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                 </div>
                 
                 <div className="space-y-2">
-                  <label className="block text-xs font-mono text-zinc-400 uppercase font-semibold">Profundidade da Leitura Sideral</label>
+                  <label className="block text-xs font-mono text-zinc-400 uppercase font-semibold">Quantas cartas</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -501,7 +501,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                   ) : (
                     <>
                       <Compass className="w-4 h-4 animate-spin" style={{ animationDuration: "10s" }} />
-                      <span>REVELAR ORÁCULO DE EXU DECK</span>
+                      <span>TIRAR AS CARTAS (5 Axé)</span>
                     </>
                   )}
                 </button>
@@ -517,7 +517,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                       return (
                         <div key={`tarot_draw_${card.id || card.nome || idx}_${idx}`} className="w-36 h-56 [perspective:1000px] flex flex-col items-center">
                           <span className="text-[10px] font-mono text-zinc-500 tracking-widest mb-1.5 uppercase">
-                            {tarotOption === 3 ? (idx === 0 ? "Passado" : idx === 1 ? "Presente" : "Futuro") : "Direcionamento"}
+                            {tarotResult.drawn.length === 3 ? (idx === 0 ? "Passado" : idx === 1 ? "Presente" : "Futuro") : "Direcionamento"}
                           </span>
 
                           <div className={`relative w-full h-full transition-all duration-[800ms] [transform-style:preserve-3d] ${isFlipped ? '[transform:rotateY(180deg)]' : ''}`}>
@@ -560,11 +560,11 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                     })}
                   </div>
 
-                  {/* Gemini Interpretation Text box */}
+                  {/* Leitura */}
                   <div className="bg-black/60 border border-red-950/40 p-5 rounded-2xl hover:border-yellow-500/20 transition-all select-text">
                     <p className="text-[10px] font-mono tracking-widest text-yellow-500 uppercase font-bold mb-2">CONSELHO E REVELAÇÃO DO ORÁCULO DE EXU:</p>
-                    <div className="text-sm text-zinc-300 leading-relaxed space-y-3 whitespace-pre-wrap selection:bg-red-900 select-text">
-                      {tarotResult.interpretation}
+                    <div className="text-sm text-zinc-300 leading-relaxed selection:bg-red-900 select-text">
+                      <TextoDeExu texto={tarotResult.interpretation} />
                     </div>
                   </div>
                 </div>
@@ -589,7 +589,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                     Jogo Sagrado dos 16 Búzios de Ifá
                   </h2>
                   <p className="text-xs text-zinc-500">
-                    Lançamento real no tabuleiro de palha sagrado com revelação de Odù e interpretação ancestral de Exu
+                    Os 16 búzios caem, o odù se mostra e Exu faz a leitura
                   </p>
                 </div>
                 <span className="text-2xl font-mono text-yellow-500">🐚</span>
@@ -707,15 +707,12 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                         <span className="px-3 py-1 bg-black/60 rounded-lg border border-yellow-500/30 text-yellow-400 text-xs font-mono font-bold">
                           Orixá: {buziosResult.odu.orixa}
                         </span>
-                        <span className="px-3 py-1 bg-black/60 rounded-lg border border-red-500/30 text-red-400 text-xs font-mono font-bold">
-                          Elemento: {buziosResult.odu.elemento}
-                        </span>
                       </div>
                     </div>
 
                     <div className="pt-3 text-xs sm:text-sm text-zinc-300 font-sans leading-relaxed">
                       <strong className="text-yellow-400 font-mono text-xs uppercase block mb-1">
-                        Princípio Ancestral do Odù:
+                        Do que este odù fala:
                       </strong>
                       <p>{buziosResult.odu.tema}</p>
                     </div>
@@ -726,8 +723,8 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                     <p className="text-[10px] font-mono tracking-widest text-yellow-500 uppercase font-bold mb-2">
                       LEITURA E ORIENTAÇÃO ESPIRITUAL DE EXU PELOS BÚZIOS:
                     </p>
-                    <div className="text-sm text-zinc-300 leading-relaxed space-y-3 whitespace-pre-wrap selection:bg-red-900 select-text">
-                      {buziosResult.interpretation}
+                    <div className="text-sm text-zinc-300 leading-relaxed selection:bg-red-900 select-text">
+                      <TextoDeExu texto={buziosResult.interpretation} />
                     </div>
                   </div>
 
@@ -748,8 +745,8 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
             >
               <div className="flex items-center justify-between border-b border-red-950/50 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold tracking-widest text-yellow-400 uppercase">Mapa Numerológico Cabalístico Ifá</h2>
-                  <p className="text-xs text-zinc-500">Descubra as forças ocultas dos números sob a data natalicia e o nome de registro</p>
+                  <h2 className="text-lg font-bold tracking-widest text-yellow-400 uppercase">Mapa Numerológico</h2>
+                  <p className="text-xs text-zinc-500">Descubra as forças dos números da sua data de nascimento e do nome de registro</p>
                 </div>
                 <span className="text-2xl font-mono text-yellow-500">✨</span>
               </div>
@@ -764,13 +761,13 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                     type="text"
                     value={numName}
                     onChange={(e) => setNumName(e.target.value)}
-                    placeholder="Nome completo para calibração cabalística"
+                    placeholder="Nome completo, como no registro"
                     className="w-full px-4 py-3 rounded-xl border border-red-950 bg-black text-amber-100 placeholder-zinc-700 text-sm focus:outline-none focus:border-yellow-500/60 transition-all"
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <label htmlFor="num_date_input" className="block text-xs font-mono text-zinc-400 uppercase font-semibold">Data Natalícia Sideral</label>
+                  <label htmlFor="num_date_input" className="block text-xs font-mono text-zinc-400 uppercase font-semibold">Data de nascimento</label>
                   <input
                     id="num_date_input"
                     disabled={formLocked}
@@ -793,12 +790,12 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                   {numLoading ? (
                     <>
                       <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                      <span>EFETUANDO EQUAÇÕES DE IFÁ...</span>
+                      <span>FAZENDO A CONTA...</span>
                     </>
                   ) : (
                     <>
                       <Sparkles className="w-4 h-4 text-black" />
-                      <span>GERAR MAPA CABALÍSTICO (5 Axé)</span>
+                      <span>GERAR MAPA (5 Axé)</span>
                     </>
                   )}
                 </button>
@@ -815,7 +812,7 @@ function OracleSession({ user, onUpdateUser, openCreditsMenu, uid }: OraculosPro
                 <div className="space-y-6 pt-4 border-t border-red-950/30 animate-fade-in">
                   
                   {/* Grid showing computed numbers */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pb-2">
                     <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 rounded-xl border border-yellow-500/10 text-center flex flex-col justify-center items-center shadow-md">
                       <span className="text-[9px] font-mono text-yellow-600 uppercase font-semibold tracking-wider">Caminho do Destino</span>
                       <span className="text-3xl font-extrabold text-yellow-400 font-mono my-1.5">{numResult.destinyNumber}</span>
@@ -847,13 +844,25 @@ Forças naturais
 Energia do ano atual
 </small>
                     </div>
+
+                    <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 rounded-xl border border-yellow-500/10 text-center flex flex-col justify-center items-center shadow-md">
+                      <span className="text-[9px] font-mono text-yellow-600 uppercase font-semibold tracking-wider">Personalidade</span>
+                      <span className="text-3xl font-extrabold text-yellow-400 font-mono my-1.5">{numResult.personalityNumber}</span>
+                      <small className="text-[9px] text-zinc-500 font-mono">Como os outros veem você</small>
+                    </div>
+
+                    <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 rounded-xl border border-yellow-500/10 text-center flex flex-col justify-center items-center shadow-md">
+                      <span className="text-[9px] font-mono text-yellow-600 uppercase font-semibold tracking-wider">Lições cármicas</span>
+                      <span className="text-xl font-extrabold text-yellow-400 font-mono my-1.5">{numResult.karmicLessons?.length ? numResult.karmicLessons.join(", ") : "Nenhuma"}</span>
+                      <small className="text-[9px] text-zinc-500 font-mono">Números que faltam no nome</small>
+                    </div>
                   </div>
 
                   {/* Interpretive text section */}
                   <div className="bg-black/60 border border-red-950/40 p-5 rounded-2xl select-text">
                     <p className="text-[10px] font-mono tracking-widest text-yellow-500 uppercase font-bold mb-2">LEITURA NUMEROLÓGICA DOS CAMINHOS:</p>
-                    <div className="text-sm text-zinc-300 leading-relaxed space-y-3 whitespace-pre-wrap select-text selection:bg-red-900">
-                      {numResult.analysis}
+                    <div className="text-sm text-zinc-300 leading-relaxed select-text selection:bg-red-900">
+                      <TextoDeExu texto={numResult.analysis} />
                     </div>
                   </div>
 
@@ -874,8 +883,8 @@ Energia do ano atual
             >
               <div className="flex items-center justify-between border-b border-red-950/50 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold tracking-widest text-yellow-400 uppercase">Astrologia dos Orixás Ancestrais</h2>
-                  <p className="text-xs text-zinc-500">Sincronize a órbita de sua vida com o seu elemento natural protetor - custo de 5 créditos Axé</p>
+                  <h2 className="text-lg font-bold tracking-widest text-yellow-400 uppercase">Astrologia do Nascimento</h2>
+                  <p className="text-xs text-zinc-500">Onde estavam o Sol, a Lua e os planetas quando você nasceu</p>
                 </div>
                 <span className="text-2xl font-mono text-yellow-500">🪐</span>
               </div>
@@ -886,6 +895,7 @@ Energia do ano atual
                   <label htmlFor="astro_date_input" className="block text-center text-xs font-mono text-zinc-400 uppercase font-semibold">Sua Data de Nascimento</label>
                   <input
                     id="astro_date_input"
+                    disabled={formLocked}
                     type="date"
                     value={astrologyBirthDate}
                     onChange={(e) => setAstrologyBirthDate(e.target.value)}
@@ -902,7 +912,7 @@ Energia do ano atual
                     disabled={paidDisabled}
                     className="px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 border border-yellow-500/30 text-yellow-400 font-bold tracking-widest text-xs rounded-xl transition-all cursor-pointer"
                   >
-                    {astrologyLoading ? "CALCULANDO ESTRELAS ACOPLADAS..." : "MAPEAR ELEMENTO CÓSMICO"}
+                    {astrologyLoading ? "OLHANDO O CÉU..." : "LER MEU CÉU (5 Axé)"}
                   </button>
                 </div>
               </div>
@@ -937,7 +947,7 @@ Energia do ano atual
                   {/* Astrological analysis and direct Exu advice */}
                   <div className="bg-black/60 border border-red-950/40 p-5 rounded-2xl select-text">
                     <p className="text-[10px] font-mono tracking-widest text-yellow-500 uppercase font-bold mb-2">ANÁLISE DE CORRESPONDÊNCIA DOS ASTROS:</p>
-                    <p className="text-sm text-zinc-300 leading-relaxed selection:bg-red-900 mb-4">{astrologyResult.analysis}</p>
+                    <div className="text-sm text-zinc-300 leading-relaxed selection:bg-red-900 mb-4"><TextoDeExu texto={astrologyResult.analysis} /></div>
                     
                     <div className="border-t border-zinc-800 pt-4 flex gap-3 items-start select-text leading-relaxed">
                       <span className="text-xl">🔱</span>
