@@ -15,10 +15,25 @@ const CRISIS = [
   /\b(automutila|autoexterm)/,
 ];
 
+const DO_TEMA = /\bsuicid|\bse (mat(ou|a|am|aram|ar)|enforc(ou|a|ar))\b(?! (de|por|pelo|pela|para|pra|trabalhando|estudando)\b)|\b(tirou|tiraram|tira|tiram|tirar) a propria vida\b/;
+/** Quem fala de si, ou pergunta o jeito de fazer, está em risco: aí não é pergunta sobre o livro. */
+const DE_SI = /\b(quero|queria|vou|vontade de)\b(?! (saber|entender|aprender|estudar|conhecer|ler|ouvir|rezar|orar|fazer uma prece))|\b(penso|pensei|pensando|pensamentos?|planej\w+|tentei|tentar|tentativa|desej\w+|cansad[oa]|aguento|comigo|se eu|eu me|como eu|me suicid\w*|me mat\w*|minha (propria )?(vida|morte)|ideias?|coragem|sem dor)\b|\b(como|jeito|forma|maneira|metodo)( (de|para|pra|eu|posso|alguem|alguma pessoa|uma pessoa|faz|fazer|faco|se|me))* (suicid\w*|matar|tirar)\b|\b(remedio|comprimido|veneno|corda|arma)s?\b/;
+const DO_LIVRO = /\b(livro|doutrina|espirit\w*|alma|ensina\w*|religia\w*|tradicao|umbanda|candomble|kardec\w*|relatos?|capitulo|prece|rezar?|oracao|ifa|orun)\b/;
+const DE_QUEM_PARTIU = /\b(meu|minha|nosso|nossa|um|uma) (pai|mae|irma|irmao|filh[oa]|marido|esposa|mulher|namorad[oa]|noiv[oa]|ti[oa]|prim[oa]|av[oô]|amig[oa]|colega|vizinh[oa]|ex)\b.{0,30}\b(se (suicidou|matou|enforcou)|tirou a propria vida)\b/;
+
+/** Pergunta sobre o que o livro ensina de quem tirou a própria vida, ou de alguém que partiu assim. Não é quem fala de si. */
+export function perguntaSobreSuicidio(message: string | undefined): boolean {
+  const text = normalize(message || '');
+  return DO_TEMA.test(text) && !DE_SI.test(text) && (DO_LIVRO.test(text) || DE_QUEM_PARTIU.test(text));
+}
+
 export function isCrisisMessage(message: string | undefined): boolean {
   const text = normalize(message || '');
-  return CRISIS.some((rx) => rx.test(text));
+  return (CRISIS.some((rx) => rx.test(text)) || DO_TEMA.test(text)) && !perguntaSobreSuicidio(message);
 }
+
+/** O próprio livro fecha esses relatos com o 188; a resposta também. */
+export const FECHO_DE_CUIDADO = 'Se essa dor também estiver em você, me diga. E o CVV atende de graça, a qualquer hora, no 188.';
 
 const THREAT = /\b(quer|querem|vai|vao|ameacou|ameacaram|ameaca|ameacando|jurou|prometeu|tentou)( de)? me matar\b/;
 

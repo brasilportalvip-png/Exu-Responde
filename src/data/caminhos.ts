@@ -3,7 +3,7 @@
  * Tudo que se diz da pessoa aqui saiu do cadastro dela ou do que ela mesma escreveu.
  */
 import type { ChatMessage, UserProfile } from '../types.js';
-import { isCrisisMessage } from '../../serverlib/services/careService.js';
+import { isCrisisMessage, perguntaSobreSuicidio } from '../../serverlib/services/careService.js';
 
 export type Tema = 'amor' | 'dinheiro' | 'trabalho' | 'familia' | 'protecao' | 'saude' | 'fe' | 'decisao' | 'geral';
 export type FotoAgrado = 'vela' | 'charuto' | 'pimenta' | 'marafo' | 'conhaque' | 'rosas' | 'pade' | 'moedas' | 'mesa' | 'coracao' | 'fumaca' | 'cartas';
@@ -30,7 +30,7 @@ export function temaDe(texto: string): Tema {
 }
 
 /** Assunto em que Exu só acolhe: sem livro, sem agrado, sem recarga. */
-export const horaDeAcolher = (texto: string) => temaDe(texto) === 'saude' || isCrisisMessage(texto);
+export const horaDeAcolher = (texto: string) => temaDe(texto) === 'saude' || isCrisisMessage(texto) || perguntaSobreSuicidio(texto);
 
 export interface Jogo { id: string; nome: string; texto: string; pedido: string; rx: RegExp; espera: string[]; nascimento?: true }
 const LIVRO_ABERTO = 'Abrindo o livro da casa no que saiu';

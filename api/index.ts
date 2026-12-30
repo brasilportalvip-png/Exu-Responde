@@ -67,7 +67,7 @@ import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENC
 import { perguntasLivres } from "../serverlib/services/bookSubjects.js";
 import { abrirMesa, lerComLivro, pecasDaMesa, type Peca } from "../serverlib/leitura.js";
 import { oracleBookQuestions } from "../serverlib/services/bookContextService.js";
-import { careReply, isCrisisMessage } from "../serverlib/services/careService.js";
+import { careReply, FECHO_DE_CUIDADO, isCrisisMessage, perguntaSobreSuicidio } from "../serverlib/services/careService.js";
 import { throwBuzios } from "../src/oraculos/buziosEngine.js";
 import type { NatalData, OracleRawResult } from "../src/types/spiritual.js";
 
@@ -4819,7 +4819,9 @@ app.post(
 
 
 // Sofrimento grave não vira consulta nem cobrança: a resposta é de cuidado e não gasta créditos.
-if (isCrisisMessage(String(text))) {
+// Quem falou há pouco da própria dor também recebe cuidado quando pergunta por quem partiu assim.
+const dorRecente = async () => (await loadRecentUserMessages(user.id, 160)).some((m) => m.sender === "user" && Date.now() - new Date(m.timestamp).getTime() < 30 * 864e5 && isCrisisMessage(m.text));
+if (isCrisisMessage(String(text)) || (perguntaSobreSuicidio(String(text)) && (await dorRecente()))) {
   const quando = new Date().toISOString();
   const pergunta: PersistedMessage = { id: "msg_u_" + Date.now(), userId: user.id, sender: "user", text, timestamp: quando };
   const cuidado: PersistedMessage = { id: "msg_b_" + (Date.now() + 1), userId: user.id, sender: "exu", text: careReply(String(text)), timestamp: quando };
@@ -5397,6 +5399,7 @@ OBEDEÇA RIGOROSAMENTE O TIPO DE RESPOSTA acima. O que vale é o conteúdo dos t
       maxTokens: modo === "vida" ? 3200 : 5000,
       inicio: comeco,
     }));
+    if (perguntaSobreSuicidio(String(text))) finalResponseText = `${finalResponseText}\n\n${FECHO_DE_CUIDADO}`;
     pecasNaMesa = mesa.pecas.map((p) => p.titulo);
   } catch (err: any) {
     console.error("Gemini Failure in chat:", err);
