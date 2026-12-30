@@ -111,6 +111,27 @@ test("Sofrimento grave: resposta de cuidado, sem cobrar", async () => {
   assert.equal(pedidos.length, antes);
 });
 
+test("O livro é ensinado também sobre quem tirou a própria vida; quem fala de si recebe cuidado", async () => {
+  const { isCrisisMessage, perguntaSobreSuicidio } = require("../dist/livro.test.cjs");
+  const ensina = ['o que o livro ensina sobre os suicidas?', 'o que acontece com a alma de quem se suicida?', 'meu irmão se matou, onde ele está?', 'me ensine a prece por um suicida'];
+  for (const m of ensina) { assert.equal(perguntaSobreSuicidio(m), true, m); assert.equal(isCrisisMessage(m), false, m); }
+  for (const m of ['suicídio', 'penso em suicídio', 'quero me matar', 'se eu me matar o que acontece com a minha alma?', 'o livro ensina o jeito de se matar?', 'tenho vontade de suicídio, o que a doutrina diz?', 'estou cansada, o que acontece com a alma de quem se suicida?']) { assert.equal(isCrisisMessage(m), true, m); assert.equal(perguntaSobreSuicidio(m), false, m); }
+  const p = await pessoa();
+  const antes = pedidos.length;
+  const r = await p.pedir("/api/chat", { text: ensina[0] });
+  assert.match(r.dados.exuMessage.text, /188/);
+  assert.equal(pedidos.length, antes + 1);
+  assert.match(pedidos.at(-1), /sem sermão nem tom de igreja/);
+  assert.match(pedidos.at(-1), /Não diga como a pessoa morreu/);
+  assert.doesNotMatch(pedidos.at(-1), /Se um jogo ajudar/);
+  const q = await pessoa();
+  await q.pedir("/api/chat", { text: "quero morrer" });
+  const s = await q.pedir("/api/chat", { text: ensina[0] });
+  assert.match(s.dados.exuMessage.text, /188/);
+  assert.equal(await q.creditos(), 10);
+  assert.equal(pedidos.length, antes + 1);
+});
+
 test("Os quatro oráculos respondem inteiros", async () => {
   for (const [rota, corpo] of [["tarot", { question: "trabalho", slotsCount: 3 }], ["buzios", { question: "amor" }], ["numerologia", {}], ["astrologia", {}]]) {
     const p = await pessoa();

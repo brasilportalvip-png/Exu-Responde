@@ -6,6 +6,7 @@ import type { NatalData, OracleRawResult } from '../src/types/spiritual.js';
 import { oracleBookQuestions, requireBookContext, type BookQuestion } from './services/bookContextService.js';
 import { citadosNoLivro, receitaPara } from './citados.js';
 import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
+import { perguntaSobreSuicidio } from './services/careService.js';
 import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, ebosDoOdu, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
@@ -118,25 +119,43 @@ export interface Mesa {
 
 const SEM_JOGO = 'Nenhum jogo foi feito nesta pergunta. Não diga que saiu carta, odù, búzio ou qualquer sorteio, e não invente resultado. Se um jogo ajudar, convide a pessoa a pedir: "jogue os búzios para mim", "tire uma carta" ou "consulte o Ifá".';
 
+/** Quem partiu tirando a própria vida: o livro é ensinado inteiro, sem sermão, e quem ouve é cuidado. */
+const REGRA_DE_QUEM_PARTIU = `ASSUNTO DESTA PERGUNTA: quem tirou a própria vida.
+- Ensine o que o livro traz, inteiro e com detalhe: o que o espírito encontra do outro lado, o que ele sente e diz, a reparação, a misericórdia, a prece, e o que o livro diz às famílias. Conte os relatos do livro, com o nome e a lição de cada um.
+- Fale como a religião fala, direto, sem sermão nem tom de igreja.
+- Não diga como a pessoa morreu nem o meio usado. O livro também não conta, de propósito.
+- Não apresente essa morte como alívio, saída nem coragem. O livro ensina o contrário.
+- Não julgue quem partiu nem culpe a família. Se a pessoa perdeu alguém, comece por acolher.
+- Não ofereça jogo, agrado, livro nem recarga nesta resposta.`;
+
 export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: string): Mesa {
   const citado = namedOdu(mensagem);
   if (citado && !/\b(jog|lanc|consult)\w*/.test(plano(mensagem))) {
     const abertos = abertosDo(citado.raw);
     const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
     return {
-      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
+      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), { query: mensagem, titulo: '', frase: mensagem, take: 5 }, ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
       regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.`,
     };
   }
   const previsao = !pediuJogo(mensagem) && pediuPrevisao(mensagem);
   if (previsao) mensagem = `Jogue os búzios para mim: ${mensagem}`;
   if (!previsao && !pediuJogo(mensagem)) {
+    if (perguntaSobreSuicidio(mensagem)) return {
+      pecas: [], ensina: true, regra: `${SEM_JOGO.split(' Se um jogo ajudar')[0]} ${REGRA_DE_QUEM_PARTIU}`,
+      perguntas: [
+        { query: 'os suicidas', titulo: 'os suicidas', suicidio: true, take: 8 },
+        { query: 'Por um suicida prece instrução misericórdia', names: ['Por um suicida'], suicidio: true, take: 2 },
+        { query: mensagem, suicidio: true, take: 4 },
+      ],
+    };
     const certos = citadosNoLivro(mensagem, orixaCitado(mensagem));
     const f = plano(mensagem);
     const daVida = !certos.length && !PEDE_RECEITA.test(f) && !PEDE_ENSINO.test(f) && !horaDeAcolher(mensagem);
     // Pediu para aprender um assunto que é título de capítulo: esse capítulo vem do começo.
     const pedido = palavrasDoPedido(f.replace(CHAMADO, ''));
-    const capitulo: BookQuestion[] = pedido && (PEDE_ENSINO.test(f) || PEDE_RECEITA.test(f)) ? [{ query: pedido, titulo: pedido, take: 5 }] : [];
+    // E o título que estiver escrito na pergunta abre sempre.
+    const capitulo: BookQuestion[] = [{ query: pedido || f, titulo: PEDE_ENSINO.test(f) || PEDE_RECEITA.test(f) ? pedido : '', frase: mensagem, take: 5 }];
     const sonho = coisasDoSonho(mensagem);
     if (sonho.length) capitulo.unshift({ query: sonho.join(' '), sonho, take: 6 });
     return { pecas: [], perguntas: [...certos, ...capitulo, ...perguntasLivres(mensagem), ...(daVida ? receitaPara(temaDe(mensagem)) : [])], regra: SEM_JOGO, ensina: certos.length > 0 };

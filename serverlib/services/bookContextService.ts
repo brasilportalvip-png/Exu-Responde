@@ -25,6 +25,10 @@ export interface BookQuestion {
   onlyOdus?: string[];
   /** Palavras do pedido: se são o título de um capítulo, lê esse capítulo desde o começo. */
   titulo?: string;
+  /** A pergunta inteira: se um título está escrito nela ("o que são os dragões?"), é esse o capítulo. */
+  frase?: string;
+  /** A pergunta é sobre quem tirou a própria vida: nela esses relatos do livro são abertos. */
+  suicidio?: boolean;
   /** Palavras de um sonho: procura cada uma nos dicionários de sonhos do livro. */
   sonho?: string[];
 }
@@ -404,24 +408,40 @@ async function titulosDosLivros() {
   return titulosLocais.lista;
 }
 
+/** "Oxé" e "Ọ̀ṣẹ́" são o mesmo nome: aqui o x vale s. */
+const semGrafia = (t: string) => plain(t.replace(/\(.*$/, '').replace(/^\s*\d+(-\w)?\.\s/, '')).replace(/sh|x/g, 's');
+/** O título que está escrito, inteiro, dentro da pergunta. Numerado se repete em cada odù: só vale quando diz de qual. */
+const tituloNaFrase = (titulo: string, frase: string) => {
+  // "Rezas e cantos (IV): Yemọja…" tem várias partes: quem decide entre elas são as palavras do pedido.
+  if (/\([IVXLC]+\)/.test(titulo)) return 0;
+  const t = semGrafia(titulo);
+  return t.split(' ').length >= 3 && has(frase, t) && (!/^\d+(-\w)?\.\s/.test(titulo) || /\bmeji\b/.test(t)) ? t.length : 0;
+};
 /** A pessoa disse o nome de um capítulo: lê esse capítulo, do começo. */
 async function titlePassages(q: BookQuestion): Promise<Passage[]> {
   const pedido = palavrasDoTitulo(q.titulo!);
-  if (!pedido.length) return [];
+  const frase = semGrafia(q.frase || '');
+  if (!pedido.length && !frase) return [];
   let melhor: { nota: number; bookId: string; titulo: string; index: number } | undefined;
+  let escrito: typeof melhor;
   for (const t of await titulosDosLivros()) {
+    if (!q.suicidio && /suicid/i.test(t.titulo)) continue;
+    const tamanho = tituloNaFrase(t.titulo, frase);
+    if (tamanho > (escrito?.nota || 0)) escrito = { nota: tamanho, ...t };
     // "5. Preceitos e proibições" existe em cada odù: sozinho não diz de qual.
-    if (/^\d+(-\w)?\.\s/.test(t.titulo) || /suicid/i.test(t.titulo)) continue;
+    if (/^\d+(-\w)?\.\s/.test(t.titulo) || !pedido.length) continue;
     const titulo = palavrasDoTitulo(t.titulo);
     const iguais = titulo.filter((w) => pedido.includes(w)).length;
     const nota = (2 * iguais) / (titulo.length + pedido.length);
     if (nota >= 0.72 && nota > (melhor?.nota || 0)) melhor = { nota, ...t };
   }
+  // Sem título parecido, vale o que estiver escrito inteiro na pergunta.
+  melhor ??= escrito;
   if (!melhor) return [];
   const { bookId, titulo, index } = melhor;
   const around = isCloudBrain() ? await cloudAround(bookId, index, q.take) : loadBookChunks(bookId).slice(index, index + q.take);
   return around
-    .filter((c) => c.chunkIndex >= index && palavrasDoTitulo(c.chapter).join() === palavrasDoTitulo(titulo).join())
+    .filter((c) => c.chunkIndex >= index && (c.chapter === titulo || palavrasDoTitulo(c.chapter).join() === palavrasDoTitulo(titulo).join()))
     .slice(0, q.take)
     .map((c) => ({
       chunkId: c.chunkId,
@@ -488,11 +508,11 @@ export async function getBookContext(questions: BookQuestion[], correlationId?: 
   try {
     const found = await Promise.race([
       Promise.all(questions.map(async (q) => {
-          if (q.titulo) return titlePassages(q);
+          if (q.titulo || q.frase) return titlePassages(q);
           if (q.sonho) return dreamPassages(q);
           const { hits: achados } = await search(q.query, q.wholeChapter || q.wholeSection ? 60 : 20);
           // Os relatos de quem tirou a própria vida não servem de conselho para outra pergunta.
-          const hits = achados.filter((h) => !/suicid/i.test(h.chapter));
+          const hits = q.suicidio ? achados : achados.filter((h) => !/suicid/i.test(h.chapter));
           if (q.wholeSection) return sectionPassages(hits, q);
           if (q.line) return pickPassages(await wholeEntries(hits, q.line), q);
           if (!q.wholeChapter) return pickPassages(q.onlyOdus ? hits.filter((h) => !isOtherOdu(h, q.onlyOdus!)) : hits, q);
