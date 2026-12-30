@@ -133,7 +133,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
 </div>
             
             <div>
-              <span className="text-xs font-mono tracking-wide text-red-500 font-bold uppercase">Patamar de Sabedoria</span>
+              <span className="text-sm font-mono tracking-wide text-red-500 font-bold uppercase">Patamar de Sabedoria</span>
               <h2 className="text-xl font-black text-amber-100 tracking-wider uppercase mt-0.5">{user.level}</h2>
               <p className="text-sm text-zinc-300 font-mono tracking-wide mt-1">ACÚMULO DE ENERGIA: <strong className="text-yellow-400">{user.xp} XP</strong></p>
             </div>
@@ -141,7 +141,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
 
           {/* Progress Bar of Evolution */}
           <div className="space-y-1.5 select-none">
-            <div className="flex justify-between text-xs font-mono text-zinc-300">
+            <div className="flex justify-between text-sm font-mono text-zinc-300">
               <span className="uppercase">Progresso da Coroa</span>
               <span>{user.xp} / {maxThreshold} XP</span>
             </div>
@@ -155,7 +155,7 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
               />
             </div>
 
-            <div className="flex justify-between text-xs font-mono text-zinc-300">
+            <div className="flex justify-between text-sm font-mono text-zinc-300">
               <span>{prevVal} XP</span>
               <span className="uppercase text-yellow-500/80 font-semibold">PRÓXIMO PATAMAR: {maxThreshold} XP</span>
             </div>
@@ -215,12 +215,12 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
                     </div>
                     <div>
                       <h4 className="text-amber-100 font-bold text-sm tracking-wider uppercase">{item.title}</h4>
-                      <p className="text-xs text-zinc-300 mt-0.5 leading-normal">{item.desc}</p>
+                      <p className="text-sm text-zinc-300 mt-0.5 leading-normal">{item.desc}</p>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-xs font-mono px-2 py-1 rounded bg-black/80 border border-yellow-500/20 text-yellow-400 uppercase font-bold">
+                    <span className="text-sm font-mono px-2 py-1 rounded bg-black/80 border border-yellow-500/20 text-yellow-400 uppercase font-bold">
                       {item.req} XP
                     </span>
                   </div>
@@ -299,13 +299,13 @@ export default function UserProfilePanel({ user, onUpdateUser }: UserProfileProp
             </div>
 
             {errorMsg && (
-              <div className="text-xs font-semibold text-red-400 bg-red-950/40 py-2 px-3 border border-red-900/40 rounded-lg text-center font-sans">
+              <div className="text-sm font-semibold text-red-400 bg-red-950/40 py-2 px-3 border border-red-900/40 rounded-lg text-center font-sans">
                 ⚠️ {errorMsg}
               </div>
             )}
 
             {successMsg && (
-              <div className="text-xs font-semibold text-emerald-400 bg-emerald-950/20 py-2 border border-emerald-900/30 rounded-lg text-center font-sans">
+              <div className="text-sm font-semibold text-emerald-400 bg-emerald-950/20 py-2 border border-emerald-900/30 rounded-lg text-center font-sans">
                 ✓ {successMsg}
               </div>
             )}

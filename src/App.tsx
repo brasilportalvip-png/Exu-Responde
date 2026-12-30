@@ -19,6 +19,7 @@ import { parseApiResponse, apiFetch, generateIdempotencyKey } from "./api";
 import PortalEntrance from "./components/PortalEntrance";
 import UserProfilePanel from "./components/UserProfile";
 import PremiumCredits from "./components/PremiumCredits";
+import VoltaDaCompra from "./components/VoltaDaCompra";
 import { SpecialOrderReturn } from "./components/SpecialTarotPlan";
 import AdminPanel from "./components/AdminPanel";
 import { TextoDeExu } from "./components/TextoDeExu";
@@ -944,7 +945,7 @@ const SESSION_KEY = "exu_responde_chat_session";
                         : <p className="whitespace-pre-line tracking-wide pr-7 sm:pr-8 select-text">{msg.text}</p>}
 
                       {/* Info line */}
-                      <div className="mt-2 text-xs font-mono text-zinc-300 uppercase tracking-wide flex items-center justify-end gap-1.5 selection:bg-transparent">
+                      <div className="mt-2 text-sm font-mono text-zinc-300 uppercase tracking-wide flex items-center justify-end gap-1.5 selection:bg-transparent">
                         <span>{new Date(msg.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
                         
 
@@ -1216,7 +1217,7 @@ const SESSION_KEY = "exu_responde_chat_session";
               </div>
               <button
                 onClick={() => setActiveModal(null)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-xs sm:text-sm font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-sm font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
               >
                 ✕ VOLTAR
               </button>
@@ -1252,7 +1253,7 @@ const SESSION_KEY = "exu_responde_chat_session";
               </div>
               <button
                 onClick={() => setActiveModal(null)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-xs sm:text-sm font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-sm font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
               >
                 ✕ VOLTAR
               </button>
@@ -1295,7 +1296,7 @@ const SESSION_KEY = "exu_responde_chat_session";
               </div>
               <button
                 onClick={() => setActiveModal(null)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-xs sm:text-sm font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-zinc-800 rounded-lg hover:border-zinc-500 text-sm font-mono font-bold transition-all cursor-pointer text-center bg-black/40 hover:bg-zinc-900"
               >
                 ✕ VOLTAR
               </button>
@@ -1369,6 +1370,7 @@ const SESSION_KEY = "exu_responde_chat_session";
         initialTab={legalModalTab}
         onClose={() => setLegalModalOpen(false)}
       />
+      <VoltaDaCompra userId={user?.id} onCreditos={(credits) => setUser((u) => (u ? { ...u, credits } : u))} />
       <RecadosDeExu
         pausado={tela !== "conversa" || janelaAberta || loading || Boolean(pendingConsultation)}
         nome={user?.name?.trim().split(/\s+/)[0] ?? ""}

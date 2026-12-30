@@ -42,7 +42,7 @@ export default function LegalModal({ initialTab = "termos", isOpen, onClose }: L
                 <h2 className="text-sm sm:text-base font-black font-mono tracking-wider text-yellow-400 uppercase">
                   Conformidade, Legalidade & Transparência
                 </h2>
-                <span className="text-xs font-mono text-zinc-300">Exu Responde • Portal de Sabedoria Ancestral</span>
+                <span className="text-sm font-mono text-zinc-300">Exu Responde • Portal de Sabedoria Ancestral</span>
               </div>
             </div>
             <button

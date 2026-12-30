@@ -92,7 +92,7 @@ export default function PublicLegalPage({ route, onNavigateHome }: PublicLegalPa
 
           <button
             onClick={onNavigateHome}
-            className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-yellow-400 border border-yellow-500/30 text-xs font-mono font-bold transition cursor-pointer"
+            className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-yellow-400 border border-yellow-500/30 text-sm font-mono font-bold transition cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Voltar ao Portal
