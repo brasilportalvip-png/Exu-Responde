@@ -747,13 +747,13 @@ export const KnowledgeBrain: React.FC = () => {
       <div className="rounded-3xl border border-[#D4AF37]/40 bg-[#0d0608]/95 p-6 shadow-[0_0_40px_rgba(153,27,27,0.22)]">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
-            <p className="text-xs font-medium text-[#F5D67A]">
+            <p className="text-[15px] font-medium text-[#F5D67A]">
               Memória RAG persistente · 17 áreas religiosas separadas
             </p>
             <h1 className="mt-1 font-serif text-2xl font-bold text-white md:text-3xl">
               Cérebro Central de Conhecimento Religioso
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gray-300">
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-gray-300">
               Indexação progressiva em lotes com preservação de capítulos, seções, páginas, referências,
               detecção de duplicatas, alertas de OCR e separação rigorosa entre doutrinas e camadas epistêmicas.
             </p>
@@ -762,7 +762,7 @@ export const KnowledgeBrain: React.FC = () => {
           <button
             type="button"
             onClick={() => void loadCatalogData()}
-            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/45 bg-black/60 px-4 py-2 text-xs font-semibold text-[#F5D67A] transition-colors hover:bg-red-950/60 cursor-pointer"
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/45 bg-black/60 px-4 py-2 text-[15px] font-semibold text-[#F5D67A] transition-colors hover:bg-red-950/60 cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingCatalog ? 'animate-spin' : ''}`} />
             <span>Atualizar</span>
@@ -770,7 +770,7 @@ export const KnowledgeBrain: React.FC = () => {
         </div>
 
         {localPreviewMode && (
-          <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-2.5 text-xs text-amber-200">
+          <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-2.5 text-[15px] text-amber-200">
             Modo local ativo (Firebase independente ainda não configurado). As obras enviadas ficam salvas em{' '}
             <span className="font-mono text-[#F5D67A]">data/rag-brain/</span> e podem ser exportadas em JSON a qualquer momento.
           </div>
@@ -779,25 +779,25 @@ export const KnowledgeBrain: React.FC = () => {
         {/* Stats Row */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <div className="rounded-2xl border border-white/10 bg-black/50 p-3.5">
-            <p className="text-[11px] text-gray-400">Livros catalogados</p>
+            <p className="text-sm text-gray-400">Livros catalogados</p>
             <p className="mt-1 font-serif text-2xl font-bold text-[#F5D67A] tabular-nums">{stats.books}</p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/50 p-3.5">
-            <p className="text-[11px] text-gray-400">Fragmentos indexados</p>
+            <p className="text-sm text-gray-400">Fragmentos indexados</p>
             <p className="mt-1 font-serif text-2xl font-bold text-white tabular-nums">{stats.chunks}</p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/50 p-3.5">
-            <p className="text-[11px] text-gray-400">Áreas cobertas</p>
+            <p className="text-sm text-gray-400">Áreas cobertas</p>
             <p className="mt-1 font-serif text-2xl font-bold text-white tabular-nums">
-              {stats.areasCovered} <span className="text-sm font-normal text-gray-400">/ {RELIGIOUS_AREAS.length}</span>
+              {stats.areasCovered} <span className="text-base font-normal text-gray-400">/ {RELIGIOUS_AREAS.length}</span>
             </p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/50 p-3.5">
-            <p className="text-[11px] text-gray-400">Relações cruzadas</p>
+            <p className="text-sm text-gray-400">Relações cruzadas</p>
             <p className="mt-1 font-serif text-2xl font-bold text-white tabular-nums">{stats.crossRefs}</p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/50 p-3.5">
-            <p className="text-[11px] text-gray-400">Alertas OCR / páginas</p>
+            <p className="text-sm text-gray-400">Alertas OCR / páginas</p>
             <p className={`mt-1 font-serif text-2xl font-bold tabular-nums ${stats.alerts > 0 ? 'text-orange-300' : 'text-emerald-300'}`}>
               {stats.alerts}
             </p>
@@ -807,13 +807,13 @@ export const KnowledgeBrain: React.FC = () => {
 
       {/* Feedback Banners */}
       {bannerError && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-700/70 bg-red-950/50 px-4 py-3 text-xs text-red-200">
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-700/70 bg-red-950/50 px-4 py-3 text-[15px] text-red-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
           <span>{bannerError}</span>
         </div>
       )}
       {bannerInfo && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-700/70 bg-emerald-950/40 px-4 py-3 text-xs text-emerald-200">
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-700/70 bg-emerald-950/40 px-4 py-3 text-[15px] text-emerald-200">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <span>{bannerInfo}</span>
         </div>
@@ -833,7 +833,7 @@ export const KnowledgeBrain: React.FC = () => {
                   void handleAuditBrain();
                 }
               }}
-              className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
+              className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-4 py-2 text-[15px] font-bold transition-all cursor-pointer ${
                 active
                   ? 'border-[#D4AF37] bg-gradient-to-r from-red-900/90 to-red-800/80 text-[#F5D67A] shadow-[0_0_20px_rgba(220,38,38,0.3)]'
                   : 'border-white/10 bg-black/50 text-gray-300 hover:border-red-800/60 hover:text-white'
@@ -853,11 +853,11 @@ export const KnowledgeBrain: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-serif text-lg font-bold text-[#F5D67A]">Enviar livro ou lote progressivo</h2>
-                <p className="text-xs text-gray-400">
+                <p className="text-[15px] text-gray-400">
                   Escolha o PDF e pronto: o site lê o livro, preenche a ficha e guarda sozinho. Também aceita TXT, MD e JSON. Nada que já está no Cérebro é apagado.
                 </p>
               </div>
-              <label className={`inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-[#D4AF37]/70 bg-gradient-to-r from-red-800 to-red-600 px-5 py-3 text-sm font-bold text-white hover:brightness-110 ${readingPdf || ingesting ? 'pointer-events-none opacity-60' : ''}`}>
+              <label className={`inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-[#D4AF37]/70 bg-gradient-to-r from-red-800 to-red-600 px-5 py-3 text-base font-bold text-white hover:brightness-110 ${readingPdf || ingesting ? 'pointer-events-none opacity-60' : ''}`}>
                 {readingPdf || ingesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                 <span>{readingPdf ? 'Lendo o livro...' : ingesting ? 'Guardando o livro...' : 'Escolher PDF do livro'}</span>
                 <input
@@ -873,54 +873,54 @@ export const KnowledgeBrain: React.FC = () => {
             </div>
 
             <details className="mt-5 rounded-xl border border-white/10 px-4 py-3">
-              <summary className="cursor-pointer text-sm text-gray-300">Preencher à mão (opcional, para colar um texto)</summary>
+              <summary className="cursor-pointer text-base text-gray-300">Preencher à mão (opcional, para colar um texto)</summary>
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-300">Título da obra *</label>
+                <label className="mb-1 block text-[15px] font-medium text-gray-300">Título da obra *</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Ex.: O Evangelho Segundo o Espiritismo"
-                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-base text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-300">Autor</label>
+                <label className="mb-1 block text-[15px] font-medium text-gray-300">Autor</label>
                 <input
                   type="text"
                   value={author}
                   onChange={(e) => setAuthor(e.target.value)}
                   placeholder="Ex.: Allan Kardec"
-                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-base text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-300">Edição / Ano</label>
+                <label className="mb-1 block text-[15px] font-medium text-gray-300">Edição / Ano</label>
                 <input
                   type="text"
                   value={edition}
                   onChange={(e) => setEdition(e.target.value)}
                   placeholder="Ex.: 3ª ed., 1866"
-                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-base text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-300">Idioma</label>
+                <label className="mb-1 block text-[15px] font-medium text-gray-300">Idioma</label>
                 <input
                   type="text"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   placeholder="pt-BR"
-                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-base text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-300">Área / Tradição principal *</label>
+                <label className="mb-1 block text-[15px] font-medium text-gray-300">Área / Tradição principal *</label>
                 <select
                   value={tradition}
                   onChange={(e) => setTradition(e.target.value as ReligiousArea)}
-                  className="w-full rounded-xl border border-white/15 bg-black/80 px-3 py-2.5 text-sm text-white focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/80 px-3 py-2.5 text-base text-white focus:border-[#D4AF37] focus:outline-none"
                 >
                   {RELIGIOUS_AREAS.map((area) => (
                     <option key={area} value={area}>
@@ -930,11 +930,11 @@ export const KnowledgeBrain: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-300">Tipo de fonte</label>
+                <label className="mb-1 block text-[15px] font-medium text-gray-300">Tipo de fonte</label>
                 <select
                   value={sourceKind}
                   onChange={(e) => setSourceKind(e.target.value as RagSourceKind)}
-                  className="w-full rounded-xl border border-white/15 bg-black/80 px-3 py-2.5 text-sm text-white focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/80 px-3 py-2.5 text-base text-white focus:border-[#D4AF37] focus:outline-none"
                 >
                   <option value="obra_integral">Obra integral</option>
                   <option value="trecho">Trecho / capítulo</option>
@@ -942,11 +942,11 @@ export const KnowledgeBrain: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-300">Camada epistêmica padrão</label>
+                <label className="mb-1 block text-[15px] font-medium text-gray-300">Camada epistêmica padrão</label>
                 <select
                   value={epistemicDefault}
                   onChange={(e) => setEpistemicDefault(e.target.value as EpistemicDefault)}
-                  className="w-full rounded-xl border border-white/15 bg-black/80 px-3 py-2.5 text-sm text-white focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/80 px-3 py-2.5 text-base text-white focus:border-[#D4AF37] focus:outline-none"
                 >
                   <option value="expressao_autor">Expressão do autor</option>
                   <option value="interpretacao_tradicao">Interpretação de tradição</option>
@@ -954,19 +954,19 @@ export const KnowledgeBrain: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-300">Identificador do lote (opcional)</label>
+                <label className="mb-1 block text-[15px] font-medium text-gray-300">Identificador do lote (opcional)</label>
                 <input
                   type="text"
                   value={batchId}
                   onChange={(e) => setBatchId(e.target.value)}
                   placeholder="Ex.: lote_01_umbanda"
-                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 text-base text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="mt-4">
-              <p className="mb-1.5 text-xs font-medium text-gray-300">Tradições secundárias (opcional, até 5)</p>
+              <p className="mb-1.5 text-[15px] font-medium text-gray-300">Tradições secundárias (opcional, até 5)</p>
               <div className="flex flex-wrap gap-1.5">
                 {RELIGIOUS_AREAS.filter((a) => a !== tradition).map((area) => {
                   const selected = secondaryTraditions.includes(area);
@@ -975,7 +975,7 @@ export const KnowledgeBrain: React.FC = () => {
                       key={area}
                       type="button"
                       onClick={() => toggleSecondaryTradition(area)}
-                      className={`rounded-lg border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                      className={`rounded-lg border px-2.5 py-1 text-sm transition-colors cursor-pointer ${
                         selected
                           ? 'border-[#D4AF37] bg-amber-950/50 text-[#F5D67A]'
                           : 'border-white/10 bg-black/40 text-gray-400 hover:border-white/25 hover:text-gray-200'
@@ -989,7 +989,7 @@ export const KnowledgeBrain: React.FC = () => {
             </div>
 
             <div className="mt-4">
-              <label className="mb-1 block text-xs font-medium text-gray-300">
+              <label className="mb-1 block text-[15px] font-medium text-gray-300">
                 Texto original (use marcadores como <span className="font-mono">Capítulo 1</span> e <span className="font-mono">[Página 12]</span> para rastreabilidade exata)
               </label>
               <textarea
@@ -997,18 +997,18 @@ export const KnowledgeBrain: React.FC = () => {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Cole aqui o texto integral, trecho ou resumo da obra..."
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 font-mono text-xs leading-relaxed text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2.5 font-mono text-[15px] leading-relaxed text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
               />
             </div>
 
             <div className="mt-3">
-              <label className="mb-1 block text-xs font-medium text-gray-300">Observações bibliográficas (opcional)</label>
+              <label className="mb-1 block text-[15px] font-medium text-gray-300">Observações bibliográficas (opcional)</label>
               <input
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Tradução, procedência do arquivo, lacunas conhecidas..."
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-[15px] text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
               />
             </div>
 
@@ -1019,7 +1019,7 @@ export const KnowledgeBrain: React.FC = () => {
               <button
                 type="button"
                 onClick={handleAddToQueue}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-black/70 px-4 py-2 text-xs font-bold text-[#F5D67A] hover:bg-red-950/60 cursor-pointer"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-black/70 px-4 py-2 text-[15px] font-bold text-[#F5D67A] hover:bg-red-950/60 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>Adicionar à fila do lote</span>
@@ -1028,7 +1028,7 @@ export const KnowledgeBrain: React.FC = () => {
                 type="button"
                 disabled={ingesting}
                 onClick={() => void handleIngestBatch()}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-gradient-to-r from-red-800 via-red-700 to-amber-600 px-5 py-2 text-xs font-bold text-white shadow-[0_0_24px_rgba(220,38,38,0.35)] hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-gradient-to-r from-red-800 via-red-700 to-amber-600 px-5 py-2 text-[15px] font-bold text-white shadow-[0_0_24px_rgba(220,38,38,0.35)] hover:brightness-110 disabled:opacity-60 cursor-pointer"
               >
                 {ingesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Layers className="h-4 w-4" />}
                 <span>{ingesting ? 'Indexando lote...' : queue.length > 0 ? `Processar lote (${queue.length})` : 'Processar obra agora'}</span>
@@ -1037,13 +1037,13 @@ export const KnowledgeBrain: React.FC = () => {
                 type="button"
                 disabled={embedding || ingesting}
                 onClick={() => void handlePrepareSearch()}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-black/70 px-4 py-2 text-xs font-bold text-[#F5D67A] hover:bg-red-950/60 disabled:opacity-60 cursor-pointer"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-black/70 px-4 py-2 text-[15px] font-bold text-[#F5D67A] hover:bg-red-950/60 disabled:opacity-60 cursor-pointer"
               >
                 {embedding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Layers className="h-4 w-4" />}
                 <span>{embedding ? 'Preparando a busca...' : searchPending ? 'Preparar busca (falta terminar)' : 'Preparar busca'}</span>
               </button>
             </div>
-            {embedProgress && <p className="mt-3 text-xs text-[#F5D67A]">{embedProgress}</p>}
+            {embedProgress && <p className="mt-3 text-[15px] text-[#F5D67A]">{embedProgress}</p>}
           </div>
 
           {/* Right Panel: Queue & Ingestion Report */}
@@ -1051,16 +1051,16 @@ export const KnowledgeBrain: React.FC = () => {
             <div className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-5">
               <h3 className="font-serif text-base font-bold text-white">Fila do lote ({queue.length})</h3>
               {queue.length === 0 ? (
-                <p className="mt-2 text-xs text-gray-400">
+                <p className="mt-2 text-[15px] text-gray-400">
                   Nenhum item enfileirado ainda. Você pode escolher vários PDFs de uma vez.
                 </p>
               ) : (
                 <div className="mt-3 space-y-2">
                   {queue.map((item) => (
-                    <div key={item.localId} className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-black/50 p-3 text-xs">
+                    <div key={item.localId} className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-black/50 p-3 text-[15px]">
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-white">{item.title}</p>
-                        <p className="mt-0.5 text-[11px] text-gray-400">
+                        <p className="mt-0.5 text-sm text-gray-400">
                           {areaLabel(item.tradition)} · {item.sourceKind} · {item.content.length.toLocaleString('pt-BR')} chars
                         </p>
                       </div>
@@ -1083,26 +1083,26 @@ export const KnowledgeBrain: React.FC = () => {
                 <h3 className="font-serif text-base font-bold text-[#F5D67A]">
                   Resultado do lote {lastIngestResult.batchId}
                 </h3>
-                <div className="mt-3 space-y-2.5 text-xs">
+                <div className="mt-3 space-y-2.5 text-[15px]">
                   {lastIngestResult.processed.map((book) => (
                     <div key={book.bookId} className="rounded-xl border border-white/10 bg-black/50 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-white">{book.title}</span>
-                        <span className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${STATUS_STYLES[book.status]}`}>
+                        <span className={`rounded-md border px-2 py-0.5 text-sm font-semibold ${STATUS_STYLES[book.status]}`}>
                           {STATUS_LABELS[book.status]}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] text-gray-400">
+                      <p className="mt-1 text-sm text-gray-400">
                         {areaLabel(book.tradition)} · {book.chunkCount} fragmentos · {book.chaptersCount} cap. · {book.pageCountDetected} pág.
                       </p>
                       {book.duplicateOf && (
-                        <p className="mt-1 text-[11px] text-amber-300">Duplicata exata detectada (ref.: {book.duplicateOf}).</p>
+                        <p className="mt-1 text-sm text-amber-300">Duplicata exata detectada (ref.: {book.duplicateOf}).</p>
                       )}
                       {book.missingPages.length > 0 && (
-                        <p className="mt-1 text-[11px] text-orange-300">Páginas ausentes: {book.missingPages.join(', ')}.</p>
+                        <p className="mt-1 text-sm text-orange-300">Páginas ausentes: {book.missingPages.join(', ')}.</p>
                       )}
                       {book.ocrWarnings.length > 0 && (
-                        <p className="mt-1 text-[11px] text-orange-300">{book.ocrWarnings.length} alerta(s) de qualidade/OCR.</p>
+                        <p className="mt-1 text-sm text-orange-300">{book.ocrWarnings.length} alerta(s) de qualidade/OCR.</p>
                       )}
                     </div>
                   ))}
@@ -1129,13 +1129,13 @@ export const KnowledgeBrain: React.FC = () => {
                 value={catalogSearch}
                 onChange={(e) => setCatalogSearch(e.target.value)}
                 placeholder="Filtrar por título, autor ou conceito..."
-                className="w-full rounded-xl border border-white/15 bg-black/60 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-black/60 py-2.5 pl-9 pr-3 text-base text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
               />
             </div>
             <select
               value={catalogAreaFilter}
               onChange={(e) => setCatalogAreaFilter(e.target.value as ReligiousArea | 'ALL')}
-              className="rounded-xl border border-white/15 bg-black/80 px-3 py-2.5 text-sm text-white focus:border-[#D4AF37] focus:outline-none"
+              className="rounded-xl border border-white/15 bg-black/80 px-3 py-2.5 text-base text-white focus:border-[#D4AF37] focus:outline-none"
             >
               <option value="ALL">Todas as 17 áreas ({catalog.length})</option>
               {RELIGIOUS_AREAS.map((area) => (
@@ -1147,7 +1147,7 @@ export const KnowledgeBrain: React.FC = () => {
           </div>
 
           {filteredCatalog.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-black/40 p-10 text-center text-sm text-gray-400">
+            <div className="rounded-2xl border border-dashed border-white/15 bg-black/40 p-10 text-center text-base text-gray-400">
               {catalog.length === 0
                 ? 'O catálogo ainda está vazio. Use a aba "Ingerir Lote" para adicionar suas primeiras obras reais.'
                 : 'Nenhuma obra corresponde ao filtro selecionado.'}
@@ -1173,16 +1173,16 @@ export const KnowledgeBrain: React.FC = () => {
                           className="min-w-0 flex-1 text-left cursor-pointer"
                         >
                           <h3 className="font-serif text-base font-bold text-white">{book.title}</h3>
-                          <p className="mt-0.5 text-xs text-gray-400">
+                          <p className="mt-0.5 text-[15px] text-gray-400">
                             {book.author} {book.edition ? `· ${book.edition}` : ''} · {book.language}
                           </p>
                         </button>
-                        <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${STATUS_STYLES[book.status]}`}>
+                        <span className={`shrink-0 rounded-md border px-2 py-0.5 text-sm font-semibold ${STATUS_STYLES[book.status]}`}>
                           {STATUS_LABELS[book.status]}
                         </span>
                       </div>
 
-                      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-300">
+                      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-300">
                         <span className="text-[#F5D67A]">{areaLabel(book.tradition)}</span>
                         <span>{book.chunkCount} fragmentos</span>
                         <span>{book.totalWords.toLocaleString('pt-BR')} palavras</span>
@@ -1190,7 +1190,7 @@ export const KnowledgeBrain: React.FC = () => {
                       </div>
 
                       {(book.duplicateOf || book.missingPages.length > 0 || book.ocrWarnings.length > 0 || book.sourceKind === 'resumo') && (
-                        <div className="mt-2 space-y-1 text-[11px]">
+                        <div className="mt-2 space-y-1 text-sm">
                           {book.sourceKind === 'resumo' && (
                             <p className="text-sky-300">Registrado apenas como resumo — não é obra integral.</p>
                           )}
@@ -1210,7 +1210,7 @@ export const KnowledgeBrain: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => void handleInspectBook(book)}
-                          className="text-xs font-semibold text-[#F5D67A] hover:underline cursor-pointer"
+                          className="text-[15px] font-semibold text-[#F5D67A] hover:underline cursor-pointer"
                         >
                           Ver fragmentos e metadados
                         </button>
@@ -1220,14 +1220,14 @@ export const KnowledgeBrain: React.FC = () => {
                               type="button"
                               disabled={deletingId === book.bookId}
                               onClick={() => void handleDeleteBook(book.bookId)}
-                              className="rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700 cursor-pointer"
+                              className="rounded-lg bg-red-800 px-2.5 py-1 text-sm font-bold text-white hover:bg-red-700 cursor-pointer"
                             >
                               {deletingId === book.bookId ? 'Removendo...' : 'Confirmar exclusão'}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="text-[11px] text-gray-400 hover:text-white cursor-pointer"
+                              className="text-sm text-gray-400 hover:text-white cursor-pointer"
                             >
                               Cancelar
                             </button>
@@ -1236,7 +1236,7 @@ export const KnowledgeBrain: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(book.bookId)}
-                            className="inline-flex items-center gap-1 text-[11px] text-gray-400 hover:text-red-300 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-red-300 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>Remover</span>
@@ -1250,20 +1250,20 @@ export const KnowledgeBrain: React.FC = () => {
 
               <div className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-5">
                 {!selectedBook ? (
-                  <div className="flex min-h-[240px] flex-col items-center justify-center text-center text-sm text-gray-400">
+                  <div className="flex min-h-[240px] flex-col items-center justify-center text-center text-base text-gray-400">
                     <FileText className="mb-2 h-8 w-8 text-gray-600" />
                     Selecione uma obra ao lado para inspecionar capítulos, alertas e fragmentos indexados.
                   </div>
                 ) : (
                   <div>
                     <h3 className="font-serif text-lg font-bold text-[#F5D67A]">{selectedBook.title}</h3>
-                    <p className="mt-1 text-xs text-gray-300">
+                    <p className="mt-1 text-[15px] text-gray-300">
                       {selectedBook.author} · {areaLabel(selectedBook.tradition)} · {EPISTEMIC_LABELS[selectedBook.epistemicDefault]}
                     </p>
-                    <p className="mt-1 font-mono text-[11px] text-gray-500">ID: {selectedBook.bookId} · SHA-256: {selectedBook.sha256.slice(0, 16)}…</p>
+                    <p className="mt-1 font-mono text-sm text-gray-500">ID: {selectedBook.bookId} · SHA-256: {selectedBook.sha256.slice(0, 16)}…</p>
 
                     {selectedBook.uninterpretableNotes.length > 0 && (
-                      <div className="mt-3 rounded-xl border border-amber-700/50 bg-amber-950/30 p-3 text-xs text-amber-200">
+                      <div className="mt-3 rounded-xl border border-amber-700/50 bg-amber-950/30 p-3 text-[15px] text-amber-200">
                         {selectedBook.uninterpretableNotes.map((n, i) => (
                           <p key={i}>{n}</p>
                         ))}
@@ -1272,10 +1272,10 @@ export const KnowledgeBrain: React.FC = () => {
 
                     {selectedBook.chapters.length > 0 && (
                       <div className="mt-4">
-                        <h4 className="text-xs font-bold text-gray-300">Capítulos detectados ({selectedBook.chapters.length})</h4>
+                        <h4 className="text-[15px] font-bold text-gray-300">Capítulos detectados ({selectedBook.chapters.length})</h4>
                         <div className="mt-1.5 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
                           {selectedBook.chapters.map((ch, idx) => (
-                            <span key={`${ch}-${idx}`} className="rounded-md border border-white/10 bg-black/50 px-2 py-0.5 text-[11px] text-gray-300">
+                            <span key={`${ch}-${idx}`} className="rounded-md border border-white/10 bg-black/50 px-2 py-0.5 text-sm text-gray-300">
                               {ch}
                             </span>
                           ))}
@@ -1284,19 +1284,19 @@ export const KnowledgeBrain: React.FC = () => {
                     )}
 
                     <div className="mt-4">
-                      <h4 className="text-xs font-bold text-gray-300">
+                      <h4 className="text-[15px] font-bold text-gray-300">
                         Fragmentos extraídos (mostrando {selectedChunks.length} de {selectedBook.chunkCount})
                       </h4>
                       {loadingBook ? (
-                        <div className="flex items-center gap-2 py-6 text-xs text-gray-400">
+                        <div className="flex items-center gap-2 py-6 text-[15px] text-gray-400">
                           <Loader2 className="h-4 w-4 animate-spin" />
                           <span>Carregando fragmentos...</span>
                         </div>
                       ) : (
                         <div className="mt-2 max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
                           {selectedChunks.map((chunk) => (
-                            <div key={chunk.chunkId} className="rounded-xl border border-white/10 bg-black/55 p-3 text-xs">
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#F5D67A]">
+                            <div key={chunk.chunkId} className="rounded-xl border border-white/10 bg-black/55 p-3 text-[15px]">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#F5D67A]">
                                 <span>{chunk.chapter} · {chunk.section}</span>
                                 <span className="font-mono text-gray-400">
                                   {chunk.pageStart !== null
@@ -1306,7 +1306,7 @@ export const KnowledgeBrain: React.FC = () => {
                               </div>
                               <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-gray-200">{chunk.text}</p>
                               {(chunk.concepts.length > 0 || chunk.symbols.length > 0 || chunk.places.length > 0) && (
-                                <p className="mt-2 text-[10px] text-gray-400">
+                                <p className="mt-2 text-sm text-gray-400">
                                   {chunk.concepts.length > 0 ? `Conceitos: ${chunk.concepts.join(', ')} ` : ''}
                                   {chunk.symbols.length > 0 ? `| Sinais: ${chunk.symbols.join(', ')} ` : ''}
                                   {chunk.places.length > 0 ? `| Lugares: ${chunk.places.join(', ')}` : ''}
@@ -1330,7 +1330,7 @@ export const KnowledgeBrain: React.FC = () => {
         <div className="mt-6 space-y-5">
           <form onSubmit={handleDeepQuery} className="rounded-2xl border border-red-900/45 bg-[#0e0709]/90 p-5">
             <h2 className="font-serif text-lg font-bold text-[#F5D67A]">CONSULTA PROFUNDA</h2>
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-[15px] text-gray-400">
               Busca com citações rastreáveis, separando estritamente cada tradição religiosa e cada camada epistêmica.
             </p>
 
@@ -1340,12 +1340,12 @@ export const KnowledgeBrain: React.FC = () => {
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
                 placeholder="Ex.: compare reencarnação, caridade e justiça entre tradições"
-                className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
+                className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-base text-white placeholder:text-gray-500 focus:border-[#D4AF37] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={querying}
-                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-800 via-red-700 to-amber-600 px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-800 via-red-700 to-amber-600 px-5 py-2 text-[15px] font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
               >
                 {querying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                 <span>{querying ? 'Pesquisando...' : 'Executar consulta'}</span>
@@ -1353,7 +1353,7 @@ export const KnowledgeBrain: React.FC = () => {
             </div>
 
             <div className="mt-4">
-              <p className="mb-1.5 text-xs font-medium text-gray-300">
+              <p className="mb-1.5 text-[15px] font-medium text-gray-300">
                 Filtrar tradições (vazio = pesquisar todas mantendo separação doutrinária):
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1364,7 +1364,7 @@ export const KnowledgeBrain: React.FC = () => {
                       key={area}
                       type="button"
                       onClick={() => toggleQueryTradition(area)}
-                      className={`rounded-lg border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                      className={`rounded-lg border px-2.5 py-1 text-sm transition-colors cursor-pointer ${
                         selected
                           ? 'border-[#D4AF37] bg-amber-950/55 text-[#F5D67A]'
                           : 'border-white/10 bg-black/40 text-gray-400 hover:border-white/25 hover:text-gray-200'
@@ -1377,7 +1377,7 @@ export const KnowledgeBrain: React.FC = () => {
               </div>
             </div>
 
-            <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs text-gray-300">
+            <label className="mt-4 flex cursor-pointer items-center gap-2 text-[15px] text-gray-300">
               <input
                 type="checkbox"
                 checked={useAiSynthesis}
@@ -1391,7 +1391,7 @@ export const KnowledgeBrain: React.FC = () => {
 
           {queryResult && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/50 px-4 py-2.5 text-xs text-gray-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/50 px-4 py-2.5 text-[15px] text-gray-300">
                 <span>
                   Modo: <span className="font-mono text-[#F5D67A]">{queryResult.retrievalMode}</span> · {queryResult.totalChunksSearched} fragmentos pesquisados · {queryResult.hits.length} resultado(s)
                 </span>
@@ -1401,7 +1401,7 @@ export const KnowledgeBrain: React.FC = () => {
               </div>
 
               {queryResult.knowledgeGaps.length > 0 && (
-                <div className="rounded-2xl border border-amber-700/50 bg-amber-950/25 p-4 text-xs text-amber-200">
+                <div className="rounded-2xl border border-amber-700/50 bg-amber-950/25 p-4 text-[15px] text-amber-200">
                   <h3 className="font-bold text-[#F5D67A]">Lacunas identificadas</h3>
                   <ul className="mt-1.5 list-disc space-y-1 pl-4">
                     {queryResult.knowledgeGaps.map((g, i) => (
@@ -1413,8 +1413,8 @@ export const KnowledgeBrain: React.FC = () => {
 
               {queryResult.epistemicBreakdown.inferenciaIa && (
                 <div className="rounded-2xl border border-[#D4AF37]/50 bg-[#12080a] p-5">
-                  <p className="text-[11px] font-bold text-[#F5D67A]">5. Resumo automático (feito das fontes abaixo)</p>
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-200">
+                  <p className="text-sm font-bold text-[#F5D67A]">5. Resumo automático (feito das fontes abaixo)</p>
+                  <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed text-gray-200">
                     {queryResult.epistemicBreakdown.inferenciaIa}
                   </p>
                 </div>
@@ -1422,8 +1422,8 @@ export const KnowledgeBrain: React.FC = () => {
 
               {queryResult.crossComparisons.length > 0 && (
                 <div className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-4">
-                  <h3 className="text-xs font-bold text-[#F5D67A]">4. Comparação entre fontes (sem fusão doutrinária)</h3>
-                  <div className="mt-2 space-y-2 text-xs text-gray-300">
+                  <h3 className="text-[15px] font-bold text-[#F5D67A]">4. Comparação entre fontes (sem fusão doutrinária)</h3>
+                  <div className="mt-2 space-y-2 text-[15px] text-gray-300">
                     {queryResult.crossComparisons.map((c, i) => (
                       <div key={i} className="rounded-xl border border-white/10 bg-black/45 p-3">
                         <p className="font-semibold text-white">
@@ -1431,7 +1431,7 @@ export const KnowledgeBrain: React.FC = () => {
                         </p>
                         <p className="mt-1 text-gray-300">{c.note}</p>
                         {c.sharedConcepts.length > 0 && (
-                          <p className="mt-1 text-[11px] text-[#F5D67A]">Conceitos em comum: {c.sharedConcepts.join(', ')}</p>
+                          <p className="mt-1 text-sm text-[#F5D67A]">Conceitos em comum: {c.sharedConcepts.join(', ')}</p>
                         )}
                       </div>
                     ))}
@@ -1444,15 +1444,15 @@ export const KnowledgeBrain: React.FC = () => {
                   Fontes recuperadas por camada epistêmica e tradição
                 </h3>
                 {queryResult.hits.map((hit) => (
-                  <div key={hit.chunkId} className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-4 text-xs">
+                  <div key={hit.chunkId} className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-4 text-[15px]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] text-[#F5D67A]">{hit.citationLabel}</span>
-                      <span className="rounded-md border border-white/15 bg-black/60 px-2 py-0.5 text-[10px] text-gray-300">
+                      <span className="font-mono text-sm text-[#F5D67A]">{hit.citationLabel}</span>
+                      <span className="rounded-md border border-white/15 bg-black/60 px-2 py-0.5 text-sm text-gray-300">
                         {EPISTEMIC_LABELS[hit.epistemicType]} · score {hit.score}
                       </span>
                     </div>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-200">{hit.excerpt}</p>
-                    <p className="mt-2 text-[11px] text-gray-400">
+                    <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed text-gray-200">{hit.excerpt}</p>
+                    <p className="mt-2 text-sm text-gray-400">
                       Tradição: <span className="text-gray-200">{areaLabel(hit.tradition)}</span> · Fonte: {hit.sourceKind} · Termos: {hit.matchedTerms.join(', ')}
                     </p>
                   </div>
@@ -1469,7 +1469,7 @@ export const KnowledgeBrain: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-900/45 bg-[#0e0709]/90 p-5">
             <div>
               <h2 className="font-serif text-lg font-bold text-[#F5D67A]">AUDITAR CÉREBRO</h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-[15px] text-gray-400">
                 Verificação real de integridade, cobertura das 17 áreas, duplicatas, páginas faltantes, alertas OCR e resumos.
               </p>
             </div>
@@ -1477,7 +1477,7 @@ export const KnowledgeBrain: React.FC = () => {
               type="button"
               disabled={auditing}
               onClick={() => void handleAuditBrain()}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-gradient-to-r from-red-800 to-amber-600 px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-gradient-to-r from-red-800 to-amber-600 px-4 py-2 text-[15px] font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
             >
               {auditing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
               <span>Executar auditoria agora</span>
@@ -1486,7 +1486,7 @@ export const KnowledgeBrain: React.FC = () => {
 
           {auditReport && (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-5 text-xs">
+              <div className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-5 text-[15px]">
                 <h3 className="font-serif text-base font-bold text-white">Resumo de integridade</h3>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <div className="rounded-xl bg-black/50 p-3">Obras: <strong className="text-[#F5D67A]">{auditReport.totalBooks}</strong></div>
@@ -1500,14 +1500,14 @@ export const KnowledgeBrain: React.FC = () => {
                 <h4 className="mt-4 font-bold text-gray-300">Status das obras</h4>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(Object.keys(auditReport.statusBreakdown) as RagBookRecord['status'][]).map((st) => (
-                    <span key={st} className={`rounded-lg border px-2.5 py-1 text-[11px] ${STATUS_STYLES[st]}`}>
+                    <span key={st} className={`rounded-lg border px-2.5 py-1 text-sm ${STATUS_STYLES[st]}`}>
                       {STATUS_LABELS[st]}: {auditReport.statusBreakdown[st]}
                     </span>
                   ))}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-5 text-xs">
+              <div className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-5 text-[15px]">
                 <h3 className="font-serif text-base font-bold text-white">Lacunas e alertas</h3>
                 <div className="mt-3 space-y-2">
                   {auditReport.errors.length > 0 && (
@@ -1556,7 +1556,7 @@ export const KnowledgeBrain: React.FC = () => {
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="rounded-2xl border border-red-900/45 bg-[#0e0709]/90 p-6">
             <h2 className="font-serif text-lg font-bold text-[#F5D67A]">EXPORTAR MEMÓRIA</h2>
-            <p className="mt-2 text-xs leading-relaxed text-gray-300">
+            <p className="mt-2 text-[15px] leading-relaxed text-gray-300">
               Baixe um snapshot completo e portátil em JSON contendo catálogo mestre, todos os fragmentos,
               grafo de conceitos, relações cruzadas e o último relatório de auditoria.
             </p>
@@ -1564,7 +1564,7 @@ export const KnowledgeBrain: React.FC = () => {
               type="button"
               disabled={exporting}
               onClick={() => void handleExportMemory()}
-              className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-red-800 via-red-700 to-amber-600 px-5 py-2.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
+              className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-red-800 via-red-700 to-amber-600 px-5 py-2.5 text-[15px] font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
             >
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
               <span>{exporting ? 'Gerando snapshot...' : 'Baixar snapshot JSON'}</span>
@@ -1573,10 +1573,10 @@ export const KnowledgeBrain: React.FC = () => {
 
           <div className="rounded-2xl border border-white/10 bg-[#0e0709]/90 p-6">
             <h2 className="font-serif text-lg font-bold text-white">Restaurar / mesclar memória</h2>
-            <p className="mt-2 text-xs leading-relaxed text-gray-300">
+            <p className="mt-2 text-[15px] leading-relaxed text-gray-300">
               Envie um snapshot JSON exportado anteriormente. Obras novas serão mescladas sem apagar livros já catalogados; duplicatas por ID ou SHA-256 são ignoradas automaticamente.
             </p>
-            <label className="mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-black/70 px-5 py-2.5 text-xs font-bold text-[#F5D67A] hover:bg-red-950/60">
+            <label className="mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-black/70 px-5 py-2.5 text-[15px] font-bold text-[#F5D67A] hover:bg-red-950/60">
               {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               <span>{importing ? 'Mesclando...' : 'Importar snapshot JSON'}</span>
               <input
@@ -1589,7 +1589,7 @@ export const KnowledgeBrain: React.FC = () => {
             </label>
 
             {importSummary && (
-              <div className="mt-4 rounded-xl border border-emerald-700/50 bg-emerald-950/30 p-3 text-xs text-emerald-200">
+              <div className="mt-4 rounded-xl border border-emerald-700/50 bg-emerald-950/30 p-3 text-[15px] text-emerald-200">
                 Obras importadas: <strong>{importSummary.importedBooks}</strong> · Duplicatas ignoradas:{' '}
                 <strong>{importSummary.skippedDuplicates}</strong> · Total no catálogo:{' '}
                 <strong>{importSummary.totalCatalogBooks}</strong>.

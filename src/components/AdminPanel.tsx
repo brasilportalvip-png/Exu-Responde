@@ -159,14 +159,14 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       {/* Title block */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-red-950/40 pb-4 select-none">
         <div>
-          <span className="text-xs font-mono tracking-wide text-red-500 uppercase font-bold">Conselho Superior do Oráculo</span>
+          <span className="text-sm font-mono tracking-wide text-red-500 uppercase font-bold">Conselho Superior do Oráculo</span>
           <h2 className="text-lg font-black text-yellow-400 tracking-wider uppercase">PAINEL DO GUARDIÃO ADMINISTRADOR</h2>
         </div>
         
         <button
           onClick={fetchAdminDataHash}
           disabled={loadingStats}
-          className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-yellow-500/20 rounded-xl text-xs font-mono text-yellow-500 flex items-center gap-2 cursor-pointer transition-all"
+          className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-yellow-500/20 rounded-xl text-sm font-mono text-yellow-500 flex items-center gap-2 cursor-pointer transition-all"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loadingStats ? 'animate-spin' : ''}`} />
           SINCRO-ASTRAL
@@ -204,22 +204,22 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           {stats ? (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-zinc-950/80 p-5 rounded-2xl border border-red-950/40">
-                <span className="text-xs font-mono text-zinc-300 block uppercase">Buscadores Conectados</span>
+                <span className="text-sm font-mono text-zinc-300 block uppercase">Buscadores Conectados</span>
                 <strong className="text-3xl font-black font-mono text-amber-50 mt-1 block">{stats.totalSeekers}</strong>
               </div>
 
               <div className="bg-zinc-950/80 p-5 rounded-2xl border border-red-950/40">
-                <span className="text-xs font-mono text-zinc-300 block uppercase">Créditos de Axé Emitidos</span>
+                <span className="text-sm font-mono text-zinc-300 block uppercase">Créditos de Axé Emitidos</span>
                 <strong className="text-3xl font-black font-mono text-amber-50 mt-1 block">{stats.totalCreditsInCirculation}</strong>
               </div>
 
               <div className="bg-zinc-950/80 p-5 rounded-2xl border border-red-950/40">
-                <span className="text-xs font-mono text-zinc-300 block uppercase">XP Consumido Global</span>
+                <span className="text-sm font-mono text-zinc-300 block uppercase">XP Consumido Global</span>
                 <strong className="text-3xl font-black font-mono text-amber-50 mt-1 block">{stats.totalXpAccumulated}</strong>
               </div>
 
               <div className="bg-zinc-950/80 p-5 rounded-2xl border border-red-950/40">
-                <span className="text-xs font-mono text-zinc-300 block uppercase">Biblioteca Documentos</span>
+                <span className="text-sm font-mono text-zinc-300 block uppercase">Biblioteca Documentos</span>
                 <strong className="text-3xl font-black font-mono text-amber-50 mt-1 block">{stats.knowledgeItemsCount}</strong>
               </div>
             </div>
@@ -264,7 +264,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     value={kbTitle}
                     onChange={(e) => setKbTitle(e.target.value)}
                     placeholder="Ex: Odù Éjìolobà (12)"
-                    className="w-full px-3 py-2 bg-black border border-red-950 rounded-lg text-amber-100 placeholder-zinc-400 text-xs focus:outline-none"
+                    className="w-full px-3 py-2 bg-black border border-red-950 rounded-lg text-amber-100 placeholder-zinc-400 text-sm focus:outline-none"
                   />
                 </div>
 
@@ -274,7 +274,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     id="kb_cat_id"
                     value={kbCategory}
                     onChange={(e) => setKbCategory(e.target.value)}
-                    className="w-full px-3 py-2 bg-black border border-red-950 rounded-lg text-amber-200 text-xs focus:outline-none"
+                    className="w-full px-3 py-2 bg-black border border-red-950 rounded-lg text-amber-200 text-sm focus:outline-none"
                   >
                     <option value="odu">Odù de Ifá</option>
                     <option value="itan">Itan Sagrado (Lenda)</option>
@@ -294,7 +294,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                   value={kbContent}
                   onChange={(e) => setKbContent(e.target.value)}
                   placeholder="Escreva a lenda, dados cabalísticos do Orixá ou Odù que servirá de contexto cognitivo no prompt do Gemini..."
-                  className="w-full px-3 py-2 bg-black border border-red-950 rounded-lg text-amber-100 placeholder-zinc-400 text-xs focus:outline-none"
+                  className="w-full px-3 py-2 bg-black border border-red-950 rounded-lg text-amber-100 placeholder-zinc-400 text-sm focus:outline-none"
                 />
               </div>
 
@@ -306,9 +306,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                   value={kbTags}
                   onChange={(e) => setKbTags(e.target.value)}
                   placeholder="Ex: egiodu, riqueza, ouro, caminhos"
-                  className="w-full px-3 py-2 bg-black border border-red-950 rounded-lg text-amber-100 placeholder-zinc-400 text-xs focus:outline-none"
+                  className="w-full px-3 py-2 bg-black border border-red-950 rounded-lg text-amber-100 placeholder-zinc-400 text-sm focus:outline-none"
                 />
-                <small className="text-xs text-zinc-300 leading-normal block mt-1">
+                <small className="text-sm text-zinc-300 leading-normal block mt-1">
                   Tag Mapeadora: Se o usuário digitar alguma palavra que bata com essas tags, as informações serão servidas como conhecimento no prompt.
                 </small>
               </div>
@@ -317,7 +317,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 id="sumbit_new_kb"
                 type="submit"
                 disabled={kbLoading}
-                className="w-full py-2 bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold text-xs uppercase tracking-wider rounded-lg cursor-pointer"
+                className="w-full py-2 bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold text-sm uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 {kbLoading ? "CONCEITUANDO SUTILEZAS..." : "VINCULAR NA BIBLIOTECA"}
               </button>
@@ -333,15 +333,15 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <div key={`kb_${item.id || itemIdx}_${itemIdx}`} className="p-3 bg-black border border-zinc-900 rounded-lg">
                   <div className="flex justify-between items-center mb-1">
                     <strong className="text-amber-100 text-sm font-bold font-sans uppercase">{item.title}</strong>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-red-950/20 text-red-500 border border-red-900/30 uppercase font-bold">
+                    <span className="text-sm font-mono px-2 py-0.5 rounded bg-red-950/20 text-red-500 border border-red-900/30 uppercase font-bold">
                       {item.category}
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed font-sans line-clamp-2">{item.content}</p>
+                  <p className="text-sm text-zinc-300 leading-relaxed font-sans line-clamp-2">{item.content}</p>
                   
                   <div className="mt-2 flex flex-wrap gap-1">
                     {item.tags.map((tg, idx) => (
-                      <span key={`tag_${item.id || itemIdx}_${idx}_${tg}`} className="text-xs font-mono text-zinc-300 select-none bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800">
+                      <span key={`tag_${item.id || itemIdx}_${idx}_${tg}`} className="text-sm font-mono text-zinc-300 select-none bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800">
                         #{tg}
                       </span>
                     ))}
@@ -359,9 +359,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           <h3 className="text-sm font-mono font-bold text-yellow-500 uppercase tracking-wide border-b border-zinc-900 pb-2 mb-4">Membros e Buscadores Conectados no Templo</h3>
           
           <div className="overflow-x-auto">
-            <table className="w-full text-xs font-mono text-zinc-300">
+            <table className="w-full text-sm font-mono text-zinc-300">
               <thead>
-                <tr className="border-b border-zinc-900 text-zinc-300 text-left uppercase text-xs tracking-wider">
+                <tr className="border-b border-zinc-900 text-zinc-300 text-left uppercase text-sm tracking-wider">
                   <th className="py-2.5">Buscador</th>
                   <th>E-mail</th>
                   <th>Cargo</th>
@@ -376,7 +376,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     <td className="py-3 font-bold text-amber-200">{seeker.name}</td>
                     <td className="text-zinc-300">{seeker.email}</td>
                     <td className="uppercase">{seeker.role}</td>
-                    <td className="font-bold text-yellow-500 uppercase text-xs">{seeker.level}</td>
+                    <td className="font-bold text-yellow-500 uppercase text-sm">{seeker.level}</td>
                     <td>{seeker.xp} XP</td>
                     <td className="font-bold text-zinc-200">{seeker.credits}</td>
                   </tr>
@@ -392,19 +392,19 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         <div className="bg-zinc-950/80 p-6 rounded-2xl border border-red-950/40 overflow-hidden flex flex-col h-[350px]">
           <h3 className="text-sm font-mono font-bold text-yellow-500 uppercase tracking-wide border-b border-zinc-900 pb-2 mb-3">Logs do Servidor / Transações Espirituais</h3>
           
-          <div className="flex-1 overflow-y-auto space-y-2.5 font-mono text-xs text-zinc-300">
+          <div className="flex-1 overflow-y-auto space-y-2.5 font-mono text-sm text-zinc-300">
             {logs.map((log, lIdx) => (
               <div key={`log_${log.id || lIdx}_${lIdx}`} className="p-2.5 bg-black border border-zinc-900 rounded-lg flex flex-col sm:flex-row justify-between gap-1.5 hover:border-yellow-500/10 transition-all">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-red-500 uppercase font-bold text-xs">{log.action}</span>
+                    <span className="text-red-500 uppercase font-bold text-sm">{log.action}</span>
                     <span className="text-zinc-300">|</span>
                     <span className="text-zinc-300 font-sans">{log.details}</span>
                   </div>
-                  <p className="text-xs text-zinc-300">ID Buscador: {log.userId}</p>
+                  <p className="text-sm text-zinc-300">ID Buscador: {log.userId}</p>
                 </div>
                 
-                <span className="text-zinc-300 text-xs sm:self-start shrink-0 select-none">
+                <span className="text-zinc-300 text-sm sm:self-start shrink-0 select-none">
                   {new Date(log.timestamp).toLocaleTimeString()} {new Date(log.timestamp).toLocaleDateString()}
                 </span>
               </div>

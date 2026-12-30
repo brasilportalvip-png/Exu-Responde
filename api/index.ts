@@ -3892,9 +3892,9 @@ app.post("/api/credits/buy", requireFirebaseAuth, requirePortalUser, async (req,
       items: [{ id: selected.id, title: selected.name, quantity: 1, unit_price: selected.price, currency_id: "BRL" }],
       metadata: { userId: portalUser.id, planId: normalizedPlanId, credits, orderId },
       back_urls: {
-        success: `${appUrl.origin}/?payment=success`,
-        failure: `${appUrl.origin}/?payment=failure`,
-        pending: `${appUrl.origin}/?payment=pending`,
+        success: `${appUrl.origin}/?payment=success&pedido=${orderId}`,
+        failure: `${appUrl.origin}/?payment=failure&pedido=${orderId}`,
+        pending: `${appUrl.origin}/?payment=pending&pedido=${orderId}`,
       },
       notification_url: `${appUrl.origin}/api/mercadopago/webhook`,
       payment_methods: { excluded_payment_types: [{ id: "credit_card" }, { id: "debit_card" }, { id: "ticket" }], installments: 1 },
@@ -3965,8 +3965,18 @@ app.get("/api/especial/order", async (req, res) => {
   const id = String(req.query?.id || "");
   if (!/^esp_[a-f0-9]{32}$/.test(id)) return res.status(400).json({ error: "Pedido inválido." });
   try {
-    const snap = await firestore.collection(SPECIAL_ORDERS).doc(id).get();
+    const pedidoRef = firestore.collection(SPECIAL_ORDERS).doc(id);
+    let snap = await pedidoRef.get();
     if (!snap.exists) return res.status(404).json({ error: "Pedido não encontrado." });
+    // Aviso atrasado: pergunta direto ao Mercado Pago, no máximo uma vez a cada 10 segundos por pedido.
+    if (["pending", "pending_payment"].includes(snap.data()?.status) && await checkDurableRateLimit(`esp_check_${id}`, 1, 10_000)) {
+      try {
+        const info = await pagamentoDoPedido(id);
+        if (info?.status === "approved") { await settleSpecialPayment(String(info.id), info); snap = await pedidoRef.get(); }
+      } catch (error) {
+        console.error("[MP ESPECIAL] Pedido ainda não confirmado:", error);
+      }
+    }
     const o = snap.data() || {};
     return res.json({ success: true, data: { orderId: id, planId: o.planId, status: o.status, paid: o.status === "paid", paymentId: o.paymentId || null } });
   } catch (error) {
@@ -4120,6 +4130,62 @@ async function commitApprovedPurchase(paymentId: string, info: any) {
   });
 }
 
+/** Credita a compra aprovada, uma vez só, e manda o e-mail. Serve ao aviso do Mercado Pago e à volta da pessoa ao site. */
+async function entregarCompra(paymentId: string, info: any) {
+  const settled = await commitApprovedPurchase(paymentId, info);
+  if (!settled.alreadyProcessed && settled.userData) {
+    try {
+      await queueAndSendPurchaseEmails(firestore, {
+        paymentId, orderId: settled.orderId,
+        customerEmail: settled.userData.email || "", customerName: settled.userData.name || "Consulente",
+        planName: settled.planId === "ouro" ? "Plano Ouro" : "Plano Prata",
+        amount: info.transaction_amount!, credits: settled.credits, newBalance: settled.balanceAfter,
+        approvedAt: new Date().toISOString(),
+      });
+    } catch { console.error("[MP WEBHOOK] Compra creditada; envio de e-mail não concluído."); }
+  }
+  return settled;
+}
+
+/** Pergunta ao Mercado Pago como está um pedido: o aprovado vem primeiro, senão a tentativa mais nova. */
+async function pagamentoDoPedido(orderId: string): Promise<any | null> {
+  if (!process.env.MERCADO_PAGO_ACCESS_TOKEN?.trim()) return null;
+  const busca: any = await new Payment(mp).search({ options: { external_reference: orderId, sort: "date_created", criteria: "desc" } });
+  const achados = (busca?.results || []).filter((p: any) => p?.external_reference === orderId && (!checkIsProduction() || p.live_mode === true));
+  return achados.find((p: any) => p.status === "approved") || achados[0] || null;
+}
+
+// Volta do Mercado Pago: confere o pedido da própria pessoa. Se o aviso atrasar ou falhar, a compra não se perde.
+app.post("/api/credits/check", requireFirebaseAuth, requirePortalUser, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const portalUser = (req as any).portalUser;
+  const orderId = String(req.body?.orderId || "");
+  if (!/^ord_[a-f0-9-]{36}$/.test(orderId)) return res.status(400).json({ error: "Pedido inválido." });
+  if (!await checkDurableRateLimit(`paycheck_${portalUser.id}`, 30, 60 * 1000)) return res.status(429).json({ error: "Aguarde um minuto e confira de novo." });
+  try {
+    const orderRef = firestore.collection("orders").doc(orderId);
+    let order = (await orderRef.get()).data();
+    if (!order || order.userId !== portalUser.id) return res.status(404).json({ error: "Pedido não encontrado." });
+    let status = "pending";
+    if (!["completed", "approved"].includes(order.status)) {
+      try {
+        const info = await pagamentoDoPedido(orderId);
+        if (info) status = String(info.status);
+        if (status === "approved") await entregarCompra(paymentDocId(String(info.id)), info);
+      } catch (error) {
+        console.error("[MP CONFERIR] Pedido ainda não confirmado:", error);
+      }
+      order = (await orderRef.get()).data() || order;
+    }
+    const credited = ["completed", "approved"].includes(order!.status);
+    const saldo = credited ? (await firestore.collection("users").doc(portalUser.id).get()).data()?.credits : undefined;
+    return res.json({ success: true, credited, status: credited ? "approved" : status, credits: order!.credits, ...(credited ? { creditsLeft: saldo } : {}) });
+  } catch (error) {
+    console.error("[MP CONFERIR] Falha ao conferir pedido:", error);
+    return res.status(503).json({ error: "Tente novamente em instantes." });
+  }
+});
+
 // Só confirma entrega após o commit. Falha transitória retorna 503 para permitir reenvio.
 app.post("/api/mercadopago/webhook", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -4160,18 +4226,7 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
       });
       return res.status(200).json({ received: true, credited: false, status: info.status });
     }
-    const settled = await commitApprovedPurchase(paymentId, info);
-    if (!settled.alreadyProcessed && settled.userData) {
-      try {
-        await queueAndSendPurchaseEmails(firestore, {
-          paymentId, orderId: settled.orderId,
-          customerEmail: settled.userData.email || "", customerName: settled.userData.name || "Consulente",
-          planName: settled.planId === "ouro" ? "Plano Ouro" : "Plano Prata",
-          amount: info.transaction_amount!, credits: settled.credits, newBalance: settled.balanceAfter,
-          approvedAt: new Date().toISOString(),
-        });
-      } catch { console.error("[MP WEBHOOK] Compra creditada; envio de e-mail não concluído."); }
-    }
+    const settled = await entregarCompra(paymentId, info);
     return res.status(200).json({ received: true, credited: true, alreadyProcessed: settled.alreadyProcessed });
   } catch (error: any) {
     console.error("[MP WEBHOOK] Confirmação não concluída:", error);

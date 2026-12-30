@@ -5,6 +5,7 @@ import { UserProfile, CreditPlan } from "../types";
 import { auth } from "../firebase";
 import { apiFetch } from "../api";
 import SpecialTarotPlan from "./SpecialTarotPlan";
+import { guardarCompra } from "../lib/compra";
 
 interface PremiumCreditsProps {
   user: UserProfile;
@@ -70,6 +71,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
       }
 
       if (data.checkoutUrl) {
+        guardarCompra(String(data.orderId || ""));
         window.location.href = data.checkoutUrl;
         return;
       }
@@ -93,7 +95,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
       className="space-y-6 font-sans select-none"
     >
       <div className="text-center max-w-xl mx-auto space-y-1 select-none">
-        <span className="text-xs font-mono tracking-wide text-red-500 font-bold uppercase">
+        <span className="text-sm font-mono tracking-wide text-red-500 font-bold uppercase">
           Abundância & Câmbio de Axé
         </span>
 
@@ -124,13 +126,13 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
             }`}
           >
             {plan.popular && (
-              <span className="absolute top-3 right-3 text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-yellow-500 text-black tracking-wider uppercase shadow-sm">
+              <span className="mb-3 self-start text-sm font-mono font-bold px-2 py-0.5 rounded-full bg-yellow-500 text-black tracking-wider uppercase shadow-sm">
                 Menor preço por consulta
               </span>
             )}
 
             <div>
-              <span className="text-zinc-300 font-mono text-xs uppercase tracking-wider block mb-1">
+              <span className="text-zinc-300 font-mono text-sm uppercase tracking-wider block mb-1">
                 Carga Astral
               </span>
 
@@ -145,14 +147,14 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
                   <span className="text-xl font-mono font-black text-yellow-400">
                     {plan.credits + plan.bonus}
                   </span>
-                  <span className="text-xs text-zinc-300 font-mono block">
+                  <span className="text-sm text-zinc-300 font-mono block">
                     créditos, {(plan.credits + plan.bonus) / 5} consultas
                   </span>
                 </div>
               </div>
 
               {plan.bonus > 0 && (
-                <p className="text-xs text-yellow-500 font-mono uppercase font-bold flex items-center gap-1 mb-4 select-none">
+                <p className="text-sm text-yellow-500 font-mono uppercase font-bold flex items-center gap-1 mb-4 select-none">
                   <Gift className="w-3.5 h-3.5" />
                   Inclui +{plan.bonus} Bônus do Terreiro
                 </p>
@@ -169,7 +171,7 @@ export default function PremiumCredits({ user }: PremiumCreditsProps) {
                   {plan.price.toFixed(2).replace(".", ",")}
                 </span>
 
-                <span className="text-xs text-zinc-300 font-mono">
+                <span className="text-sm text-zinc-300 font-mono">
                   R$ {(plan.price / ((plan.credits + plan.bonus) / 5)).toFixed(2).replace(".", ",")} cada consulta
                 </span>
               </div>

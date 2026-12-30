@@ -40,6 +40,9 @@ beforeEach((t) => {
     assert.ok(payments.has(String(id)), "Pagamento não preparado no mock; acesso externo proibido");
     return structuredClone(payments.get(String(id)));
   });
+  t.mock.method(Payment.prototype, "search", async ({ options }) => ({
+    results: [...payments.values()].filter((p) => p.external_reference === options.external_reference).map((p) => structuredClone(p)),
+  }));
   t.mock.method(Preference.prototype, "create", async ({ body }) => {
     preferenceBodies.push(structuredClone(body));
     return { id: `pref_${crypto.randomUUID()}`, init_point: "https://checkout.example.invalid/mock" };
@@ -298,4 +301,33 @@ test("Falha transacional retorna 503 sem alterar saldo; reenvio recupera a entre
 test("Resposta do provedor com outro paymentId é rejeitada", async () => {
   const f = await fixture(); payments.get(f.id).id = paymentId();
   assert.equal((await notify(f.id)).status, 503); await assertNotCredited(f);
+});
+
+const conferir = (user, orderId) => request("/api/credits/check", {
+  method: "POST", headers: { "Content-Type": "application/json", Authorization: user.authorization }, body: JSON.stringify({ orderId }),
+});
+
+test("Volta ao site: sem aviso nenhum, a compra é conferida e creditada uma vez só", async () => {
+  const f = await fixture();
+  assert.match(preferenceBodies[0].back_urls.success, new RegExp(`\\?payment=success&pedido=${f.orderId}$`));
+  for (let i = 0; i < 2; i++) {
+    const r = await conferir(f.user, f.orderId);
+    assert.deepEqual([r.status, r.body.credited, r.body.credits, r.body.creditsLeft], [200, true, 50, 55]);
+  }
+  assert.equal((await notify(f.id)).body.alreadyProcessed, true);
+  await assertCreditedOnce(f);
+});
+
+test("Volta ao site: pendente, recusado, valor errado e pedido de outra pessoa não creditam", async () => {
+  const f = await fixture();
+  payments.get(f.id).status = "pending";
+  assert.equal((await conferir(f.user, f.orderId)).body.status, "pending");
+  payments.get(f.id).status = "rejected";
+  assert.equal((await conferir(f.user, f.orderId)).body.status, "rejected");
+  payments.get(f.id).status = "approved";
+  payments.get(f.id).transaction_amount = 1;
+  assert.equal((await conferir(f.user, f.orderId)).body.credited, false);
+  assert.equal((await conferir(await createUser(), f.orderId)).status, 404);
+  assert.equal((await conferir(f.user, "ord_errado")).status, 400);
+  await assertNotCredited(f);
 });
