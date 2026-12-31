@@ -63,7 +63,7 @@ import { queueAndSendPurchaseEmails } from "../server/email.js";
 import { ligarBanco } from "../serverlib/_firebaseAdmin.js";
 import { cerebroHandler } from "../serverlib/cerebro.js";
 import { nomeDaOutraPessoa, perfilNatal, type PerfilNatal } from "../serverlib/pessoa.js";
-import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from "../serverlib/presenca.js";
+import { fechoDaResposta, ofertaDoSite, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from "../serverlib/presenca.js";
 import { perguntasLivres } from "../serverlib/services/bookSubjects.js";
 import { abrirMesa, lerComLivro, pecasDaMesa, querOduDaVida, type Peca } from "../serverlib/leitura.js";
 import { continuaOdu, oduDaVida } from "../serverlib/odu.js";
@@ -5507,6 +5507,7 @@ OBEDEÇA RIGOROSAMENTE O TIPO DE RESPOSTA acima. O que vale é o conteúdo dos t
       preceitosDe: mesa.preceitosDe,
       abertura: mesa.abertura,
       pergunta: pedido,
+      oferta: ofertaDoSite({ pergunta: String(text), jogou: Boolean(mesa.raw), creditos: Number(user.credits) || 0, quantas: perguntasDela.length }),
       temperatura: modo === "receita" ? 0.3 : modo === "ensino" ? 0.5 : 0.8,
       maxTokens: modo === "vida" ? 3200 : 5000,
       inicio: comeco,

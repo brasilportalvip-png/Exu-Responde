@@ -175,8 +175,11 @@ test("Na hora da dor Exu não oferece nada, e fora dela não ameaça nem inventa
   for (const vez of [0, 1, 2, 3, 4, 5]) assert.equal(L.escolherRecado({ vez, nome: "Ana", tema: "saude", creditos: 0 }), null);
   const base = { creditos: 50, quantas: 2, jogou: false };
   assert.match(L.fechoDaResposta({ ...base, pergunta: "meu pai faleceu ontem" }), /Não ofereça jogo, livro, recarga nem agrado/);
-  assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?" }), /livro da casa/);
-  assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?", creditos: 0 }), /Recarga/);
+  assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?" }), /o site escreve o convite/);
+  assert.match(L.ofertaDoSite({ ...base, pergunta: "ele volta?" }), /Veja na tela O livro/);
+  assert.equal(L.ofertaDoSite({ ...base, pergunta: "meu pai faleceu ontem" }), "");
+  assert.equal(L.ofertaDoSite({ ...base, pergunta: "ele volta?", quantas: 0 }), "");
+  assert.match(L.ofertaDoSite({ ...base, pergunta: "ele volta?", creditos: 0 }), /Recarga/);
   assert.match(L.fechoDaResposta({ ...base, pergunta: "ele volta?", quantas: 0 }), /Sem oferecer nada/);
   assert.equal(L.escolherRecado({ vez: 0, nome: "Ana", tema: "amor", creditos: 0 }).tipo, "recarga");
   const tudo = ["amor", "dinheiro", "trabalho", "familia", "protecao", "fe", "decisao"].flatMap((tema) => [0, 1, 2].map((vez) => L.escolherRecado({ vez: 0, nome: "Ana", tema, creditos: 50, passo: vez * 2 })));

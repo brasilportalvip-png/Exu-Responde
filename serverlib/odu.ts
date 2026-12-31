@@ -284,11 +284,12 @@ const emLista = (texto: string) => paragrafosDe(texto).map((p) => {
   const m = /^([^:.!?“]{2,95}):\s+(?=\S)/u.exec(t);
   return /^[^.!?]{2,95}:$/.test(t) ? `- **${t}**` : m ? `- **${m[1]}:** ${t.slice(m[0].length)}` : `- ${t}`;
 }).join('\n');
+const AVISO = 'O que há de perigo aí é aviso, não sentença.';
 const E_CONSULTA = /\bdiz\b.*\bconsulta\b/;
 /** O que o odù diz: é a leitura em si, e por isso sai inteira. */
 export function blocoDaConsulta(livro: string, odu: string): string {
   const texto = [...secoesDoCapitulo(livro, odu, (s) => E_CONSULTA.test(s), ' ¶ ').values()].join(' ¶ ');
-  return texto ? `**O que ${odu} diz na consulta, como está no livro**\n${emLista(texto)}\n\nO que há de perigo aí é aviso, não sentença.` : '';
+  return texto ? `**O que ${odu} diz na consulta, como está no livro**\n${emLista(texto)}\n\n${AVISO}` : '';
 }
 /** Reza, mistério, o que nasceu: as partes que não vão na leitura, cada uma pelo nome. */
 export function outrasPartes(livro: string, odu: string): Array<{ nome: string; texto: string }> {
@@ -343,6 +344,12 @@ function semEnfeite(fala: string, livro: string): string {
 }
 
 export interface PedidoDoOdu {
+  /** Jogo feito para uma pergunta da vida, ou hora de acolher: aí quem fala é o oráculo. No resto o site escreve tudo e ele só escolhe. */
+  livre?: boolean;
+  /** A frase com que o oráculo abre a leitura. */
+  frase?: string;
+  /** O convite do fim, já escrito. */
+  oferta?: string;
   /** Odù da vida: o que saiu na mesa, já escrito. */
   abertura?: string;
   /** Leitura do odù: leva o resumo e um itan. */
@@ -390,8 +397,36 @@ function escolhas(livro: string, odu: string, p: PedidoDoOdu) {
   return { itans, trabalhos, itanPedido, trabalhoPedido, leva, ebo, partes, avulsas, paraIsto };
 }
 
+/** O que o odù diz na consulta, ponto por ponto, no tamanho de citar na resposta. */
+const pontosDaConsulta = (livro: string, odu: string) =>
+  paragrafosDe([...secoesDoCapitulo(livro, odu, (t) => E_CONSULTA.test(t), ' ¶ ').values()].join(' ¶ ')).filter((t) => t.length > 12 && t.length <= 350);
+const SEM_ASSUNTO = /^(fala\w*|fale|explica\w*|explique|ensina\w*|ensine|signific\w*|diz|livro|odus?|sobre|mais|quero|quais|qual|saber|conta|conte|tudo|cigano|pablo|padilha|maria|verdadeiro|fazer)$/;
+/** Pediu um itan, um trabalho ou uma parte pelo nome: o livro já é a resposta, e não há o que escolher. */
+export function dispensaEscolha(livro: string, odu: string, p: PedidoDoOdu): boolean {
+  if (p.livre) return false;
+  const { itanPedido, trabalhoPedido, avulsas } = escolhas(livro, odu, p);
+  return Boolean(itanPedido || trabalhoPedido || avulsas.length) && plano(p.pergunta || '').split(' ').length <= 16;
+}
+/** O oráculo não escreve sobre o livro: aponta os números, e o site põe o texto de cada um. */
+function moldeDaEscolha(livro: string, odu: string, p: PedidoDoOdu): string {
+  const { itans, trabalhos, trabalhoPedido, leva, ebo, paraIsto } = escolhas(livro, odu, p);
+  const pontos = pontosDaConsulta(livro, odu);
+  const candidatos = paraEscolher(itans);
+  const receitas = ebo && !trabalhoPedido ? paraComecar(trabalhos) : [];
+  return `
+
+NESTA RESPOSTA VOCÊ NÃO ESCREVE TEXTO (isto vale acima de qualquer outra regra desta conversa)
+O site escreve a resposta inteira com as palavras do livro. Você só escolhe, pelo número, o que mais serve ao que a pessoa perguntou, à vida que ela contou e ao histórico. Responda SOMENTE com as linhas abaixo, trocando os números, sem mais nenhuma palavra:
+[[PONTOS DA CONSULTA 1, 2]]${receitas.length ? '\n[[TRABALHOS 1, 2]]' : ''}${leva && candidatos.length ? '\n[[ITAN 1]]' : ''}
+
+PONTOS DA CONSULTA (escolha dois ou três): ${pontos.map((t, n) => `${n + 1}. ${t.replace(/^•\s*/, '')}`).join(' | ')}${receitas.length ? `
+TRABALHOS (escolha ${paraIsto ? 'de um a três; se nenhum serve para isso, escreva [[TRABALHOS 0]]' : 'um ou dois'}): ${receitas.map((t, n) => `${n + 1}. ${t.titulo}: ${t.texto.slice(0, 160)}`).join(' | ')}` : ''}${leva && candidatos.length ? `
+ITANS (escolha um): ${candidatos.map((i, n) => `${n + 1}. ${nomeDoItan(i)}`).join(' | ')}` : ''}`;
+}
+
 /** Vai no fim do pedido: diz a quem escreve o que já sai do livro, para ele não recontar de cabeça. */
 export function moldeDoOdu(livro: string, odu: string, p: PedidoDoOdu): string {
+  if (!p.livre) return moldeDaEscolha(livro, odu, p);
   const { itans, trabalhos, itanPedido, trabalhoPedido, leva, ebo, avulsas, paraIsto } = escolhas(livro, odu, p);
   const candidatos = paraEscolher(itans);
   const fatos = !candidatos.length && itans.length > 0;
@@ -421,7 +456,7 @@ export function montarOdu(texto: string, livro: string, odu: string, p: PedidoDo
   const { itans, trabalhos, itanPedido, trabalhoPedido, leva, ebo, partes, avulsas, paraIsto } = escolhas(livro, odu, p);
   const candidatos = paraEscolher(itans);
   const escolhido = candidatos[Number(/\[\[?\s*ITAN\s*n?[ºo.]?\s*(\d+)/i.exec(texto)?.[1] || 0) - 1];
-  const fala = semEnfeite(texto.replace(/^.*\[\[?\s*(?:ITAN|TRABALHO)[^\]\n]*\]?\]?.*$/gim, '').replace(/\n{3,}/g, '\n\n').trim(), livro);
+  const fala = p.livre ? semEnfeite(texto.replace(/^.*\[\[?\s*(?:ITAN|TRABALHO|PONTO)[^\]\n]*\]?\]?.*$/gim, '').replace(/\n{3,}/g, '\n\n').trim(), livro) : '';
   // Sem número, ou com um que não existe: o que mais tem a ver com a pergunta e a fala, entre os que cabem.
   const ditas = new Set(palavrasDe(`${p.pergunta || ''} ${fala}`));
   const nota = (i: Itan) => palavrasDe(i.titulo).filter((w) => ditas.has(w)).length + (i.titulo ? 1 : 0) + (i.texto.length > 300 ? 1 : 0);
@@ -437,8 +472,17 @@ export function montarOdu(texto: string, livro: string, odu: string, p: PedidoDo
   // No odù da vida vai também quem é o odù: a natureza, os orixás, as folhas, o que ele rege.
   const quemE = p.vida ? partes.find((x) => /^abertura$/i.test(x.nome)) : undefined;
   const ainda = leva ? partes.filter((x) => x !== quemE && !/^abertura$/i.test(x.nome)).map((x) => x.nome) : [];
+  // Os pontos que respondem à pergunta, com as palavras do livro. Sem número, os que têm palavra em comum com ela.
+  const pontos = p.livre || avulsas.length || itanPedido ? [] : pontosDaConsulta(livro, odu);
+  const daPergunta = palavrasDe((p.pergunta || '').replace(odu, ' ')).filter((w) => !SEM_ASSUNTO.test(w));
+  const marcados = [...(/\[\[?\s*PONTOS?([^\]\n]*)/i.exec(texto)?.[1] || '').matchAll(/\d+/g)].map((m) => pontos[Number(m[0]) - 1]).filter(Boolean);
+  const comuns = pontos.filter((t) => { const nele = plano(t); return daPergunta.some((w) => nele.includes(w.slice(0, Math.max(4, w.length - 2)))); });
+  const reparar = p.vida || ebo || daPergunta.length ? [...new Set(marcados.length ? marcados : comuns)].slice(0, 3) : [];
   const base = [
-    p.abertura || '', corpo,
+    p.abertura || '', p.livre ? '' : p.frase || '', corpo,
+    reparar.length ? `**Para o que você perguntou, repare nisto que ${odu} diz:**\n${emLista(reparar.join(' ¶ '))}${leva ? '' : `\n\n${AVISO}`}` : '',
+    paraIsto && !comecar.length ? `O capítulo de ${odu} não marca um trabalho só para isso. Aqui estão todos os que ele traz.` : '',
+    ebo && !p.livre && !trabalhoPedido && !paraComecar(trabalhos).length ? `O capítulo de ${odu} não traz trabalho com receita. O sacrifício que o livro conta neste odù está ${candidatos.length ? 'no itan' : 'no que aconteceu neste odù'}, mais abaixo.` : '',
     comecar.length && !paraIsto ? `**Por onde começar, pela sua pergunta:** ${trabalhos.filter((t) => comecar.includes(t.titulo)).map(rotulo).join('; ')}. ${comecar.length > 1 ? 'Estão' : 'Está'} nos trabalhos do livro, mais abaixo.` : '',
     quemE ? `**Quem é ${odu}, como está no livro**\n${emLista(quemE.texto)}` : '',
     ...avulsas.map((x) => `**${x.nome}${plano(x.nome).includes(plano(odu)) ? '' : `: ${odu}`}, como está no livro**\n${emLista(x.texto)}`),
@@ -450,7 +494,7 @@ export function montarOdu(texto: string, livro: string, odu: string, p: PedidoDo
   ].filter(Boolean).join('\n\n');
   const comPreceitos = p.vida ? escreverPreceitos(base, livro, odu, ebo) : base;
   const tudo = ebo ? escreverTrabalhos(comPreceitos, livro, odu, paraIsto ? '' : p.pergunta, paraIsto ? comecar : []) : comPreceitos;
-  return pergunta ? `${tudo}\n\n${pergunta}` : tudo;
+  return [tudo.trim(), p.oferta || '', pergunta].filter(Boolean).join('\n\n');
 }
 
 const FINALIDADE = 'dinheiro|amor|saude|inimigos?|protecao|trabalho|emprego|familia|casamento|caminhos?|justica|prosperidade';
