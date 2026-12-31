@@ -38,17 +38,9 @@ export const FIEL_AO_ODU = `FIEL AO LIVRO
 - Só escreva "o livro ensina", "o livro diz", "o livro manda" ou "o itan conta" para o que está nos trechos. De cada perna, sozinha, diga só o nome: o que ela quer dizer por si é capítulo de outro odù.
 - Sem cortes: feiticeira, àjẹ́, Egún, morte, prisão, traição, pobreza e doença vão com a palavra do livro, como aviso do odù e não como sentença. É proibido trocar por "forças invisíveis", "perturbações", "instabilidade", "desgaste" ou outra palavra mansa.
 - Quando o livro fala da mulher, do homem não iniciado, do awo, do afilhado ou dos filhos de um orixá, diga de quem ele fala. Não passe para quem pergunta o que é de outro.
-- Conte o itan pelos fatos: quem era, o que mandaram sacrificar, se fez ou não fez, o que aconteceu e como acabou. Uma cena de cada vez, na ordem do livro, sem juntar duas nem mudar quem fez o quê. O ensinamento é o que o livro dá; se ele não dá, pare no fim da história, sem tirar moral.
+- Itan é história do livro: não reconte, não cite pela metade e não tire moral dele. Quem escreve o itan inteiro é o site.
 - Não diga que um trabalho só pode ser feito por babaláwo ou sacerdote, nem que é "maior" ou proibido, se o trecho não disser isso dele.
 - Fale simples e direto. Nada de "itan sagrado", "vale firmar", "condutas mandatórias", "rito", "axé da mãe das águas" nem frase de missa. Chame a pessoa só pelo primeiro nome, com letra maiúscula, uma vez.`;
-
-/** Pediu ebó: a receita sai do livro, escrita pelo site; quem fala só aponta qual serve. */
-export const REGRA_DOS_TRABALHOS = `OS TRABALHOS DESTE ODÙ
-Logo abaixo da sua fala o site escreve todos os trabalhos do capítulo deste odù, um por um, com as palavras do livro. Isto vale acima do tipo de resposta:
-- NÃO escreva material, bicho, quantidade, modo de fazer nem lista de trabalhos, mesmo que o itan conte. Não resuma nenhum deles.
-- Responda "qual ebó fazer" em um parágrafo curto: diga pelo nome, como está no livro, um ou dois que servem ao que a pessoa contou, e por quê. Se ela não disse para que quer, vá pelo conselho central do odù e diga que a receita e os outros estão logo abaixo. Não chame nenhum de "central" ou "principal": o livro não põe um na frente do outro.
-- Se o capítulo não traz trabalho nenhum, diga isso com franqueza e conte o que o itan mandou sacrificar, com a palavra do livro.
-- Feche perguntando para que ela quer o ebó: dinheiro, amor, saúde, inimigo ou proteção.`;
 
 /** Regra do opelê: o odù que caiu agora responde à pergunta; não é o da vida da pessoa. */
 export const REGRA_DO_OPELE = `Este odù é o que caiu agora, no opelê, para esta pergunta; não é o odù de nascimento da pessoa. Os preceitos e as proibições são dos filhos deste odù: diga assim, e não "o seu tabu". Se ela chamou de "meu odù", explique essa diferença em uma frase e diga que o odù da vida se acha com oito mãos de búzios: basta perguntar "qual é o meu odù de nascimento?".
@@ -66,8 +58,17 @@ export function mesaDoOduDaVida({ odu, novo }: { odu: OmoOdu; novo: boolean }, f
   const lado = (inicio: number) => [0, 2, 4, 6].map((i) => odu.maos[inicio + i]).map((n) => `${n} → ${n % 2 === 0 ? 'I' : 'II'}`).join(', ');
   const ligados = odu.pontos.flatMap((n) => (DE_EXU.has(n) || DE_EGUN.has(n) ? [`${nome(n)} é ligado a ${[DE_EXU.has(n) && 'Exu', DE_EGUN.has(n) && 'Egún'].filter(Boolean).join(' e a ')}`] : []));
   const dia = new Date(odu.em).toLocaleDateString('pt-BR', { timeZone: fuso });
+  const maos = (inicio: number) => [0, 2, 4, 6].map((i) => odu.maos[inicio + i]);
+  const tracos = (inicio: number) => maos(inicio).map((n) => (n % 2 === 0 ? 'I' : 'II')).join(', ');
+  const de = (n: number) => { const a = [DE_EXU.has(n) && 'Exu', DE_EGUN.has(n) && 'Egún'].filter(Boolean).join(' e a '); return a ? `, ligado a ${a}` : ''; };
   return {
     ifa,
+    abertura: [
+      `O seu odù é **${ifa.name}**. Ele saiu ${novo ? 'agora' : `em ${dia}`}, nas oito mãos de búzios que o livro ensina. Está guardado na sua conta, aqui no site, e não muda.`,
+      `**Como saiu:** as mãos abriram ${odu.maos.slice(0, -1).join(', ')} e ${odu.maos[7]} búzios. Número par é traço simples (I); ímpar é traço duplo (II). A coluna da direita, com a 1ª, a 3ª, a 5ª e a 7ª mãos (${maos(0).join(', ')}), deu ${tracos(0)}: é ${ifa.right}. A coluna da esquerda, com a 2ª, a 4ª, a 6ª e a 8ª (${maos(1).join(', ')}), deu ${tracos(1)}: é ${ifa.left}. As duas juntas formam ${ifa.name}.`,
+      `**Os quatro pontos**, que o livro manda abrir antes das mãos: ${odu.pontos.map((n, i) => `${PONTOS[i]}, ${nome(n)}${de(n)}`).join('; ')}. Eles não mudam o seu odù.`,
+      'O livro diz também que odù não se tira por data de nascimento nem por conta, e que na casa de Ifá a pessoa conhece o seu no Ìsẹ̀fá, a primeira iniciação, com o babaláwo.',
+    ].join('\n\n'),
     regra: `A PESSOA QUER SABER O ODÙ DA VIDA DELA. O livro da casa ensina a achar esse odù, o ọmọ odù, com oito mãos de búzios. O jogo foi feito de verdade, ${novo ? 'agora' : `em ${dia}, e está guardado na conta dela: não se joga outra vez, porque ele rege a vida inteira`}.
 O QUE SAIU
 - Antes, os quatro pontos: ${odu.pontos.map((n, i) => `${PONTOS[i]}, ${nome(n)}`).join('; ')}. ${ligados.length ? `${[...new Set(ligados)].join('; ')}.` : 'Nenhum deles é ligado a Exu nem a Egún.'}
@@ -76,10 +77,7 @@ O QUE SAIU
 - Coluna da esquerda (2ª, 4ª, 6ª e 8ª mãos): ${lado(1)}. Deu ${ifa.left}, a segunda perna.
 - O ỌMỌ ODÙ DELA É ${ifa.name}. Não troque nem diga que saiu outro.
 COMO RESPONDER
-1. Já no primeiro parágrafo diga com todas as letras: o seu odù é ${ifa.name}. Conte as oito mãos e como as duas colunas deram esse nome.${novo ? ' Diga que ele fica guardado na conta dela, aqui no site, e não muda.' : ` Diga que ele saiu em ${dia} e continua o mesmo.`}
-2. Em uma frase, o que caiu nos quatro pontos${ligados.length ? ' e a ligação com Exu ou Egún' : ''}, sem fazer medo: o livro manda olhar isso antes, e não diz que muda o odù.
-3. Em uma frase, a verdade inteira: o livro diz que odù não se tira por data de nascimento nem por conta, e que na casa de Ifá a pessoa conhece o seu odù no Ìsẹ̀fá, a primeira iniciação, com o babaláwo.
-4. Depois ensine o odù dela pelo capítulo do livro: o que ele diz, o ire e o osogbo inteiros, e um itan. Aqui o que o livro diz dos filhos deste odù vale para ela. Os preceitos NÃO: o site escreve todos logo abaixo da sua fala, com as palavras do livro; não liste nem resuma. Se o capítulo não tiver a parte dos preceitos, diga o que ele proíbe nas outras partes, se proibir.
+O site já escreveu, antes da sua fala, o nome do odù, as mãos, as colunas, os pontos e o Ìsẹ̀fá. Não repita nada disso: comece direto pelo que ${ifa.name} é e pelo que ele diz desta pessoa. Aqui o que o livro diz dos filhos deste odù vale para ela.
 ${FIEL_AO_ODU}`,
   };
 }
@@ -101,9 +99,17 @@ const FRACAS = new Set('para com sem dos das deste desta odu trabalho trabalhos 
 
 export interface Trabalho { titulo: string; texto: string; assentamento?: boolean }
 
+/** O livro foi guardado em pedaços, e o começo de um repete o fim do outro: a emenda tira a repetição. */
+function juntar(antes: string, texto: string, entre = ' '): string {
+  const a = antes.replace(/…$/, '').trimEnd();
+  const t = texto.replace(/^•?\s*…/, '').trimStart();
+  for (let n = Math.min(260, a.length, t.length); n >= 15; n--) if (a.endsWith(t.slice(0, n))) return a + t.slice(n);
+  return a ? `${a}${entre}${t}` : t;
+}
+
 /** As partes pedidas do capítulo deste odù, cada uma inteira e na ordem do livro.
  * O mesmo trecho pode vir com o autor e a tradição na etiqueta, antes do capítulo: por isso o começo dela se repete na busca. */
-function secoesDoCapitulo(livro: string, odu: string, quer: (secao: string) => boolean): Map<string, string> {
+function secoesDoCapitulo(livro: string, odu: string, quer: (secao: string) => boolean, entre = ' '): Map<string, string> {
   const alvo = plano(odu);
   const secoes = new Map<string, string>();
   // Num capítulo o livro abre um subtítulo no meio, e o resto fica debaixo dele: quem diz de quem é, é "O que … diz na consulta".
@@ -119,7 +125,7 @@ function secoesDoCapitulo(livro: string, odu: string, quer: (secao: string) => b
     if (!quer(plano(secao))) continue;
     const texto = m[3].replace(/\[Página \d+\]\s*/g, '');
     const antes = secoes.get(secao);
-    secoes.set(secao, antes ? `${antes.replace(/…$/, '')} ${texto.replace(/^•?\s*…/, '')}` : texto);
+    secoes.set(secao, antes ? juntar(antes, texto, entre) : texto);
   }
   return secoes;
 }
@@ -206,8 +212,54 @@ export function escreverTrabalhos(texto: string, livro: string, odu: string, per
 }
 
 const DA_MULHER = /prostitui|esterilidade|aborto|menstru|[uú]tero|vagina|gravid|parto/i;
-/** O ire e o osogbo do resumo que a resposta não disse entram no fim, com as palavras do livro. */
-export function completarResumo(texto: string, livro: string, odu: string): string {
+
+/** `fato`: linha de "O que aconteceu neste odù", sem a história inteira. */
+export interface Itan { titulo: string; texto: string; fato?: boolean }
+/** Verbo no passado conta a história, não dá nome a ela: "Ele fez e venceu". */
+const CONTA = /(?<!\p{L})(?:foi|foram|fez|era|disse|deu|veio|pôs|quis|pediu|(?!escrava)\p{L}{2,}(?:ou|eu|iu|aram|eram|iram|ava|avam|iam))(?!\p{L})/iu;
+const DO_ODU = /^(?:Aqui|Neste (?:odù|caminho|signo)|Foi (?:aqui|neste))(?!\p{L})|^.{0,120}(?:foi jogado|jogou para|consultou Ifá)/u;
+function tituloDoItan(paragrafo: string, fatos: boolean): string {
+  const doisPontos = fatos || paragrafo.startsWith('-') ? /^[-•]\s*([^:.“]{3,90}):\s/u.exec(paragrafo) : null;
+  if (doisPontos) return doisPontos[1].trim();
+  const m = /^(?:[-•]\s*)?(\p{Lu}[^.!?“]{2,110}[.!?])\s+(?=[\p{Lu}“"(])/u.exec(paragrafo);
+  if (!m || /^(?:Assim|Então|Depois|Isso|Ele|Ela|Daí|Desde|A quem|Significado|Aqui|Neste|Nesse|Por este|Foi|Nasc\p{L}+|É)(?!\p{L})/u.test(m[1])) return '';
+  // "O bicho que quis saber…" é nome; "Ele quis saber" já é a história.
+  const semRelativa = m[1].replace(/(?<!\p{L})(?:que|quem|como|por que|onde)(?!\p{L}).*$/iu, '');
+  return !CONTA.test(semRelativa) || DO_ODU.test(paragrafo.slice(m[0].length)) ? m[1].replace(/\.$/, '') : '';
+}
+/** As histórias do capítulo, uma por uma e inteiras. "¶" é a quebra de parágrafo do livro; a página nova também quebra, no meio da história. */
+export function itansDoCapitulo(livro: string, odu: string): Itan[] {
+  const secoes = secoesDoCapitulo(livro, odu, (secao) => /\bitans?\b|\baconteceu\b/.test(secao), ' ¶ ');
+  const itans: Itan[] = [];
+  const ordem = [...secoes].sort(([a], [b]) => Number(/aconteceu/i.test(a)) - Number(/aconteceu/i.test(b)));
+  for (const [secao, texto] of ordem) {
+    const fatos = /aconteceu/i.test(secao);
+    let atual: Itan | undefined;
+    for (const p of texto.split(/\s*¶\s*/).map((t) => t.trim()).filter(Boolean)) {
+      if (/^Os versos do Oráculo[^.]*:$/.test(p)) { atual = undefined; continue; }
+      const acabou = !atual || !atual.texto || /[.!?…”"»)]$/.test(atual.texto);
+      const soTitulo = acabou && /^\D*\d*\W*Dois itans/i.test(secao) && /^\p{Lu}[^.]{5,100}\.$/u.test(p);
+      const titulo = soTitulo ? p.slice(0, -1) : acabou && !/^\p{Ll}/u.test(p) ? tituloDoItan(p, fatos) : '';
+      if (titulo) itans.push((atual = { titulo, texto: soTitulo ? '' : p.replace(/^[-•]\s*/, '').slice(titulo.length).replace(/^[.:]\s*/, '').trim(), ...(fatos ? { fato: true } : {}) }));
+      else if (!atual || (fatos && p.startsWith('•'))) itans.push((atual = { titulo: '', texto: p.replace(/^[-•]\s*/, ''), ...(fatos ? { fato: true } : {}) }));
+      else atual.texto += !atual.texto ? p : /[.!?…:”"»)]$/.test(atual.texto) && !/^\p{Ll}/u.test(p) ? `\n\n${p}` : ` ${p}`;
+    }
+  }
+  return itans;
+}
+const TAMANHO_DO_ITAN = 6_000;
+/** Os que podem ser escolhidos: história inteira, que caiba na resposta. */
+function paraEscolher(itans: Itan[]): Itan[] {
+  const cabem = itans.filter((i) => !i.fato && i.texto.length <= TAMANHO_DO_ITAN);
+  const contados = cabem.filter((i) => i.titulo && i.texto.length >= 150);
+  return contados.length ? contados : cabem;
+}
+/** Em alguns capítulos o livro não conta história: lista o que aconteceu no odù. Vai a lista toda. */
+const blocoDosFatos = (itans: Itan[], odu: string) => `**O que aconteceu em ${odu}, como está no livro**\n${itans.map((i) => `- ${i.titulo ? `**${i.titulo}:** ` : ''}${i.texto}`).join('\n')}`;
+const nomeDoItan = (i: Itan) => i.titulo || `${i.texto.split(/\s+/).slice(0, 9).join(' ')}…`;
+
+/** O ire, o osogbo e o conselho do capítulo, como o livro resume. */
+export function blocoDoResumo(livro: string, odu: string): string {
   const alvo = plano(odu);
   const resumos = livro.split('\n').flatMap((l) => {
     const m = /^\d+\. \[(?:[^|\]]*\| )+?([^|\]]*?) › ([^|\]]*?) \|/.exec(l);
@@ -216,21 +268,117 @@ export function completarResumo(texto: string, livro: string, odu: string): stri
   });
   // Em três capítulos o título do resumo veio sem o nome do odù: sendo o único da mesa, é o dele.
   const dele = resumos.filter((r) => r.dele);
-  const resumo = (dele.length || resumos.length !== 1 ? dele : resumos).map((r) => r.nota).join(' ');
+  const resumo = (dele.length || resumos.length !== 1 ? dele : resumos).map((r) => r.nota).reduce((a, t) => juntar(a, t), '');
   /** O que o livro diz só para a mulher, na consulta: a pessoa pode ser homem, e tem de saber de quem se fala. */
   const paraMulher = plano([...livro.matchAll(/•\s*Para (?:a )?mulher\b[^•\n]*/gi)].map((m) => m[0]).join(' '));
-  const dito = plano(texto).replace(/\bpesadelos?\b/g, 'sonhos').split(' ').map((w) => w.slice(0, 5));
-  const faltam = (nome: string) => {
-    const lista = new RegExp(`•\\s*${nome}(?: \\([^)]*\\))?:\\s*([^•]+)`, 'i').exec(resumo)?.[1].trim().replace(/\.$/, '') || '';
-    return lista.split(/[,;]\s+(?![^(]*\))/).filter((item) => {
-      const p = palavrasDe(item);
-      return p.length > 0 && p.filter((w) => dito.includes(w.slice(0, 5))).length / p.length <= 0.5;
-    }).map((item) => {
+  const linhas = resumo.split(/\s*•\s*/).map((t) => t.trim()).filter(Boolean).map((t) => {
+    const m = /^([^:]{2,60}):\s*(.+)$/s.exec(t);
+    if (!m) return `- ${t}`;
+    const itens = m[2].split(/([,;]\s+)(?![^(]*\))/).map((item) => {
       const w = DA_MULHER.exec(item)?.[0];
-      return w && !/mulher|homem|impot|terceiro/i.test(item) && (paraMulher.includes(plano(w)) || palavrasDe(item).some((x) => paraMulher.includes(x))) ? `${item} (na mulher)` : item;
+      return w && /^(ire|osogbo)/i.test(m[1]) && !/mulher|homem|impot|terceiro/i.test(item) && (paraMulher.includes(plano(w)) || palavrasDe(item).some((x) => paraMulher.includes(x))) ? item.replace(/\.?$/, (fim) => ` (na mulher)${fim}`) : item;
     });
-  };
-  const [ire, osogbo] = [faltam('Ire'), faltam('Osogbo')];
-  if (!ire.length && !osogbo.length) return texto;
-  return antesDaPergunta(texto, [`**O livro diz ainda de ${odu}**`, ire.length ? `- No ire: ${ire.join('; ')}.` : '', osogbo.length ? `- No osogbo, como aviso e não como sentença: ${osogbo.join('; ')}.` : ''].filter(Boolean).join('\n'));
+    return `- **${m[1]}${/^osogbo/i.test(m[1]) ? ', aviso e não sentença' : ''}:** ${itens.join('')}`;
+  });
+  return linhas.length ? `**O ire e o osogbo de ${odu}, como está no livro**\n${linhas.join('\n')}` : '';
+}
+
+/** Palavra que aumenta ou enfeita. Se o capítulo não a usa, a frase dela sai. */
+const ENFEITE = /iminente|ferrenh|descarad|sombra|invis[ií]ve|vibra[cç]|energia|egr[eé]gora|presen[cç]a viva|assent\p{L}+[^.!?]{0,40}cabe[cç]a|teimosia/iu;
+function semEnfeite(fala: string, livro: string): string {
+  return fala.split('\n').map((linha) => {
+    if (!ENFEITE.test(linha)) return linha;
+    return (linha.match(/[^.!?]+[.!?]+["”*]*\s*|[^.!?]+$/g) || [linha]).filter((frase) => {
+      const achou = ENFEITE.exec(frase)?.[0];
+      return !achou || livro.toLowerCase().includes(achou.toLowerCase());
+    }).join('').trimEnd();
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export interface PedidoDoOdu {
+  /** Odù da vida: o que saiu na mesa, já escrito. */
+  abertura?: string;
+  /** Leitura do odù: leva o resumo e um itan. */
+  leitura?: boolean;
+  /** Os preceitos são de quem pergunta. */
+  vida?: boolean;
+  ebo?: boolean;
+  pergunta?: string;
+}
+/** Entre títulos parecidos, o que tem mais palavras do pedido. */
+const ditasNoTitulo = (pedido: string, titulo: string) => {
+  const p = new Set(pedido.split(' '));
+  const t = plano(titulo).split(' ');
+  return t.filter((w) => p.has(w)).length / t.length;
+};
+/** O itan que a pessoa pediu pelo nome. Se o livro traz dois com o mesmo nome, vão os dois. */
+function itanPeloNome(itans: Itan[], pedido: string): Itan | undefined {
+  if (!/\b(itans?|historias?)\b/.test(pedido)) return undefined;
+  const melhor = itans.filter((i) => i.titulo && pediu(pedido, i.titulo)).sort((a, b) => ditasNoTitulo(pedido, b.titulo) - ditasNoTitulo(pedido, a.titulo))[0];
+  return melhor && { ...melhor, texto: itans.filter((i) => i.titulo === melhor.titulo).map((i) => i.texto).join('\n\n') };
+}
+function escolhas(livro: string, odu: string, p: PedidoDoOdu) {
+  const semOdu = plano(p.pergunta || '').replace(plano(odu), ' ');
+  const itans = itansDoCapitulo(livro, odu);
+  const itanPedido = itanPeloNome(itans, plano(p.pergunta || ''));
+  // "O homem que fez ebó" é o nome do itan, não um pedido de ebó.
+  const doNome = new Set(plano(itanPedido?.titulo || '').split(' '));
+  const ebo = Boolean(p.ebo) && (!itanPedido || pedeTrabalho(semOdu.split(' ').filter((w) => !doNome.has(w)).join(' ')));
+  const trabalhos = ebo ? trabalhosDoCapitulo(livro, odu) : [];
+  const trabalhoPedido = trabalhos.some((t) => pediu(semOdu, t.titulo));
+  // Capítulo sem trabalho: quem pediu ebó recebe o resumo e o itan, que é onde o livro conta o sacrifício.
+  const leva = (p.leitura || (ebo && !trabalhos.length)) && !itanPedido && !trabalhoPedido;
+  return { itans, trabalhos, itanPedido, trabalhoPedido, leva, ebo };
+}
+
+/** Vai no fim do pedido: diz a quem escreve o que já sai do livro, para ele não recontar de cabeça. */
+export function moldeDoOdu(livro: string, odu: string, p: PedidoDoOdu): string {
+  const { itans, trabalhos, itanPedido, trabalhoPedido, leva, ebo } = escolhas(livro, odu, p);
+  const candidatos = paraEscolher(itans);
+  const fatos = !candidatos.length && itans.length > 0;
+  const doSite = [
+    p.abertura ? 'antes da sua fala: o nome do odù, as oito mãos, as duas colunas, os quatro pontos e o que o livro diz do Ìsẹ̀fá' : '',
+    leva ? 'o ire, o osogbo e o conselho central' : '', leva && candidatos.length ? 'um itan inteiro' : '', leva && fatos ? 'tudo o que o livro diz que aconteceu neste odù' : '', itanPedido ? `o itan "${itanPedido.titulo}" inteiro` : '',
+    p.vida ? 'todos os preceitos' : '', trabalhos.length ? (trabalhoPedido ? 'o trabalho que a pessoa pediu, inteiro' : 'todos os trabalhos') : '',
+  ].filter(Boolean);
+  if (!doSite.length) return '';
+  return `
+
+O QUE O SITE ESCREVE E VOCÊ NÃO (isto vale acima de qualquer outra regra desta conversa)
+Junto da sua fala o site põe, com as palavras do livro: ${doSite.join('; ')}.
+Sua fala é só o que falta: o que ${odu} diz a esta pessoa e à pergunta dela, tirado de "O que ${odu} diz na consulta" e da abertura do capítulo. ${itanPedido || trabalhoPedido ? 'Um parágrafo curto.' : 'De 900 a 2.000 caracteres, em dois a quatro parágrafos.'}
+- NÃO repita nem resuma nada do que o site escreve. NÃO conte itan, nem um pedaço, e não diga o que ele ensina.
+- Diga cada coisa do tamanho que o livro diz. Não aumente ("iminente", "grave"), não fale em sombra, energia, vibração ou força invisível, e não diga que o odù assenta na cabeça de ninguém.
+- ${ebo || p.vida ? 'NÃO feche com pergunta: o site fecha.' : 'Se fechar com pergunta, que seja curta e sobre o que a pessoa contou, sem fazer medo.'}${ebo && !trabalhoPedido ? (trabalhos.length ? `
+- No último parágrafo responda qual ebó fazer: aponte um ou dois destes nomes, como estão escritos, e em uma frase diga para que servem. Nada de material. NOMES: ${trabalhos.filter((t) => !t.assentamento).map((t) => t.titulo).join('; ')}.` : `
+- O capítulo de ${odu} não traz trabalho com receita. Diga isso com franqueza no último parágrafo: o sacrifício que o livro conta neste odù está ${fatos ? 'no que aconteceu neste odù' : 'no itan'}, logo abaixo.`) : ''}${leva && candidatos.length ? `
+- Na última linha, sozinho, escreva só o número do itan que mais serve a esta pessoa, assim: [[ITAN 1]]. ITANS: ${candidatos.map((i, n) => `${n + 1}. ${nomeDoItan(i)}`).join(' | ')}` : ''}`;
+}
+
+const PARA_QUE = 'Para que você quer o ebó: dinheiro, amor, saúde, inimigo ou proteção?';
+/** Junta a fala com o que é do livro. Tudo o que é do livro sai daqui, palavra por palavra. */
+export function montarOdu(texto: string, livro: string, odu: string, p: PedidoDoOdu): string {
+  const { itans, trabalhos, itanPedido, trabalhoPedido, leva, ebo } = escolhas(livro, odu, p);
+  const candidatos = paraEscolher(itans);
+  const escolhido = candidatos[Number(/\[\[?\s*ITAN\s*n?[ºo.]?\s*(\d+)/i.exec(texto)?.[1] || 0) - 1];
+  const fala = semEnfeite(texto.replace(/^.*\[\[?\s*ITAN[^\]\n]*\]?\]?.*$/gim, '').replace(/\n{3,}/g, '\n\n').trim(), livro);
+  // Sem número, ou com um que não existe: o que mais tem a ver com a pergunta e a fala, entre os que cabem.
+  const ditas = new Set(palavrasDe(`${p.pergunta || ''} ${fala}`));
+  const nota = (i: Itan) => palavrasDe(i.titulo).filter((w) => ditas.has(w)).length + (i.titulo ? 1 : 0) + (i.texto.length > 300 ? 1 : 0);
+  const itan = itanPedido || (leva ? escolhido || [...candidatos].sort((a, b) => nota(b) - nota(a))[0] : undefined);
+  const outros = itan ? itans.filter((i) => i.titulo && i.titulo !== itan.titulo && !i.fato).map((i) => i.titulo) : [];
+  const fecho = ebo && trabalhos.length && !trabalhoPedido ? PARA_QUE : p.vida && !ebo && trabalhosDoCapitulo(livro, odu).length ? `Quer ver também os trabalhos do livro? Pergunte: "quais os trabalhos de ${odu}?"` : '';
+  // A pergunta fica sempre no fim: a do site, ou a de quem falou quando o site não tem a dele.
+  const fim = /(?:^|(?<=[.!…”"*]\s*))[^.!?…\n]*\?["”*]*\s*$/.exec(fala);
+  const corpo = fim && fala.slice(0, fim.index).trim() ? fala.slice(0, fim.index).trim() : fala;
+  const pergunta = fecho || (!p.vida && !ebo && fim && corpo !== fala ? fim[0].trim() : '');
+  const base = [
+    p.abertura || '', corpo,
+    leva ? blocoDoResumo(livro, odu) : '',
+    itan ? `**${itan.titulo ? `Itan de ${odu}, como está no livro: ${itan.titulo}` : `Itan de ${odu}, como está no livro`}**\n\n${itan.texto}` : leva && itans.length ? blocoDosFatos(itans, odu) : '',
+    outros.length ? `**Outros itans de ${odu} no livro:** ${outros.join('; ')}. Para ouvir um deles inteiro, escreva a palavra itan, o nome dele e o odù.` : '',
+  ].filter(Boolean).join('\n\n');
+  const comPreceitos = p.vida ? escreverPreceitos(base, livro, odu, ebo) : base;
+  const tudo = ebo ? escreverTrabalhos(comPreceitos, livro, odu, p.pergunta) : comPreceitos;
+  return pergunta ? `${tudo}\n\n${pergunta}` : tudo;
 }

@@ -466,11 +466,12 @@ test("os trabalhos do odù saem todos, e o pedido pelo nome vem inteiro", () => 
     linha("Subtítulo solto", "2. O que Ọ̀yẹ̀kú Ogbè diz na consulta", "• Fala de ensaio."),
     linha("Autor | Tradição | Subtítulo solto", "5. Trabalhos", "Explicação de ensaio: 1. Paz de ensaio. Modo um. 2. Porta de ensaio. Modo dois com pólvora."),
     linha("Ọ̀yẹ̀kú Ogbè (x)", "6. Èṣù de Ọ̀yẹ̀kú Ogbè: Èṣù Fulano", "Carga de ensaio."),
+    linha("Ọ̀yẹ̀kú Ogbè (x)", "3. Itan", "O barco de ensaio. Aqui um homem de ensaio foi viajar. Voltou com ¶ duas canoas."),
     linha("Subtítulo solto", "7. Resumo para a leitura", "• Ire: viagem, casa própria. • Osogbo: prisão, traição. • Conselho: esperar."),
   ].join("\n");
-  const todos = L.escreverTrabalhos(L.completarResumo("Fala da viagem e da traição.\n\nPara quê?", livro, "Ọ̀yẹ̀kú Ogbè"), livro, "Ọ̀yẹ̀kú Ogbè", "qual ebó fazer");
-  for (const t of ["No ire: casa própria.", "sentença: prisão.", "Explicação de ensaio:", "Modo um.", "Modo dois", "Pólvora queima", "Èṣù Fulano."]) assert.ok(todos.includes(t), t);
-  assert.ok(!todos.includes("Carga de ensaio") && todos.endsWith("Para quê?"));
+  const todos = L.montarOdu("Perigo iminente. Fala da viagem.\n\n[[ITAN 1]]", livro, "Ọ̀yẹ̀kú Ogbè", { abertura: "Abertura.", leitura: true, ebo: true, pergunta: "qual ebó fazer" });
+  for (const t of ["Abertura.", "**Ire:** viagem, casa própria.", "sentença:** prisão, traição.", "Itan de Ọ̀yẹ̀kú Ogbè, como está no livro: O barco de ensaio", "duas canoas", "Explicação de ensaio:", "Modo um.", "Modo dois", "Pólvora queima", "Èṣù Fulano."]) assert.ok(todos.includes(t), t);
+  assert.ok(!/Carga de ensaio|iminente|ITAN 1/.test(todos) && todos.endsWith("proteção?"));
   assert.ok(L.escreverTrabalhos("Certo.", livro, "Ọ̀yẹ̀kú Ogbè", "trabalho Exu Fulano Oyeku Ogbe").includes("Carga de ensaio."));
   const comPreceitos = L.escreverPreceitos("Fala.\n\nQuer?", linha("Ọ̀yẹ̀kú Ogbè (x)", "5. Preceitos", "• O awo não come. • Regra dois."), "Ọ̀yẹ̀kú Ogbè");
   assert.match(comPreceitos, /\n- O awo não come\.\n- Regra dois\.\n\nQuer\?$/);

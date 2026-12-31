@@ -5503,6 +5503,7 @@ OBEDEÇA RIGOROSAMENTE O TIPO DE RESPOSTA acima. O que vale é o conteúdo dos t
       trabalhosDe: mesa.trabalhosDe,
       resumoDe: mesa.resumoDe,
       preceitosDe: mesa.preceitosDe,
+      abertura: mesa.abertura,
       pergunta: String(text),
       temperatura: modo === "receita" ? 0.3 : modo === "ensino" ? 0.5 : 0.8,
       maxTokens: modo === "vida" ? 3200 : 5000,

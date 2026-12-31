@@ -114,7 +114,7 @@ const POR_MODO: Record<Modo, string> = {
   ensino: `TIPO DE RESPOSTA: ENSINAR O FUNDAMENTO
 - Responda o que foi perguntado já na primeira frase.
 - Depois ensine com o conteúdo dos trechos do livro: quem é, de onde vem, o que diz, com quem anda, cores, dia, folhas, comidas, itan, preceitos, ire e osogbo; o que houver ali e servir à pergunta. Nome, número e história concretos, nada de generalidade.
-- Se houver um itan, conte: história com começo, meio e fim.
+- Se houver um itan de orixá, conte: história com começo, meio e fim. Itan de odù quem escreve é o site.
 - De 4 a 8 parágrafos curtos. Pode usar negrito nos nomes e lista quando forem muitos itens.
 - Termine com o que isso significa para a vida da pessoa, em duas frases no máximo.`,
   vida: `TIPO DE RESPOSTA: A VIDA DA PESSOA
