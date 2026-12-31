@@ -12,4 +12,5 @@ export { anoDoCicloPessoal } from "../src/oraculos/numerologyEngine";
 export { getBookContext, oracleBookQuestions } from "../serverlib/services/bookContextService";
 export { __useCloudForTests, cloudIngest, cloudPending, cloudPrepare } from "../serverlib/services/ragCloud";
 export { fakeFirestore } from "./fakeFirestore";
-export { eboPeloNumero, ebosPedidos } from "../serverlib/services/bookSubjects";
+export { completarEbos } from "../serverlib/ebos";
+export { eboPeloNumero, ebosPedidos, numerosDoOdu } from "../serverlib/services/bookSubjects";

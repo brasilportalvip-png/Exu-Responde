@@ -9,6 +9,7 @@ import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
 import { perguntaSobreSuicidio } from './services/careService.js';
 import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, eboPeloNumero, ebosDoOdu, ebosPedidos, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres, regraDoEbo } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
+import { completarEbos, finalidadesDoLivro, querTodosOsEbos } from './ebos.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
 
@@ -116,6 +117,8 @@ export interface Mesa {
   /** O que dizer ao Exu sobre o jogo. */
   regra: string;
   rotulo?: string;
+  /** Pediu os ebós deste odù (1 a 16 búzios): a resposta cita todos. */
+  ebosDe?: number;
   /** Perguntou sobre um odù: a resposta ensina, não aconselha. */
   ensina?: boolean;
 }
@@ -139,7 +142,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const abertos = abertosDo(citado.raw);
     const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
     return {
-      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), { query: mensagem, titulo: '', frase: mensagem, take: 5 }, ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
+      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), { query: mensagem, titulo: '', frase: mensagem, take: 5 }, ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true, ...(abertos && querTodosOsEbos(mensagem) ? { ebosDe: abertos } : {}),
       regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.${citado.contagem ? ` ${citado.contagem}` : ''}`,
     };
   }
@@ -177,27 +180,22 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
   };
 }
 
-// Coluna do PDF que se misturou com a do lado: nesses, vale o que foi escrito.
-const FINALIDADE_MISTURADA = /\b(um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|\d+)\s+(gal(o|inha)|pombo|pre[aá]|frang|pint|peix|coco|velas?\b|ovos?\b|obi|pedaç|prato|folha|cabr|bode|carneir|akuk|quiab|pano|garraf|pena|cabaç|alguid|inhame|bol|filhote|pomada|galho)|\((de|a|um|indicad)\b|água de|saquinho|caderno|dando-lhe|andar sempre|pessoa sente|com uma língua|com o igbá|mata;|(^|\s)(para|por|de|um|uma|o|a|e|com|da|do|no|na|em)$/i;
-
 /** "Para que serve" dos ebós numerados sai com as palavras do livro, não com as de quem escreve. */
 export function finalidadeDoLivro(texto: string, livro: string): string {
-  const doLivro = new Map<string, string>();
-  for (const trecho of livro.split('\n').filter((l) => /\d+º Odu/.test(l))) {
-    for (const m of trecho.matchAll(/(?<!\d)(\d{1,3}) — ([^|]{3,90}?) \|/g)) if (!FINALIDADE_MISTURADA.test(m[2].trim())) doLivro.set(m[1], m[2].trim().replace(/^eb[oó] (em|de) .*? (para .+)$/i, '$2'));
-  }
+  const doLivro = finalidadesDoLivro(livro);
   if (!doLivro.size) return texto;
-  let atual: string | undefined;
+  let atual: number | undefined;
   return texto.split('\n').map((linha) => {
-    const serve = /^(.*?para que serve\s*(?:\*\*)?\s*:?\s*(?:\*\*)?\s*)(\S.*)$/i.exec(linha);
+    // O começo fica; as marcas de negrito ou itálico em volta de "para que serve" são refeitas, para não sobrar asterisco na tela.
+    const serve = /^(\s*(?:[*•-]\s+|\d+[.)]\s+)?)(.*?)[*_]*para que serve[\s*_:]*(\S.*)$/i.exec(linha);
     // O número só vale no título do trabalho, não no meio de uma explicação.
     const titulo = /^[\s#*•\d.)-]{0,8}eb[oó]\s*(?:n[º°o.]{1,2}\s*)?(\d{1,3})\b/i.exec(linha);
-    if (titulo) atual = titulo[1];
+    if (titulo) atual = Number(titulo[1]);
     else if (!serve && /^\s*(#{1,4}\s|\*\*[^*:]+\*\*\s*$)/.test(linha)) atual = undefined;
     const certa = serve && atual ? doLivro.get(atual) : undefined;
     if (!serve || !certa) return linha;
     atual = undefined;
-    return `${serve[1]}${certa[0].toUpperCase()}${certa.slice(1)}.`;
+    return `${serve[1]}${serve[2]}**Para que serve:** ${certa[0].toUpperCase()}${certa.slice(1)}.`;
   }).join('\n');
 }
 
@@ -210,6 +208,7 @@ export async function lerComLivro(p: {
   pedido: string;
   perguntas: BookQuestion[];
   pecas?: Peca[];
+  ebosDe?: number;
   maxTokens?: number;
   temperatura?: number;
   inicio: number;
@@ -236,5 +235,6 @@ Escreva agora só a continuação, com a mesma voz e em texto corrido, sem sauda
     faltam = pecasQueFaltam(texto, pecas);
   }
   texto = finalidadeDoLivro(texto, livro);
+  if (p.ebosDe) texto = completarEbos(texto, livro, p.ebosDe);
   return faltam.length ? `${texto}\n\nNa mesa também saiu: ${faltam.map((f) => f.titulo).join('; ')}.` : texto;
 }

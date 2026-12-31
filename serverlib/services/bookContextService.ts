@@ -275,7 +275,7 @@ async function sectionPassages(hits: RagSearchHit[], q: BookQuestion): Promise<P
   const ordem = (h: { chapter: string }) => Number(/^(\d+)º/.exec(h.chapter)?.[1] || 0);
   const longe = (h: { chapter: string }) => Math.abs(ordem(h) - (numero || 0));
   const vizinho = numero ? hits.filter(ordem).sort((a, b) => longe(a) - longe(b))[0] : undefined;
-  if (vizinho) radius = 14 + 11 * longe(vizinho);
+  if (vizinho) radius = 18 + 11 * longe(vizinho);
   const found = hits.find((h) => chapter.test(h.chapter) && start.test(h.section)) || hits.find((h) => chapter.test(h.chapter)) || vizinho;
   if (!found) return pickPassages(hits, { ...q, take: 1 });
   const index = Number(/_c(\d+)$/.exec(found.chunkId)?.[1] || 0);
