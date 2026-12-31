@@ -90,7 +90,7 @@ export const ebosDoOdu = (abertos: number): BookQuestion => ({
   names: [TITULOS_DOS_ODUS[abertos]],
   // Os dezesseis capítulos vêm um atrás do outro: se a busca achar o vizinho, chega-se a este.
   wholeSection: { chapter: new RegExp(`^${abertos}º Odu`, 'i'), start: /./, numero: abertos },
-  take: 6,
+  take: 10, // o maior dos dezesseis capítulos cabe inteiro
 });
 
 /** O livro numera 666 ebós, um odù depois do outro: aqui, o primeiro de cada odù (de 1 a 16 búzios). */
@@ -106,6 +106,10 @@ export function ebosPedidos(message: string): number[] {
   const ditos = (EBO_COM_NUMERO.exec(f) || SO_O_NUMERO.exec(f))?.[1].match(/\d+/g) || [];
   return [...new Set(ditos.map(Number))].filter((n) => n >= 1 && n <= 666).slice(0, 3);
 }
+
+/** Todos os ebós deste odù (de 1 a 16 búzios), na ordem do livro. O ebó 1 serve em qualquer odù e fica fora. */
+export const numerosDoOdu = (abertos: number) =>
+  Array.from({ length: (PRIMEIRO_EBO[abertos] ?? 667) - PRIMEIRO_EBO[abertos - 1] }, (_, i) => PRIMEIRO_EBO[abertos - 1] + i).filter((n) => n > 1);
 
 const oduDoEbo = (n: number) => PRIMEIRO_EBO.filter((primeiro) => primeiro <= n).length;
 

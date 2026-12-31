@@ -366,7 +366,7 @@ test("Exu abre o capítulo pedido, o verbete do sonho e o ensino dos dezesseis f
 test("Para que serve o ebó numerado: vale a palavra do livro", () => {
   const livro = `1. [Livro | 7º Odu: Odi Meji › Abertura | p. 1]: "Nº — Para quê | O que se faz 248 — problemas conjugais | uma galinha 249 — evitar uma ação judicial dois preás para Exu (de | criação) 251 — ebó em Odi Meji para o bem | três frangos"`;
   const escrito = "Ebó 248: Problemas no lar\n• Para que serve: Reatar laços desgastados.\n• Material: 1 galinha.\n\n**Ebó nº 251**\n**Para que serve:** Trazer estabilidade.\n\nEbó 249: Justiça\n• Para que serve: Evitar ação na justiça.\n\n**Banho de Oxum**\n**Para que serve:** adoçar.";
-  const saiu = "Ebó 248: Problemas no lar\n• Para que serve: Problemas conjugais.\n• Material: 1 galinha.\n\n**Ebó nº 251**\n**Para que serve:** Para o bem.\n\nEbó 249: Justiça\n• Para que serve: Evitar ação na justiça.\n\n**Banho de Oxum**\n**Para que serve:** adoçar.";
+  const saiu = "Ebó 248: Problemas no lar\n• **Para que serve:** Problemas conjugais.\n• Material: 1 galinha.\n\n**Ebó nº 251**\n**Para que serve:** Para o bem.\n\nEbó 249: Justiça\n• Para que serve: Evitar ação na justiça.\n\n**Banho de Oxum**\n**Para que serve:** adoçar.";
   assert.equal(L.finalidadeDoLivro(escrito, livro), saiu);
   assert.equal(L.finalidadeDoLivro(escrito, ""), escrito);
 });
@@ -409,4 +409,22 @@ test("Ebó pedido pelo número abre aquele ebó, sem jogo", () => {
   const m = L.abrirMesa("ebó 268 passo a passo", natal, FUSO);
   assert.equal(m.pecas.length, 0);
   assert.match(m.regra, /Nenhum jogo foi feito[\s\S]*268 \(odù Odi Meji\)/);
+});
+
+test("a lista dos ebós do odù sai inteira, na ordem, e sem asterisco solto", () => {
+  const livro = `1. [Livro | 7º Odu: Odi Meji | p. 1]: "246 — amuleto de proteção | folhas 248 — problemas conjugais | uma galinha 252 — segurança da casa | folhas secas 281 — recuperar um doente | um coco"`;
+  const escrito = "Òdí fala da cova.\n\n**Ebó 248**\n* *Para que serve:* Reatar laços.\n\n**O livro traz ainda:**\n* Ebó 245: Graça de um Egum.\n* Ebó 254: Dinheiro.\n\nQual deles toca você?";
+  const saiu = L.completarEbos(L.finalidadeDoLivro(escrito, livro), livro, 7);
+  assert.ok(saiu.includes('* **Para que serve:** Problemas conjugais.'));
+  const citados = [...saiu.matchAll(/Ebó (\d+)/g)].map((m) => Number(m[1]));
+  assert.deepEqual([...new Set(citados)].sort((a, b) => a - b), Array.from({ length: 37 }, (_, i) => 245 + i));
+  assert.deepEqual(citados.slice(1), [...citados.slice(1)].sort((a, b) => a - b));
+  assert.ok(saiu.includes('- Ebó 252: Segurança da casa.'));
+  assert.equal(saiu.endsWith('\n\nQual deles toca você?'), true);
+  assert.equal(L.completarEbos(saiu, livro, 7), saiu);
+  assert.match(L.completarEbos('Òdí fala da cova.\n\nQual deles toca você?', livro, 7), /^Òdí fala da cova\.\n\n\*\*O livro traz ainda\*\*\n- Ebó 245: Alcançar[\s\S]*\n\nQual deles toca você\?$/);
+  const todos = Array.from({ length: 16 }, (_, i) => L.numerosDoOdu(i + 1)).flat();
+  assert.deepEqual(todos, Array.from({ length: 665 }, (_, i) => i + 2));
+  assert.equal(L.abrirMesa('me fala do odu odi e seu ebo', natal, 'America/Sao_Paulo').ebosDe, 7);
+  for (const q of ['qual ebó do odu odi para dinheiro?', 'me fala do odu odi']) assert.equal(L.abrirMesa(q, natal, 'America/Sao_Paulo').ebosDe, undefined, q);
 });
