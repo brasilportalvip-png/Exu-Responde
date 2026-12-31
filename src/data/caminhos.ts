@@ -96,10 +96,23 @@ const DE_VOLTA: Record<Tema, string> = {
 };
 
 const horaDo = (agora: Date) => (agora.getHours() < 5 ? 'Boa madrugada' : agora.getHours() < 12 ? 'Bom dia' : agora.getHours() < 18 ? 'Boa tarde' : 'Boa noite');
-const primeiroNome = (nome?: string) => (nome || '').trim().split(/\s+/)[0] || '';
+/** "flavio costa" no cadastro vira "Flavio" na fala de Exu. */
+export const primeiroNome = (nome?: string) => { const n = (nome || '').trim().split(/\s+/)[0] || ''; return n === n.toLowerCase() || n === n.toUpperCase() ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : n; };
 const faz = (dias: number) => (dias <= 0 ? 'Hoje mesmo' : dias === 1 ? 'Ontem' : dias < 30 ? `Faz ${dias} dias que` : dias < 60 ? 'Faz um mês que' : `Faz ${Math.floor(dias / 30)} meses que`);
 const encurta = (t: string, n = 110) => { const l = t.replace(/\s+/g, ' ').trim(); return l.length <= n ? l : `${l.slice(0, n).replace(/\s+\S*$/, '')}…`; };
 const diaCivil = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / 864e5);
+/** Cada pergunta com a sua resposta é uma conversa, e as duas são excluídas juntas. A chave é o número da primeira mensagem. */
+export function conversasDe(mensagens: ChatMessage[]): Array<{ chave: string; quando: string; ids: string[] }> {
+  const lista: Array<{ chave: string; quando: string; ids: string[]; aberta: boolean }> = [];
+  for (const m of mensagens) {
+    if (m.id.startsWith('exu_welcome')) { if (lista.length) lista[lista.length - 1].aberta = false; continue; }
+    const fim = lista[lista.length - 1];
+    if (m.sender === 'exu' && fim?.aberta) fim.ids.push(m.id);
+    else lista.push({ chave: m.id, quando: m.timestamp, ids: [m.id], aberta: m.sender === 'user' });
+  }
+  return lista;
+}
+
 export const ultimaPergunta = (mensagens: ChatMessage[]) => [...mensagens].reverse().find((m) => m.sender === 'user' && m.text.trim().length > 12);
 
 export const chamadoDaPorta = (agora = new Date()) =>

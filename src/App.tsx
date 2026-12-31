@@ -24,11 +24,12 @@ import { SpecialOrderReturn } from "./components/SpecialTarotPlan";
 import AdminPanel from "./components/AdminPanel";
 import { TextoDeExu } from "./components/TextoDeExu";
 import { BookOffer } from "./components/BookOffer";
+import { ExcluirConversas, type QuaisConversas } from "./components/ExcluirConversas";
 import { JanelaAgrado } from "./components/JanelaAgrado";
 import { PrimeiraPalavra } from "./components/PrimeiraPalavra";
 import { CaminhosDaConversa } from "./components/CaminhosDaConversa";
 import { EsperaDeExu, prepararEspera } from "./components/EsperaDeExu";
-import { saudacaoDeExu, temaDe, ultimaPergunta, horaDeAcolher } from "./data/caminhos";
+import { conversasDe, primeiroNome, saudacaoDeExu, temaDe, ultimaPergunta, horaDeAcolher } from "./data/caminhos";
 import { RecadosDeExu } from "./components/RecadosDeExu";
 import LegalModal, { LegalTab } from "./components/LegalModal";
 
@@ -47,6 +48,7 @@ type ChatApiResult = {
   code?: string;
   refunded?: boolean;
   alreadyProcessed?: boolean;
+  userMessage?: ChatMessage;
   exuMessage?: ChatMessage;
   xpAwarded?: number;
 };
@@ -87,6 +89,9 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState("");
   const [loading, setLoading] = useState(false);
+/** Janela de excluir: vazia escolhe entre novas, antigas e todas; com chave, é uma conversa só. */
+const [excluir, setExcluir] = useState<{ uma?: string } | null>(null);
+const [temMais, setTemMais] = useState(false);
 const [favorites, setFavorites] = useState<string[]>([]);
 const [consultationType, setConsultationType] = useState<"comum" | "outros" | "completa">("comum");
 
@@ -132,6 +137,8 @@ const SESSION_KEY = "exu_responde_chat_session";
   };
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  /** Excluir uma conversa do meio não leva a tela para o fim. */
+  const semRolar = useRef(false);
   const lastMessageRef = useRef<HTMLDivElement>(null);
   const sendingRef = useRef(false);
   const requestRef = useRef<AbortController | null>(null);
@@ -233,11 +240,8 @@ const SESSION_KEY = "exu_responde_chat_session";
           Array.isArray(profileData.chats) &&
           profileData.chats.length > 0
         ) {
-          // Garante IDs únicos para evitar chaves duplicadas no React
-          const sanitized = profileData.chats.map((c, i) => ({
-            ...c,
-            id: c.id ? `${c.id}_${i}` : `chat_${Date.now()}_${i}`
-          }));
+          // O número da mensagem é o do banco: é por ele que a pessoa exclui uma conversa.
+          const sanitized = profileData.chats.map((c, i) => ({ ...c, id: c.id || `chat_${Date.now()}_${i}` }));
           receber(restoredUser, sanitized);
         } else {
           receber(restoredUser);
@@ -267,6 +271,7 @@ const SESSION_KEY = "exu_responde_chat_session";
 
   // Set default initial greeting if chat is fresh
   const receber = (currentUser: UserProfile, conversa: ChatMessage[] = []) => {
+    setTemMais(conversa.length >= 200);
     const ultima = conversa[conversa.length - 1];
     if (ultima && Date.now() - new Date(ultima.timestamp).getTime() < NOVA_VISITA_MS) { setMessages(conversa); return; }
     setMessages([
@@ -285,6 +290,7 @@ const SESSION_KEY = "exu_responde_chat_session";
   useEffect(() => {
     const container = chatContainerRef.current;
     const lastMessage = messages[messages.length - 1];
+    if (semRolar.current) { semRolar.current = false; return; }
     if (!container || !lastMessage) return;
     const frame = requestAnimationFrame(() => {
       if (lastMessage.sender === "exu" && lastMessageRef.current) {
@@ -345,7 +351,7 @@ const SESSION_KEY = "exu_responde_chat_session";
       ) {
         const sanitized = profileData.chats.map((c, i) => ({
           ...c,
-          id: c.id ? `${c.id}_${i}` : `chat_${Date.now()}_${i}`
+          id: c.id || `chat_${Date.now()}_${i}`
         }));
         receber(loggedInUser, sanitized);
       } else {
@@ -535,7 +541,7 @@ const SESSION_KEY = "exu_responde_chat_session";
             item.id !== `err_${consultation.key}` &&
             item.id !== answer.id &&
             !(item.sender === "exu" && item.timestamp === answer.timestamp && item.text === answer.text)
-          ),
+          ).map(item => item.id === `usr_${consultation.key}` && data.userMessage?.id ? { ...item, id: data.userMessage.id } : item),
           answer,
         ]);
         clearPending();
@@ -583,6 +589,29 @@ const SESSION_KEY = "exu_responde_chat_session";
       utterance.pitch = 0.8; // Deep authoritative tone representing destiny
       window.speechSynthesis.speak(utterance);
     }
+  };
+
+  const conversas = conversasDe(messages);
+  const excluirConversas = async (chaves: string[], quais: QuaisConversas) => {
+    const ids = conversas.filter((c) => chaves.includes(c.chave)).flatMap((c) => c.ids);
+    const guardadas = ids.filter((id) => !/^(usr|err|exu|chat)_/.test(id));
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const pedidos = quais === "todas" ? [{ todas: true }] : quais === "antigas" ? [{ antesDe: hoje.toISOString() }]
+      : Array.from({ length: Math.ceil(guardadas.length / 400) }, (_, i) => ({ ids: guardadas.slice(i * 400, i * 400 + 400) }));
+    const token = await auth.currentUser?.getIdToken();
+    for (const pedido of pedidos) {
+      const resposta = await apiFetch("/api/user/messages/delete", { method: "POST", token, body: JSON.stringify(pedido) });
+      const dados = await parseApiResponse<{ success?: boolean; error?: string }>(resposta);
+      if (!resposta.ok || !dados.success) throw new Error(dados.error || "Não foi possível excluir agora. Tente de novo.");
+    }
+    const ficam = messages.filter((m) => !ids.includes(m.id) && !m.id.startsWith("exu_welcome"));
+    const saudacao = messages.find((m) => m.id.startsWith("exu_welcome"));
+    if (!user) return;
+    semRolar.current = ficam.length > 0;
+    // A saudação que citava a conversa excluída é refeita no lugar.
+    if (saudacao) setMessages(messages.filter((m) => !ids.includes(m.id)).map((m) => (m === saudacao ? { ...m, text: saudacaoDeExu(user, ficam) } : m)));
+    else receber(user, ficam);
+    if (quais === "antigas" || quais === "todas") setTemMais(false);
   };
 
   // A estrela fica guardada neste aparelho, por conta. A hora da resposta é a marca: não muda ao recarregar.
@@ -946,8 +975,14 @@ const SESSION_KEY = "exu_responde_chat_session";
 
                       {/* Info line */}
                       <div className="mt-2 text-sm font-mono text-zinc-300 uppercase tracking-wide flex items-center justify-end gap-1.5 selection:bg-transparent">
-                        <span>{new Date(msg.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span>{new Date(msg.timestamp).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
                         
+
+{!loading && !pendingConsultation && conversas.some((c) => c.ids[c.ids.length - 1] === msg.id) && (
+  <button type="button" onClick={() => setExcluir({ uma: conversas.find((c) => c.ids.includes(msg.id))!.chave })} className="order-last inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 font-sans text-base font-bold normal-case tracking-normal text-white underline decoration-white/40 underline-offset-4 hover:bg-black/40 cursor-pointer">
+    <Trash2 className="h-4 w-4" /> Excluir
+  </button>
+)}
 
 {msg.id !== "exu_welcome" && isExu && (
   <>
@@ -1110,11 +1145,16 @@ const SESSION_KEY = "exu_responde_chat_session";
               </button>
             </form>
 
-            <div className="flex flex-wrap items-center justify-between text-sm text-zinc-300 mt-2 px-1 select-none gap-x-4 gap-y-1">
+            <div className="mt-1 flex items-center justify-between gap-3 px-1 text-sm leading-tight text-zinc-300 select-none sm:flex-wrap">
               <div className="flex items-center gap-2">
                 
                 <span className="text-yellow-400">Cada consulta usa 5 créditos</span>
               </div>
+              {user && conversas.length > 0 && (
+                <button type="button" onClick={() => setExcluir({})} disabled={loading || Boolean(pendingConsultation)} className="inline-flex shrink-0 min-h-[44px] items-center gap-1.5 text-base font-bold text-white underline decoration-white/40 underline-offset-4 hover:text-yellow-400 disabled:opacity-50 cursor-pointer">
+                  <Trash2 className="h-4 w-4" /> Excluir conversas
+                </button>
+              )}
               <div className="hidden items-center gap-2 text-zinc-300 sm:flex">
                 <button
                   type="button"
@@ -1381,7 +1421,8 @@ const SESSION_KEY = "exu_responde_chat_session";
         onAgrado={abrirAgrado}
         onRecarga={() => setActiveModal("credits")}
       />
-      {agradoAberto && <JanelaAgrado nome={user?.name?.trim().split(/\s+/)[0] ?? ""} tema={assunto} onFechar={fecharAgrado} />}
+      {excluir && <ExcluirConversas conversas={conversas} uma={excluir.uma} temMais={temMais} onFechar={() => setExcluir(null)} onExcluir={excluirConversas} />}
+      {agradoAberto && <JanelaAgrado nome={primeiroNome(user?.name)} tema={assunto} onFechar={fecharAgrado} />}
 
       {/* Volta do Mercado Pago do Plano Especial: envio do comprovante no WhatsApp */}
       <SpecialOrderReturn />

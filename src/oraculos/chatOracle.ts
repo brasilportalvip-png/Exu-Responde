@@ -37,7 +37,29 @@ const BUZIOS_NAMES: ReadonlyArray<[number, string[]]> = [
   [14, ['ika']], [15, ['obeogunda', 'obe ogunda']], [16, ['alafia', 'alaafia']],
 ];
 
-export interface AskedOdu { name: string; raw: OracleRawResult }
+const CARDINAIS = ['', 'um', 'dois', 'tres', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis'];
+const ORDINAIS = ['', '', 'segundo', 'terceiro', 'quarto', 'quinto', 'sexto', 'setimo', 'oitavo', 'nono', 'decimo', 'decimo primeiro', 'decimo segundo', 'decimo terceiro', 'decimo quarto', 'decimo quinto', 'decimo sexto'];
+const NUMERO = `(\\d{1,2}(?=[oa]? )|${[...ORDINAIS, ...CARDINAIS].filter(Boolean).sort((a, b) => b.length - a.length).join('|')})[oa]?`;
+const PELO_NUMERO = [new RegExp(` odu (?:de )?(?:numero |num |n |no )?${NUMERO} `), new RegExp(` ${NUMERO} odu `), new RegExp(` ${NUMERO} (?:buzios )?abertos `)];
+
+/** "Odu 7", "7º odu", "sete búzios abertos": o número de 1 a 16 que a pessoa disse. */
+function numeroDoOdu(text: string): number | undefined {
+  for (const rx of PELO_NUMERO) {
+    const dito = rx.exec(text)?.[1];
+    // "Me fala de um odù" não é o odù de número 1.
+    if (!dito || (dito === 'um' && rx === PELO_NUMERO[1])) continue;
+    const n = /^\d/.test(dito) ? Number(dito) : Math.max(CARDINAIS.indexOf(dito), ORDINAIS.indexOf(dito));
+    if (n >= 1 && n <= 16) return n;
+  }
+  return undefined;
+}
+
+export interface AskedOdu {
+  name: string;
+  raw: OracleRawResult;
+  /** Pediu pelo número: o que explicar sobre as duas contagens do livro. */
+  contagem?: string;
+}
 
 /** Odù que a pessoa citou: "Òdí Méjì", "oyeku irosun", "o que é Obará?", "fala do odù Ogbè". */
 export function namedOdu(message: string): AskedOdu | undefined {
@@ -53,6 +75,19 @@ export function namedOdu(message: string): AskedOdu | undefined {
   }
   const single = IFA_ODUS.findIndex((o) => text.includes(` odu ${plain(o.name)} `));
   if (single >= 0) return { name: ifaOdu(single, single).name, raw: { ifa: ifaOdu(single, single) } };
+  const n = numeroDoOdu(text);
+  if (n) {
+    // O livro tem duas contagens: búzios abertos no jogo (que numera os ebós) e ordem de chegada de Ifá.
+    const buzios = MERINDILOGUN_ODUS[n].name;
+    const ifa = ifaOdu(n - 1, n - 1);
+    const deIfa = /\b(ifa|ordem de chegada|opele)\b/.test(text);
+    const name = deIfa ? ifa.name : buzios;
+    return {
+      name,
+      raw: deIfa ? { ifa } : { buzios: { openCount: n, oduName: buzios } as BuziosResult },
+      contagem: `A pessoa pediu pelo número ${n}. Pelos búzios abertos, que é como o livro numera o jogo e os ebós, o ${n} é ${buzios}; na ordem de chegada de Ifá, o ${n}º é ${ifa.name}. Diga essa diferença em uma frase e ensine ${name}, do começo ao fim. Uma lista do livro, de outra casa, troca alguns números: siga esta contagem.`,
+    };
+  }
   return undefined;
 }
 

@@ -4,7 +4,7 @@ export { ligarBanco } from "../serverlib/_firebaseAdmin";
 export { isCrisisMessage, perguntaSobreSuicidio } from "../serverlib/services/careService";
 export { AGRADO_AVISO, AGRADOS, agradosPara, escolherRecado, proximoRecado, RECADOS } from "../src/data/recadosDeExu";
 export { LIVRO, LIVRO_PARTES } from "../src/data/livro";
-export { continuacoes, esperaDe, horaDeAcolher, chamadoDaPorta, palavraDaPorta, JOGOS, saudacaoDeExu, temaDe } from "../src/data/caminhos";
+export { continuacoes, conversasDe, esperaDe, horaDeAcolher, chamadoDaPorta, palavraDaPorta, JOGOS, saudacaoDeExu, temaDe } from "../src/data/caminhos";
 export { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from "../serverlib/presenca";
 export { requestedOracle } from "../src/oraculos/chatOracle";
 export { comBarras, diaEscrito } from "../src/components/PrimeiraPalavra";
