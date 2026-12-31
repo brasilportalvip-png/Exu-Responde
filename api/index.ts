@@ -5385,7 +5385,7 @@ switch (detectedIntent.theme) {
 }
 
 // O que a pessoa quer decide a resposta: jogo inteiro, receita do livro, ensino ou a vida dela.
-const modo = modoDaResposta(String(text), Boolean(mesa.raw), mesa.ensina);
+const modo = mesa.modo ?? modoDaResposta(String(text), Boolean(mesa.raw), mesa.ensina);
 // Quem pede ebó ou fundamento quer o conteúdo: a orientação por assunto é para quem conta a vida.
 if (modo === "receita" || modo === "ensino") themeDirectives = "";
 
@@ -5501,6 +5501,8 @@ OBEDEÇA RIGOROSAMENTE O TIPO DE RESPOSTA acima. O que vale é o conteúdo dos t
       pecas: mesa.pecas,
       ebosDe: mesa.ebosDe,
       trabalhosDe: mesa.trabalhosDe,
+      resumoDe: mesa.resumoDe,
+      pergunta: String(text),
       temperatura: modo === "receita" ? 0.3 : modo === "ensino" ? 0.5 : 0.8,
       maxTokens: modo === "vida" ? 3200 : 5000,
       inicio: comeco,

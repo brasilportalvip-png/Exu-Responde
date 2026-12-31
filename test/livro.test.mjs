@@ -454,8 +454,23 @@ test("O capítulo do odù chega inteiro, e nenhum trabalho dele fica de fora", a
   for (let i = 0; i < 50; i++) if ((await L.cloudPrepare()).done) break;
   const livro = await L.getBookContext(L.oracleBookQuestions({ ifa: L.ifaOdu(4, 11) }, ""));
   for (const t of ["Reza de ensaio", "Nasceu a coisa", "Amuleto de defesa", "pano vermelho"]) assert.ok(livro.includes(t), t);
-  assert.match(L.completarTrabalhos("Leitura dele.\n\nO que você teme?", livro, "Ìrosùn Òtúrúpọ̀n"), /Amuleto de defesa[\s\S]*pano vermelho[\s\S]*O que você teme\?$/);
+  assert.match(L.escreverTrabalhos("Leitura dele.\n\nO que você teme?", livro, "Ìrosùn Òtúrúpọ̀n"), /Amuleto de defesa[\s\S]*pano vermelho[\s\S]*O que você teme\?$/);
   const carta = await L.getBookContext(L.oracleBookQuestions({ baralhoCigano: { cards: [{ card: { number: 4, name: "A Casa" } }] } }, ""));
   assert.ok(carta.includes("Sentido de ensaio da casa") && !carta.includes("ensaio da raposa"));
   L.__useCloudForTests(null);
+});
+
+test("os trabalhos do odù saem todos, e o pedido pelo nome vem inteiro", () => {
+  const linha = (cap, secao, texto) => `1. [Livro | ${cap} › ${secao} | p. 1]: "${texto}"`;
+  const livro = [
+    linha("Subtítulo solto", "2. O que Ọ̀yẹ̀kú Ogbè diz na consulta", "• Fala de ensaio."),
+    linha("Autor | Tradição | Subtítulo solto", "5. Trabalhos", "Explicação de ensaio: 1. Paz de ensaio. Modo um. 2. Porta de ensaio. Modo dois com pólvora."),
+    linha("Ọ̀yẹ̀kú Ogbè (x)", "6. Èṣù de Ọ̀yẹ̀kú Ogbè: Èṣù Fulano", "Carga de ensaio."),
+    linha("Subtítulo solto", "7. Resumo para a leitura", "• Ire: viagem, casa própria. • Osogbo: prisão, traição. • Conselho: esperar."),
+  ].join("\n");
+  const todos = L.escreverTrabalhos(L.completarResumo("Fala da viagem e da traição.\n\nPara quê?", livro, "Ọ̀yẹ̀kú Ogbè"), livro, "Ọ̀yẹ̀kú Ogbè", "qual ebó fazer");
+  for (const t of ["No ire: casa própria.", "sentença: prisão.", "Explicação de ensaio:", "Modo um.", "Modo dois", "Pólvora queima", "Èṣù Fulano."]) assert.ok(todos.includes(t), t);
+  assert.ok(!todos.includes("Carga de ensaio") && todos.endsWith("Para quê?"));
+  assert.ok(L.escreverTrabalhos("Certo.", livro, "Ọ̀yẹ̀kú Ogbè", "trabalho Exu Fulano Oyeku Ogbe").includes("Carga de ensaio."));
+  assert.ok(L.pedeTrabalho("qual ebó fazer?") && !L.pedeTrabalho("vou arrumar trabalho? joga ifá") && !L.pedeTrabalho("me ensina a reza de Osa Meji"));
 });

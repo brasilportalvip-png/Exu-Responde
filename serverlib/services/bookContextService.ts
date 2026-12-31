@@ -521,8 +521,10 @@ export async function getBookContext(questions: BookQuestion[], correlationId?: 
   if (questions.length === 0 || (!isCloudBrain() && loadCatalog().length === 0)) return '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    // O capítulo inteiro do odù abre a lista, na ordem do livro: trecho achado antes embaralharia os trabalhos.
+    const emOrdem = [...questions.filter((q) => q.inteiro), ...questions.filter((q) => !q.inteiro)];
     const found = await Promise.race([
-      Promise.all(questions.map(async (q) => {
+      Promise.all(emOrdem.map(async (q) => {
           if (q.titulo || q.frase) return titlePassages(q);
           if (q.sonho) return dreamPassages(q);
           const { hits: achados } = await search(q.query, q.wholeChapter || q.wholeSection ? 60 : 20);
