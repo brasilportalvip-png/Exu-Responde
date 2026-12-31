@@ -61,9 +61,15 @@ export interface AskedOdu {
   contagem?: string;
 }
 
+export const PEDE_ITAN = /\bitans?\b/;
 /** Odù que a pessoa citou: "Òdí Méjì", "oyeku irosun", "o que é Obará?", "fala do odù Ogbè". */
 export function namedOdu(message: string): AskedOdu | undefined {
   const text = ` ${plain(message)} `;
+  if (PEDE_ITAN.test(text)) {
+    // "itan Fulano visita Ọ̀bàrà Ògúndá Ọ̀bàrà": o nome do itan pode citar outro odù. O dele é o último dito.
+    const ditos = [...ODU_BY_NAME].map(([name, odu]) => ({ name, odu, fim: text.lastIndexOf(` ${name} `) + name.length })).filter((d) => text.includes(` ${d.name} `)).sort((a, b) => b.fim - a.fim || b.name.length - a.name.length);
+    if (ditos.length) return { name: ditos[0].odu.name, raw: { ifa: ditos[0].odu } };
+  }
   for (const [name, odu] of ODU_BY_NAME) if (text.includes(` ${name} `)) return { name: odu.name, raw: { ifa: odu } };
   const explains = /\b(o que (e|significa|quer dizer|diz)|fal[ae]|quem e|expli\w+|sobre|ensin\w+|ebos?|trabalhos?|oferendas?|banhos?|rezas?|itans?|preceitos?|proibic\w+|filh[oa]s?|conselhos?)\b/.test(text);
   // "Odi" sozinho, ou "Exu, Obará?", também é pergunta sobre o odù.

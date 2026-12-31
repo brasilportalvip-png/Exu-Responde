@@ -1,7 +1,7 @@
 /** Toda leitura do Exu passa por aqui: lê o livro da casa, escreve inteira e confere se nada do jogo ficou de fora. */
 import type { GoogleGenAI } from '@google/genai';
 import { METHOD_NOTES } from '../src/oraculos/methodNotes.js';
-import { drawForChat, namedOdu, requestedOracle, type ChatDraw } from '../src/oraculos/chatOracle.js';
+import { drawForChat, namedOdu, PEDE_ITAN, requestedOracle, type ChatDraw } from '../src/oraculos/chatOracle.js';
 import type { NatalData, OracleRawResult } from '../src/types/spiritual.js';
 import { oracleBookQuestions, requireBookContext, type BookQuestion } from './services/bookContextService.js';
 import { citadosNoLivro, receitaPara } from './citados.js';
@@ -9,7 +9,7 @@ import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
 import { perguntaSobreSuicidio } from './services/careService.js';
 import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, eboPeloNumero, ebosDoOdu, ebosPedidos, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres, regraDoEbo } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
-import { completarResumo, ENTRADAS_DO_ODU_DA_VIDA, escreverPreceitos, escreverTrabalhos, FIEL_AO_ODU, mesaDoOduDaVida, pedeOduDaVida, pedeTrabalho, REGRA_DO_OPELE, REGRA_DOS_TRABALHOS } from './odu.js';
+import { ENTRADAS_DO_ODU_DA_VIDA, FIEL_AO_ODU, mesaDoOduDaVida, moldeDoOdu, montarOdu, pedeOduDaVida, pedeTrabalho, REGRA_DO_OPELE, type PedidoDoOdu } from './odu.js';
 import type { OmoOdu } from '../src/oraculos/omoOdu.js';
 import { completarEbos, finalidadesDoLivro, querTodosOsEbos } from './ebos.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
@@ -126,6 +126,8 @@ export interface Mesa {
   /** O ire e o osogbo deste odù saem inteiros. */
   resumoDe?: string;
   preceitosDe?: string;
+  /** O que saiu no odù da vida, já escrito pelo site. */
+  abertura?: string;
   /** Quando a mesa já sabe o tipo de resposta. */
   modo?: 'ensino';
   /** Perguntou sobre um odù: a resposta ensina, não aconselha. */
@@ -149,17 +151,17 @@ export const querOduDaVida = (mensagem: string) => pedeOduDaVida(mensagem) && !n
 export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: string, daVida?: { odu: OmoOdu; novo: boolean }): Mesa {
   const querEbo = pedeTrabalho(mensagem);
   if (daVida) {
-    const { ifa, regra } = mesaDoOduDaVida(daVida, fuso);
+    const { ifa, regra, abertura } = mesaDoOduDaVida(daVida, fuso);
     const raw = { ifa };
     return {
-      raw, pecas: pecasDaMesa(raw), rotulo: ifa.name, resumoDe: ifa.name, preceitosDe: ifa.name, regra: querEbo ? `${regra}\n${REGRA_DOS_TRABALHOS}` : regra, ...(querEbo ? { trabalhosDe: ifa.name } : {}),
+      raw, pecas: pecasDaMesa(raw), rotulo: ifa.name, resumoDe: ifa.name, preceitosDe: ifa.name, abertura, regra, ...(querEbo ? { trabalhosDe: ifa.name } : {}),
       perguntas: [...oracleBookQuestions(raw, ''), ...ENTRADAS_DO_ODU_DA_VIDA],
     };
   }
   const citado = namedOdu(mensagem);
   const ebos = pediuJogo(mensagem) ? [] : ebosPedidos(mensagem);
   if (ebos.length) return { pecas: [], perguntas: [...ebos.map(eboPeloNumero), CUIDADOS_DO_EBO], regra: `${SEM_JOGO} ${regraDoEbo(ebos)}` };
-  if (citado && !/\b(jog|lanc|consult)\w*/.test(plano(mensagem))) {
+  if (citado && (PEDE_ITAN.test(plano(mensagem)) || !/\b(jog|lanc|consult)\w*/.test(plano(mensagem)))) {
     const abertos = abertosDo(citado.raw);
     const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
     // Méjì que o livro liga aos búzios tem também os 666 ebós numerados: nele, quem ensina a receita é a resposta.
@@ -168,7 +170,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const soDoCapitulo = querEbo && Boolean(citado.raw.ifa) && !abertos;
     return {
       pecas: [], perguntas: [...(citado.raw.ifa ? oracleBookQuestions(citado.raw, '') : []), ...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), { query: mensagem, titulo: '', frase: mensagem, take: 5 }, ...(citado.raw.ifa ? [] : oracleBookQuestions(citado.raw, mensagem))], rotulo: citado.name, ensina: true, ...(abertos && querTodosOsEbos(mensagem) ? { ebosDe: abertos } : {}), ...(citado.raw.ifa ? (querEbo ? { trabalhosDe: citado.name, ...(soDoCapitulo ? { modo: 'ensino' as const } : {}) } : { resumoDe: citado.name }) : {}),
-      regra: `${soDoCapitulo ? `${REGRA_DOS_TRABALHOS}\n` : ''}A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.${citado.contagem ? ` ${citado.contagem}` : ''}\n${FIEL_AO_ODU}`,
+      regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.${citado.contagem ? ` ${citado.contagem}` : ''}\n${FIEL_AO_ODU}`,
     };
   }
   const previsao = !pediuJogo(mensagem) && pediuPrevisao(mensagem);
@@ -201,7 +203,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
   const jogo: ChatDraw = drawForChat(mensagem, natal || { fullName: '', birthDate: '', birthTime: null, timezone: fuso }, fuso);
   return {
     raw: jogo.raw, pecas: pecasDaMesa(jogo.raw), perguntas: oracleBookQuestions(jogo.raw, mensagem), rotulo: jogo.label, ...(jogo.raw.ifa ? { resumoDe: jogo.raw.ifa.name, ...(querEbo ? { trabalhosDe: jogo.raw.ifa.name } : {}) } : {}),
-    regra: `O jogo foi feito de verdade para esta pergunta. Interprete EXATAMENTE o que saiu, citando pelo nome cada peça, sem deixar nenhuma de fora e sem inventar outra.\n${METHOD_NOTES[jogo.type] || ''}${jogo.type === 'ifa_256' ? `\n${REGRA_DO_OPELE}${querEbo ? `\n${REGRA_DOS_TRABALHOS}` : ''}` : ''}\nO QUE SAIU:\n${JSON.stringify(jogo.raw)}`,
+    regra: `O jogo foi feito de verdade para esta pergunta. Interprete EXATAMENTE o que saiu, citando pelo nome cada peça, sem deixar nenhuma de fora e sem inventar outra.\n${METHOD_NOTES[jogo.type] || ''}${jogo.type === 'ifa_256' ? `\n${REGRA_DO_OPELE}` : ''}\nO QUE SAIU:\n${JSON.stringify(jogo.raw)}`,
   };
 }
 
@@ -237,20 +239,26 @@ export async function lerComLivro(p: {
   trabalhosDe?: string;
   resumoDe?: string;
   preceitosDe?: string;
+  /** O que saiu no odù da vida, já escrito pelo site. */
+  abertura?: string;
   pergunta?: string;
   maxTokens?: number;
   temperatura?: number;
   inicio: number;
 }): Promise<string> {
   const livro = p.perguntas.length ? await requireBookContext(p.perguntas) : '';
-  const base = `${p.pedido}\n${livro}`;
+  // O que é do odù e do livro sai do site, palavra por palavra; quem escreve só liga isso à pessoa.
+  const odu = p.resumoDe || p.trabalhosDe;
+  const doOdu: PedidoDoOdu = { abertura: p.abertura, leitura: Boolean(p.resumoDe), vida: Boolean(p.preceitosDe), ebo: Boolean(p.trabalhosDe), pergunta: p.pergunta };
+  const base = `${p.pedido}\n${livro}${odu ? moldeDoOdu(livro, odu, doOdu) : ''}`;
   const resta = () => LIMITE_MS - (Date.now() - p.inicio);
   const escrever = async (extra: string, tempo: number) =>
     (await escreverLeitura({ ai: p.ai, systemInstruction: p.sistema, prompt: base + extra, tempoTotalMs: tempo, maxTokens: p.maxTokens ?? 2500, temperatura: p.trabalhosDe || p.resumoDe ? 0.2 : p.temperatura })).texto;
 
   const pecas = p.pecas || [];
   let texto = await escrever('', Math.max(12_000, resta() - (pecas.length ? 6_000 : 0)));
-  let faltam = pecasQueFaltam(texto, pecas);
+  // O nome do odù da vida já está na abertura.
+  let faltam = pecasQueFaltam(`${p.abertura || ''}\n${texto}`, pecas);
   if (faltam.length && resta() > 5_000) {
     const mais = await escrever(`
 
@@ -261,12 +269,10 @@ ${texto}
 Faltou ler: ${faltam.map((f) => f.titulo).join('; ')}.
 Escreva agora só a continuação, com a mesma voz e em texto corrido, sem saudação, sem repetir o que já foi dito e sem se desculpar. Diga o nome de cada uma destas peças e o que ela traz para a pergunta, pelo que o livro ensina.`, resta()).catch(() => '');
     if (mais.trim()) texto = `${texto}\n\n${mais.trim()}`;
-    faltam = pecasQueFaltam(texto, pecas);
+    faltam = pecasQueFaltam(`${p.abertura || ''}\n${texto}`, pecas);
   }
   texto = finalidadeDoLivro(texto, livro);
   if (p.ebosDe) texto = completarEbos(texto, livro, p.ebosDe);
-  if (p.resumoDe) texto = completarResumo(texto, livro, p.resumoDe);
-  if (p.preceitosDe) texto = escreverPreceitos(texto, livro, p.preceitosDe, Boolean(p.trabalhosDe));
-  if (p.trabalhosDe) texto = escreverTrabalhos(texto, livro, p.trabalhosDe, p.pergunta);
+  if (odu) texto = montarOdu(texto, livro, odu, doOdu);
   return faltam.length ? `${texto}\n\nNa mesa também saiu: ${faltam.map((f) => f.titulo).join('; ')}.` : texto;
 }
