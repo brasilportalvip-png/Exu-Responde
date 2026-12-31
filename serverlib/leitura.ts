@@ -9,7 +9,7 @@ import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
 import { perguntaSobreSuicidio } from './services/careService.js';
 import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, eboPeloNumero, ebosDoOdu, ebosPedidos, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres, regraDoEbo } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
-import { ENTRADAS_DO_ODU_DA_VIDA, FIEL_AO_ODU, mesaDoOduDaVida, moldeDoOdu, montarOdu, pedeOduDaVida, pedeTrabalho, REGRA_DO_OPELE, type PedidoDoOdu } from './odu.js';
+import { dispensaEscolha, ENTRADAS_DO_ODU_DA_VIDA, FIEL_AO_ODU, mesaDoOduDaVida, moldeDoOdu, montarOdu, pedeOduDaVida, pedeTrabalho, REGRA_DO_OPELE, type PedidoDoOdu } from './odu.js';
 import type { OmoOdu } from '../src/oraculos/omoOdu.js';
 import { completarEbos, finalidadesDoLivro, querTodosOsEbos } from './ebos.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
@@ -169,7 +169,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     // O capítulo do odù vem primeiro e na ordem do livro: trecho achado antes embaralharia os trabalhos.
     const soDoCapitulo = querEbo && Boolean(citado.raw.ifa) && !abertos;
     return {
-      pecas: [], perguntas: [...(citado.raw.ifa ? oracleBookQuestions(citado.raw, '') : []), ...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), { query: mensagem, titulo: '', frase: mensagem, take: 5 }, ...(citado.raw.ifa ? [] : oracleBookQuestions(citado.raw, mensagem))], rotulo: citado.name, ensina: true, ...(abertos && querTodosOsEbos(mensagem) ? { ebosDe: abertos } : {}), ...(citado.raw.ifa ? (querEbo ? { trabalhosDe: citado.name, ...(soDoCapitulo ? { modo: 'ensino' as const } : {}) } : { resumoDe: citado.name }) : {}),
+      pecas: [], perguntas: [...(citado.raw.ifa ? oracleBookQuestions(citado.raw, '') : []), ...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), { query: mensagem, titulo: '', frase: mensagem, take: 5 }, ...(citado.raw.ifa ? [] : oracleBookQuestions(citado.raw, mensagem))], rotulo: citado.name, ensina: true, ...(citado.contaDita && citado.raw.ifa ? { abertura: citado.contaDita } : {}), ...(abertos && querTodosOsEbos(mensagem) ? { ebosDe: abertos } : {}), ...(citado.raw.ifa ? (querEbo ? { trabalhosDe: citado.name, ...(soDoCapitulo ? { modo: 'ensino' as const } : {}) } : { resumoDe: citado.name }) : {}),
       regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.${citado.contagem ? ` ${citado.contagem}` : ''}\n${FIEL_AO_ODU}`,
     };
   }
@@ -242,6 +242,10 @@ export async function lerComLivro(p: {
   /** O que saiu no odù da vida, já escrito pelo site. */
   abertura?: string;
   pergunta?: string;
+  /** A frase com que o oráculo abre a leitura. */
+  frase?: string;
+  /** O convite do fim, já escrito com o que o livro tem. */
+  oferta?: string;
   maxTokens?: number;
   temperatura?: number;
   inicio: number;
@@ -249,14 +253,16 @@ export async function lerComLivro(p: {
   const livro = p.perguntas.length ? await requireBookContext(p.perguntas) : '';
   // O que é do odù e do livro sai do site, palavra por palavra; quem escreve só liga isso à pessoa.
   const odu = p.resumoDe || p.trabalhosDe;
-  const doOdu: PedidoDoOdu = { abertura: p.abertura, leitura: Boolean(p.resumoDe), vida: Boolean(p.preceitosDe), ebo: Boolean(p.trabalhosDe), pergunta: p.pergunta };
+  // Jogo feito para uma pergunta da vida, lista dos 666 e hora de dor pedem fala. No resto o livro responde sozinho.
+  const livre = Boolean(p.pecas?.length && !p.preceitosDe) || Boolean(p.ebosDe) || horaDeAcolher(p.pergunta || '');
+  const doOdu: PedidoDoOdu = { livre, frase: p.frase, oferta: p.oferta, abertura: p.abertura, leitura: Boolean(p.resumoDe), vida: Boolean(p.preceitosDe), ebo: Boolean(p.trabalhosDe), pergunta: p.pergunta };
   const base = `${p.pedido}\n${livro}${odu ? moldeDoOdu(livro, odu, doOdu) : ''}`;
   const resta = () => LIMITE_MS - (Date.now() - p.inicio);
   const escrever = async (extra: string, tempo: number) =>
     (await escreverLeitura({ ai: p.ai, systemInstruction: p.sistema, prompt: base + extra, tempoTotalMs: tempo, maxTokens: p.maxTokens ?? 2500, temperatura: p.trabalhosDe || p.resumoDe ? 0.2 : p.temperatura })).texto;
 
   const pecas = p.pecas || [];
-  let texto = await escrever('', Math.max(12_000, resta() - (pecas.length ? 6_000 : 0)));
+  let texto = odu && dispensaEscolha(livro, odu, doOdu) ? '' : await escrever('', Math.max(12_000, resta() - (pecas.length ? 6_000 : 0)));
   // O nome do odù da vida já está na abertura.
   let faltam = pecasQueFaltam(`${p.abertura || ''}\n${texto}`, pecas);
   if (faltam.length && resta() > 5_000) {
@@ -274,5 +280,6 @@ Escreva agora só a continuação, com a mesma voz e em texto corrido, sem sauda
   texto = finalidadeDoLivro(texto, livro);
   if (p.ebosDe) texto = completarEbos(texto, livro, p.ebosDe);
   if (odu) texto = montarOdu(texto, livro, odu, doOdu);
+  else if (p.oferta) texto = `${texto}\n\n${p.oferta}`;
   return faltam.length ? `${texto}\n\nNa mesa também saiu: ${faltam.map((f) => f.titulo).join('; ')}.` : texto;
 }

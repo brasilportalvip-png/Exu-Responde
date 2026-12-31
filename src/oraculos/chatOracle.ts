@@ -59,6 +59,8 @@ export interface AskedOdu {
   raw: OracleRawResult;
   /** Pediu pelo número: o que explicar sobre as duas contagens do livro. */
   contagem?: string;
+  /** A mesma conta, já escrita para quem perguntou. */
+  contaDita?: string;
 }
 
 export const PEDE_ITAN = /\bitans?\b/;
@@ -92,6 +94,7 @@ export function namedOdu(message: string): AskedOdu | undefined {
       name,
       raw: deIfa ? { ifa } : { buzios: { openCount: n, oduName: buzios } as BuziosResult },
       contagem: `A pessoa pediu pelo número ${n}. Pelos búzios abertos, que é como o livro numera o jogo e os ebós, o ${n} é ${buzios}; na ordem de chegada de Ifá, o ${n}º é ${ifa.name}. Diga essa diferença em uma frase e ensine ${name}, do começo ao fim. Uma lista do livro, de outra casa, troca alguns números: siga esta contagem.`,
+      contaDita: `Pelos búzios abertos, que é como o livro numera o jogo e os ebós, o ${n} é **${buzios}**. Na ordem de chegada de Ifá, o ${n}º é **${ifa.name}**. Aqui vai ${name}.`,
     };
   }
   return undefined;

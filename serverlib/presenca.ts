@@ -2,6 +2,7 @@
 import { LIVRO, LIVRO_PARTES } from '../src/data/livro.js';
 import { PEDE_ENSINO, PEDE_RECEITA, simples } from './services/bookSubjects.js';
 import { JOGOS, horaDeAcolher, temaDe, type Tema } from '../src/data/caminhos.js';
+import { POR_TEMA } from '../src/data/recadosDeExu.js';
 
 export interface FalaGuardada { sender?: string; text?: string; timestamp?: string }
 
@@ -47,19 +48,23 @@ ${LIVRO_PARTES.map(([nome, texto], i) => `${i + 1}. ${nome}: ${texto}.`).join('\
 - Fale do livro como quem o conhece por dentro. Os trechos que vierem junto da pergunta são a fonte: ensine por eles, por inteiro.
 - Se a pergunta for de um assunto do livro e o trecho não vier, diga em que parte ele está; não invente citação, página nem número.`;
 
-const PARTE: Partial<Record<Tema, string>> = {
-  amor: 'Exu e Pombagira', dinheiro: 'Feitiços, Ebós e Magia', trabalho: 'Exu e Pombagira', familia: 'Orí e Borí', protecao: 'Feitiços, Ebós e Magia', fe: 'Exu e Pombagira', decisao: 'Orí e Borí', geral: 'Ifá',
-};
+/** O convite do fim sai daqui, com texto conferido no livro: quem fala pelo oráculo já disse que era "do livro" uma oferenda que não era. */
+export function ofertaDoSite(p: { pergunta: string; jogou: boolean; creditos: number; quantas: number }): string {
+  if (horaDeAcolher(p.pergunta)) return '';
+  if (p.creditos < 5) return 'Os seus créditos não chegam para outra consulta. Quando quiser continuar, a Recarga está logo abaixo.';
+  const trio = POR_TEMA[temaDe(p.pergunta)] || POR_TEMA.fe;
+  const dito = (r: { chamada: string; texto: string }) => `**${r.chamada}${/[.?!]$/.test(r.chamada) ? '' : '.'}** ${r.texto}`;
+  if (!trio) return '';
+  if (p.quantas % 3 === 2) return `${dito(trio.livro)} Veja na tela O livro.`;
+  if (!p.jogou && p.quantas % 3 === 1) return `${dito(trio.jogo)} Para pedir, escreva: "${trio.jogo.pedido}".`;
+  if (p.quantas % 6 === 3) return `${dito(trio.agrado)} O botão Deixar um agrado está nesta tela.`;
+  return '';
+}
 
 /** Como a resposta termina: um passo natural, um só, e nunca na hora da dor. */
 export function fechoDaResposta(p: { pergunta: string; jogou: boolean; creditos: number; quantas: number }): string {
-  const nunca = 'Nunca ameace, não ponha medo, não invente prazo, não diga que Exu exige dinheiro e não prometa resultado para vender.';
   if (horaDeAcolher(p.pergunta)) return `FECHO DESTA RESPOSTA: a pessoa está numa hora sensível. Termine acolhendo. Não ofereça jogo, livro, recarga nem agrado.`;
-  const tema = temaDe(p.pergunta);
-  if (p.creditos < 5) return `FECHO DESTA RESPOSTA: entregue a leitura inteira. Na última linha, com naturalidade, deixe no ar a pergunta que ficou aberta e diga que os créditos dela acabaram e que a Recarga está logo abaixo quando quiser continuar. ${nunca}`;
-  if (p.quantas % 3 === 2) return `FECHO DESTA RESPOSTA: entregue a leitura inteira. No fim, em uma frase, conte que o livro da casa vai mais fundo nesse assunto na parte "${PARTE[tema] || 'Ifá'}", dizendo o que há lá que serve para ela. Só uma frase, na sua voz. ${nunca}`;
-  if (!p.jogou && p.quantas % 3 === 1) return `FECHO DESTA RESPOSTA: entregue a leitura inteira. No fim, em uma frase, convide a pessoa a pedir um jogo que responda à dúvida que ficou, dizendo o que aquele jogo mostra. ${nunca}`;
-  if (p.quantas % 6 === 3) return `FECHO DESTA RESPOSTA: entregue a leitura inteira. No fim, em uma frase com o seu jeito, convide a pessoa a deixar um agrado na porteira, dizendo qual oferenda do livro combina com o assunto dela. ${nunca}`;
+  if (ofertaDoSite(p)) return 'FECHO DESTA RESPOSTA: entregue a leitura inteira e termine nela, sem pergunta. Não convide para jogo, livro, recarga nem agrado e não diga qual oferenda combina com você: o site escreve o convite logo abaixo da sua fala.';
   return 'FECHO DESTA RESPOSTA: termine com uma pergunta curta e certeira, sobre o ponto que a pessoa rodeou e não disse. Sem oferecer nada.';
 }
 

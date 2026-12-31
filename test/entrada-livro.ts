@@ -5,7 +5,7 @@ export { isCrisisMessage, perguntaSobreSuicidio } from "../serverlib/services/ca
 export { AGRADO_AVISO, AGRADOS, agradosPara, escolherRecado, proximoRecado, RECADOS } from "../src/data/recadosDeExu";
 export { LIVRO, LIVRO_PARTES } from "../src/data/livro";
 export { continuacoes, conversasDe, esperaDe, horaDeAcolher, chamadoDaPorta, palavraDaPorta, JOGOS, saudacaoDeExu, temaDe } from "../src/data/caminhos";
-export { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from "../serverlib/presenca";
+export { fechoDaResposta, ofertaDoSite, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from "../serverlib/presenca";
 export { requestedOracle } from "../src/oraculos/chatOracle";
 export { comBarras, diaEscrito } from "../src/components/PrimeiraPalavra";
 export { anoDoCicloPessoal } from "../src/oraculos/numerologyEngine";
