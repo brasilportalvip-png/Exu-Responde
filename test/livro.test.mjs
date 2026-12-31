@@ -391,3 +391,22 @@ test("Cada pergunta e a sua resposta são uma conversa; a saudação fica de for
   assert.deepEqual(c.map((x) => x.ids), [["msg_init"], ["msg_u_1", "msg_b_1"], ["msg_u_2"], ["msg_u_3", "msg_b_3"]]);
   assert.match(L.saudacaoDeExu({ name: "flavio costa" }, []), /Flavio/);
 });
+
+test("Ebó pedido pelo número abre aquele ebó, sem jogo", () => {
+  assert.deepEqual(L.ebosPedidos('ebó 268'), [268]);
+  assert.deepEqual(L.ebosPedidos('me ensina os ebós 256, 268 e 271'), [256, 268, 271]);
+  for (const q of ['e o 268?', '268', 'me ensina o 268']) assert.deepEqual(L.ebosPedidos(q), [268]);
+  for (const q of ['tenho 268 reais, compro?', 'nasci em 78, e agora?']) assert.deepEqual(L.ebosPedidos(q), []);
+  assert.deepEqual(L.ebosPedidos('como faz o ebó número 280 passo a passo?'), [280]);
+  for (const q of ['ebó de 7 dias', 'ebó 7 velas', 'ebó com 2 pombos', 'ebó 700', 'qual ebó para dinheiro?']) assert.deepEqual(L.ebosPedidos(q), []);
+  for (const [n, odu] of [[2, 1], [45, 2], [77, 2], [78, 3], [281, 7], [282, 8], [666, 16]]) {
+    const s = L.eboPeloNumero(n).wholeSection;
+    assert.ok(s.chapter.test(`${odu}º Odu: x`));
+    assert.ok(s.keep.test(`Nº — Para quê | O que se faz\n${n} — sorte | um galo`));
+    assert.ok(!s.keep.test(`${n}0 — sorte | um galo\n1${n} — outra`));
+  }
+  assert.ok(L.eboPeloNumero(1).wholeSection.start.test('Ebó 1: para adquirir sabedoria'));
+  const m = L.abrirMesa("ebó 268 passo a passo", natal, FUSO);
+  assert.equal(m.pecas.length, 0);
+  assert.match(m.regra, /Nenhum jogo foi feito[\s\S]*268 \(odù Odi Meji\)/);
+});
