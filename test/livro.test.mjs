@@ -472,5 +472,7 @@ test("os trabalhos do odù saem todos, e o pedido pelo nome vem inteiro", () => 
   for (const t of ["No ire: casa própria.", "sentença: prisão.", "Explicação de ensaio:", "Modo um.", "Modo dois", "Pólvora queima", "Èṣù Fulano."]) assert.ok(todos.includes(t), t);
   assert.ok(!todos.includes("Carga de ensaio") && todos.endsWith("Para quê?"));
   assert.ok(L.escreverTrabalhos("Certo.", livro, "Ọ̀yẹ̀kú Ogbè", "trabalho Exu Fulano Oyeku Ogbe").includes("Carga de ensaio."));
+  const comPreceitos = L.escreverPreceitos("Fala.\n\nQuer?", linha("Ọ̀yẹ̀kú Ogbè (x)", "5. Preceitos", "• O awo não come. • Regra dois."), "Ọ̀yẹ̀kú Ogbè");
+  assert.match(comPreceitos, /\n- O awo não come\.\n- Regra dois\.\n\nQuer\?$/);
   assert.ok(L.pedeTrabalho("qual ebó fazer?") && !L.pedeTrabalho("vou arrumar trabalho? joga ifá") && !L.pedeTrabalho("me ensina a reza de Osa Meji"));
 });

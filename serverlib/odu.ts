@@ -38,15 +38,15 @@ export const FIEL_AO_ODU = `FIEL AO LIVRO
 - Só escreva "o livro ensina", "o livro diz", "o livro manda" ou "o itan conta" para o que está nos trechos. De cada perna, sozinha, diga só o nome: o que ela quer dizer por si é capítulo de outro odù.
 - Sem cortes: feiticeira, àjẹ́, Egún, morte, prisão, traição, pobreza e doença vão com a palavra do livro, como aviso do odù e não como sentença. É proibido trocar por "forças invisíveis", "perturbações", "instabilidade", "desgaste" ou outra palavra mansa.
 - Quando o livro fala da mulher, do homem não iniciado, do awo, do afilhado ou dos filhos de um orixá, diga de quem ele fala. Não passe para quem pergunta o que é de outro.
-- Conte o itan pelos fatos: quem era, o que mandaram sacrificar, se fez ou não fez, o que aconteceu e como acabou. O ensinamento é o que o livro dá; se ele não dá, pare no fim da história, sem tirar moral.
+- Conte o itan pelos fatos: quem era, o que mandaram sacrificar, se fez ou não fez, o que aconteceu e como acabou. Uma cena de cada vez, na ordem do livro, sem juntar duas nem mudar quem fez o quê. O ensinamento é o que o livro dá; se ele não dá, pare no fim da história, sem tirar moral.
 - Não diga que um trabalho só pode ser feito por babaláwo ou sacerdote, nem que é "maior" ou proibido, se o trecho não disser isso dele.
-- Fale simples e direto. Nada de "itan sagrado", "vale firmar", "condutas mandatórias", "rito", "axé da mãe das águas" nem frase de missa. O nome da pessoa vai escrito como ela escreveu.`;
+- Fale simples e direto. Nada de "itan sagrado", "vale firmar", "condutas mandatórias", "rito", "axé da mãe das águas" nem frase de missa. Chame a pessoa só pelo primeiro nome, com letra maiúscula, uma vez.`;
 
 /** Pediu ebó: a receita sai do livro, escrita pelo site; quem fala só aponta qual serve. */
 export const REGRA_DOS_TRABALHOS = `OS TRABALHOS DESTE ODÙ
 Logo abaixo da sua fala o site escreve todos os trabalhos do capítulo deste odù, um por um, com as palavras do livro. Isto vale acima do tipo de resposta:
-- NÃO escreva material, quantidade, modo de fazer nem lista de trabalhos. Não resuma nenhum deles.
-- Responda "qual ebó fazer" em um parágrafo curto: diga pelo nome, como está no livro, um ou dois que servem ao que a pessoa contou, e por quê. Se ela não disse para que quer, vá pelo conselho central do odù e diga que os outros estão logo abaixo.
+- NÃO escreva material, bicho, quantidade, modo de fazer nem lista de trabalhos, mesmo que o itan conte. Não resuma nenhum deles.
+- Responda "qual ebó fazer" em um parágrafo curto: diga pelo nome, como está no livro, um ou dois que servem ao que a pessoa contou, e por quê. Se ela não disse para que quer, vá pelo conselho central do odù e diga que a receita e os outros estão logo abaixo. Não chame nenhum de "central" ou "principal": o livro não põe um na frente do outro.
 - Se o capítulo não traz trabalho nenhum, diga isso com franqueza e conte o que o itan mandou sacrificar, com a palavra do livro.
 - Feche perguntando para que ela quer o ebó: dinheiro, amor, saúde, inimigo ou proteção.`;
 
@@ -79,7 +79,7 @@ COMO RESPONDER
 1. Já no primeiro parágrafo diga com todas as letras: o seu odù é ${ifa.name}. Conte as oito mãos e como as duas colunas deram esse nome.${novo ? ' Diga que ele fica guardado na conta dela, aqui no site, e não muda.' : ` Diga que ele saiu em ${dia} e continua o mesmo.`}
 2. Em uma frase, o que caiu nos quatro pontos${ligados.length ? ' e a ligação com Exu ou Egún' : ''}, sem fazer medo: o livro manda olhar isso antes, e não diz que muda o odù.
 3. Em uma frase, a verdade inteira: o livro diz que odù não se tira por data de nascimento nem por conta, e que na casa de Ifá a pessoa conhece o seu odù no Ìsẹ̀fá, a primeira iniciação, com o babaláwo.
-4. Depois ensine o odù dela pelo capítulo do livro: o que ele diz, o ire e o osogbo inteiros, um itan e os preceitos. Aqui o que o livro diz dos filhos deste odù vale para ela.
+4. Depois ensine o odù dela pelo capítulo do livro: o que ele diz, o ire e o osogbo inteiros, e um itan. Aqui o que o livro diz dos filhos deste odù vale para ela. Os preceitos NÃO: o site escreve todos logo abaixo da sua fala, com as palavras do livro; não liste nem resuma. Se o capítulo não tiver a parte dos preceitos, diga o que ele proíbe nas outras partes, se proibir.
 ${FIEL_AO_ODU}`,
   };
 }
@@ -101,9 +101,9 @@ const FRACAS = new Set('para com sem dos das deste desta odu trabalho trabalhos 
 
 export interface Trabalho { titulo: string; texto: string; assentamento?: boolean }
 
-/** O mesmo trecho pode vir com o autor e a tradição na etiqueta, antes do capítulo: por isso o começo dela se repete na busca.
- * Os trabalhos do capítulo deste odù que vieram nos trechos do livro, um por um. */
-export function trabalhosDoCapitulo(livro: string, odu: string): Trabalho[] {
+/** As partes pedidas do capítulo deste odù, cada uma inteira e na ordem do livro.
+ * O mesmo trecho pode vir com o autor e a tradição na etiqueta, antes do capítulo: por isso o começo dela se repete na busca. */
+function secoesDoCapitulo(livro: string, odu: string, quer: (secao: string) => boolean): Map<string, string> {
   const alvo = plano(odu);
   const secoes = new Map<string, string>();
   // Num capítulo o livro abre um subtítulo no meio, e o resto fica debaixo dele: quem diz de quem é, é "O que … diz na consulta".
@@ -114,12 +114,19 @@ export function trabalhosDoCapitulo(livro: string, odu: string): Trabalho[] {
     // Em dois Méjì do livro as partes viraram capítulos numerados: "8. Trabalhos de Ọ̀ṣẹ́ Méjì".
     const partido = /^\d+(-\w)?\.\s/.test(m[1]);
     const secao = partido ? m[1] : m[2];
-    if (partido ? !` ${plano(m[1])} `.includes(` ${alvo} `) : plano(m[1].replace(/\(.*$/, '')) !== alvo && !seus.has(m[1])) continue;
-    if (!E_ASSENTAMENTO.test(plano(secao)) && (!E_TRABALHO.test(plano(secao)) || NAO_E_TRABALHO.test(plano(secao)))) continue;
+    // Nesses dois, a parte dos preceitos veio sem o nome do odù: "5. Preceitos e proibições".
+    if (partido ? !(` ${plano(m[1])} `.includes(` ${alvo} `) || (/^\d+\. Preceitos( e proibições)?$/.test(m[1]) && /Parte I — Ifá/.test(linha.slice(0, 120)) && / meji$/.test(alvo))) : plano(m[1].replace(/\(.*$/, '')) !== alvo && !seus.has(m[1])) continue;
+    if (!quer(plano(secao))) continue;
     const texto = m[3].replace(/\[Página \d+\]\s*/g, '');
     const antes = secoes.get(secao);
     secoes.set(secao, antes ? `${antes.replace(/…$/, '')} ${texto.replace(/^•?\s*…/, '')}` : texto);
   }
+  return secoes;
+}
+
+/** Os trabalhos do capítulo deste odù que vieram nos trechos do livro, um por um. */
+export function trabalhosDoCapitulo(livro: string, odu: string): Trabalho[] {
+  const secoes = secoesDoCapitulo(livro, odu, (secao) => E_ASSENTAMENTO.test(secao) || (E_TRABALHO.test(secao) && !NAO_E_TRABALHO.test(secao)));
   return [...secoes].flatMap(([secao, texto]) => {
     if (E_ASSENTAMENTO.test(plano(secao))) return [{ titulo: secao.replace(/^\d+(-\w)?\.\s*/, '').trim(), texto: texto.trim(), assentamento: true }];
     // "1. Banho. Banhos com…  2. Para agradar Ọ̀ṣun. Dezesseis…": cada número é um trabalho.
@@ -163,6 +170,15 @@ function antesDaPergunta(texto: string, bloco: string): string {
   return [...paragrafos, bloco, ...(fecho ? [fecho] : [])].join('\n\n');
 }
 
+/** No odù da vida os preceitos são de quem pergunta: vão todos, com as palavras do livro. */
+export function escreverPreceitos(texto: string, livro: string, odu: string, comTrabalhos = false): string {
+  // Num capítulo o livro junta "Preceitos e trabalhos": se os trabalhos já vão, essa parte vai com eles.
+  const secoes = secoesDoCapitulo(livro, odu, (secao) => /^(\d+ )?(\w )?preceitos?\b/.test(secao) && !(comTrabalhos && /trabalhos/.test(secao)));
+  const itens = [...secoes.values()].flatMap((t) => t.split(/\s*•\s*|\s+(?=Código de ética)/)).map((t) => t.trim()).filter(Boolean);
+  if (!itens.length) return texto;
+  return antesDaPergunta(texto, `**Os preceitos de ${odu}, como está no livro**\n${itens.map((t) => (/^[^.]{1,40}:$/.test(t) ? `- **${t}**` : `- ${t}`)).join('\n')}`);
+}
+
 /** Se o livro liga este Méjì ao jogo de búzios, há também os ebós numerados dele, na Parte IX. */
 function numerados(odu: string): string {
   const abertos = Object.keys(MEJI_DOS_BUZIOS).map(Number).find((n) => ifaOdu(MEJI_DOS_BUZIOS[n], MEJI_DOS_BUZIOS[n]).name === odu);
@@ -203,7 +219,7 @@ export function completarResumo(texto: string, livro: string, odu: string): stri
   const resumo = (dele.length || resumos.length !== 1 ? dele : resumos).map((r) => r.nota).join(' ');
   /** O que o livro diz só para a mulher, na consulta: a pessoa pode ser homem, e tem de saber de quem se fala. */
   const paraMulher = plano([...livro.matchAll(/•\s*Para (?:a )?mulher\b[^•\n]*/gi)].map((m) => m[0]).join(' '));
-  const dito = plano(texto).split(' ').map((w) => w.slice(0, 5));
+  const dito = plano(texto).replace(/\bpesadelos?\b/g, 'sonhos').split(' ').map((w) => w.slice(0, 5));
   const faltam = (nome: string) => {
     const lista = new RegExp(`•\\s*${nome}(?: \\([^)]*\\))?:\\s*([^•]+)`, 'i').exec(resumo)?.[1].trim().replace(/\.$/, '') || '';
     return lista.split(/[,;]\s+(?![^(]*\))/).filter((item) => {
@@ -211,7 +227,7 @@ export function completarResumo(texto: string, livro: string, odu: string): stri
       return p.length > 0 && p.filter((w) => dito.includes(w.slice(0, 5))).length / p.length <= 0.5;
     }).map((item) => {
       const w = DA_MULHER.exec(item)?.[0];
-      return w && !/mulher|homem|impot|terceiro/i.test(item) && paraMulher.includes(plano(w)) ? `${item} (na mulher)` : item;
+      return w && !/mulher|homem|impot|terceiro/i.test(item) && (paraMulher.includes(plano(w)) || palavrasDe(item).some((x) => paraMulher.includes(x))) ? `${item} (na mulher)` : item;
     });
   };
   const [ire, osogbo] = [faltam('Ire'), faltam('Osogbo')];
