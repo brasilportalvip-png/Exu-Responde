@@ -241,7 +241,7 @@ test("Quem pede ebó recebe o ebó do livro, e não sermão", () => {
   assert.equal(L.modoDaResposta("banho para abrir caminho", false), "receita");
   assert.equal(L.modoDaResposta("quem é Tranca-Rua?", false), "ensino");
   assert.equal(L.modoDaResposta("ele vai voltar para mim?", false), "vida");
-  assert.match(L.regraDaResposta("receita"), /material inteiro[\s\S]*passo a passo[\s\S]*FIEL AO LIVRO[\s\S]*Cuidados[\s\S]*PROIBIDO[\s\S]*Sermão/);
+  assert.match(L.regraDaResposta("receita"), /copiado pelo site, inteiro e sem cortes[\s\S]*PROIBIDO[\s\S]*Sermão/);
   const api = ler("api/index.ts");
   assert.doesNotMatch(api, /O consulente não procura informação|- Professor|Entregue apenas leitura principal, alerta e conselho|Use entre 2 e 4 parágrafos|Você não entrega aula|Banho tradicional sugerido|sabedoria ancestral pura/);
 });
@@ -366,14 +366,6 @@ test("Exu abre o capítulo pedido, o verbete do sonho e o ensino dos dezesseis f
   }
 });
 
-test("Para que serve o ebó numerado: vale a palavra do livro", () => {
-  const livro = `1. [Livro | 7º Odu: Odi Meji › Abertura | p. 1]: "Nº — Para quê | O que se faz 248 — problemas conjugais | uma galinha 249 — evitar uma ação judicial dois preás para Exu (de | criação) 251 — ebó em Odi Meji para o bem | três frangos"`;
-  const escrito = "Ebó 248: Problemas no lar\n• Para que serve: Reatar laços desgastados.\n• Material: 1 galinha.\n\n**Ebó nº 251**\n**Para que serve:** Trazer estabilidade.\n\nEbó 249: Justiça\n• Para que serve: Evitar ação na justiça.\n\n**Banho de Oxum**\n**Para que serve:** adoçar.";
-  const saiu = "Ebó 248: Problemas no lar\n• **Para que serve:** Problemas conjugais.\n• Material: 1 galinha.\n\n**Ebó nº 251**\n**Para que serve:** Para o bem.\n\nEbó 249: Justiça\n• Para que serve: Evitar ação na justiça.\n\n**Banho de Oxum**\n**Para que serve:** adoçar.";
-  assert.equal(L.finalidadeDoLivro(escrito, livro), saiu);
-  assert.equal(L.finalidadeDoLivro(escrito, ""), escrito);
-});
-
 test("Odù pelo número: ensina, com os ebós do livro, sem abrir jogo", () => {
   const plano = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   for (const q of ["odu 7 o que diz e ebos para positivo", "me fala do odu número 7", "7º odu", "sete búzios abertos, o que quer dizer?"]) {
@@ -417,8 +409,7 @@ test("Ebó pedido pelo número abre aquele ebó, sem jogo", () => {
 test("a lista dos ebós do odù sai inteira, na ordem, e sem asterisco solto", () => {
   const livro = `1. [Livro | 7º Odu: Odi Meji | p. 1]: "246 — amuleto de proteção | folhas 248 — problemas conjugais | uma galinha 252 — segurança da casa | folhas secas 281 — recuperar um doente | um coco"`;
   const escrito = "Òdí fala da cova.\n\n**Ebó 248**\n* *Para que serve:* Reatar laços.\n\n**O livro traz ainda:**\n* Ebó 245: Graça de um Egum.\n* Ebó 254: Dinheiro.\n\nQual deles toca você?";
-  const saiu = L.completarEbos(L.finalidadeDoLivro(escrito, livro), livro, 7);
-  assert.ok(saiu.includes('* **Para que serve:** Problemas conjugais.'));
+  const saiu = L.completarEbos(escrito, livro, 7);
   const citados = [...saiu.matchAll(/Ebó (\d+)/g)].map((m) => Number(m[1]));
   assert.deepEqual([...new Set(citados)].sort((a, b) => a - b), Array.from({ length: 37 }, (_, i) => 245 + i));
   assert.deepEqual(citados.slice(1), [...citados.slice(1)].sort((a, b) => a - b));
@@ -481,4 +472,57 @@ test("os trabalhos do odù saem todos, e o pedido pelo nome vem inteiro", () => 
   const comPreceitos = L.escreverPreceitos("Fala.\n\nQuer?", linha("Ọ̀yẹ̀kú Ogbè (x)", "5. Preceitos", "• O awo não come. • Regra dois."), "Ọ̀yẹ̀kú Ogbè");
   assert.match(comPreceitos, /\n- O awo não come\.\n- Regra dois\.\n\nQuer\?$/);
   assert.ok(L.pedeTrabalho("qual ebó fazer?") && !L.pedeTrabalho("vou arrumar trabalho? joga ifá") && !L.pedeTrabalho("me ensina a reza de Osa Meji"));
+});
+
+const F = L.fala;
+const tem = (t, parte) => assert.ok(t.includes(parte), t);
+const fim = (t, parte) => assert.ok(t.endsWith(parte), t);
+const DO_LIVRO = [
+  '1. [Casa — Parte IX | Os axés da casa › Axé de ensaio para união | p. 1]: "• Material: um pote de teste, mel e fitas. Ponha o mel no pote e amarre com as fitas; deixe numa praça."',
+  '2. [Casa — Parte XII | As 78 cartas e as suas traduções › XXI — O Mundo | p. 2]: "• Rege: Ensaio • Em resumo: Realização de teste. • Conselho: siga de teste."',
+  '3. [Casa — Parte V | As divindades › Orixá de Ensaio | p. 3]: "O dono do teste. Vive na mata de ensaio e veste verde."',
+  '4. [Casa — Parte IX | 7º Odu: Odi Meji › Abertura | p. 4]: "Nº — Para quê | O que se faz 245 — sorte de teste | um galo 246 — proteção de teste | folhas secas 247 — casa de teste | um coco"',
+].join('\n');
+const DE_CABECA = `Decida isso sem pressa, porque a escolha é sua. O livro diz: "a coruja azul manda esperar". Esse fundamento ensina calma.
+
+Para resolver, o livro prescreve um preceito simples:
+
+Tome um banho de alecrim com sal grosso. Ferva a água e acenda uma vela roxa. Depois devolva os restos à terra.
+
+O que você ainda não me contou?`;
+
+test('receita, citação e "o livro diz" só saem pela mão do site', () => {
+  const vida = F.montarFala(`${DE_CABECA}\n[[LIVRO 1]]`, DO_LIVRO, { modo: 'vida', pergunta: 'meu amor esfriou' });
+  assert.doesNotMatch(vida, /coruja|alecrim|vela roxa|restos|fundamento|preceito|\[\[/);
+  tem(vida, 'Decida isso sem pressa, porque a escolha é sua.');
+  tem(vida, '**Axé de ensaio para união, com as palavras do livro**\n**Material:** um pote de teste, mel e fitas. Ponha o mel no pote e amarre com as fitas; deixe numa praça.');
+  fim(vida, 'O que você ainda não me contou?');
+  // Quem disse que nada serve é respeitado; número que não existe não derruba a resposta.
+  assert.doesNotMatch(F.montarFala('Decida você.\n[[LIVRO 0]]', DO_LIVRO, { modo: 'vida', pergunta: 'x' }), /com as palavras do livro/);
+  assert.match(F.montarFala('[[LIVRO 99]]', DO_LIVRO, { modo: 'receita', pergunta: 'axé de união' }), /pote de teste/);
+});
+
+test('"o livro ensina que você…" vira fala dele; o resto que ele põe na boca do livro sai', () => {
+  const limpa = (t) => F.limparFala(t, DO_LIVRO, 'e o trabalho?');
+  assert.equal(limpa('Com O Mundo na mesa, o livro ensina que você fecha um ciclo.'), 'Com O Mundo na mesa, você fecha um ciclo.');
+  assert.equal(limpa('Vá com calma. O livro ensina que tartaruga dourada carrega montanha.'), 'Vá com calma.');
+  assert.equal(limpa('Vá com calma. Isso se chama Ọ̀tùnbàjẹ́ na língua antiga.'), 'Vá com calma.');
+  assert.equal(limpa('O livro da casa custa R$ 97 e está na tela O livro.'), 'O livro da casa custa R$ 97 e está na tela O livro.');
+});
+
+test('o que saiu no jogo leva o texto do livro, e o ensino vem do trecho apontado', () => {
+  const jogo = F.montarFala('O Mundo diz que um ciclo seu termina.\n[[LIVRO 0]]', DO_LIVRO, { modo: 'jogo', pergunta: 'x', pecas: [{ titulo: 'Coringa: O Mundo', nomes: ['O Mundo'] }], frase: 'Abro a mesa.' });
+  assert.match(jogo, /^Abro a mesa\.\n\n/);
+  tem(jogo, '**Coringa: O Mundo**\n- **Rege:** Ensaio\n- **Em resumo:** Realização de teste.\n- **Conselho:** siga de teste.');
+  const quem = F.moldeDaFala(DO_LIVRO, { modo: 'ensino', pergunta: 'quem é o orixá de ensaio?' });
+  const n = /(\d+)\. Orixá de Ensaio/.exec(quem)[1];
+  tem(F.montarFala(`[[LIVRO ${n}]]`, DO_LIVRO, { modo: 'ensino', pergunta: 'quem é?' }), '**Orixá de Ensaio, com as palavras do livro**\nO dono do teste. Vive na mata de ensaio e veste verde.');
+});
+
+test('ebó pelo número e lista do odù saem inteiros, na ordem, com as palavras do livro', () => {
+  assert.equal(F.montarFala('', DO_LIVRO, { modo: 'receita', ebos: [246] }), '**Ebó 246, com as palavras do livro**\n**Para quê:** proteção de teste\n**O que se faz:** folhas secas');
+  const lista = F.ebosInteiros(DO_LIVRO, 7);
+  tem(lista, '- **Ebó 245, para quê: sorte de teste.** um galo\n- **Ebó 246, para quê: proteção de teste.** folhas secas');
+  const citados = [...lista.matchAll(/^- \**Ebó (\d+)/gm)].map((m) => Number(m[1]));
+  assert.deepEqual(citados, Array.from({ length: 37 }, (_, i) => 245 + i));
 });

@@ -16,6 +16,13 @@ const FINALIDADE_ACERTADA: Record<number, string> = {
   559: 'livrar-se da perseguição de um Egum', 585: 'defender a casa das ajés', 630: 'tirar alguém de dentro de casa', 665: 'para a pessoa segurar a língua', 666: 'para a mulher que perde a gravidez ter filhos',
 };
 
+/** Uma linha dos 666: para que serve e o que se faz. Onde o PDF misturou as colunas, a linha vai inteira, sem repartir. */
+export function partesDoEbo(n: number, linha: string): { serve: string; faz: string; /** A finalidade é resumo nosso, não a letra do livro. */ resumo?: true } {
+  const m = /^([^|]{3,110}?) \| /.exec(linha);
+  if (m && !FINALIDADE_MISTURADA.test(m[1].trim())) return { serve: m[1].trim(), faz: linha.slice(m[0].length) };
+  return { serve: FINALIDADE_ACERTADA[n] || '', faz: linha.replace(/ \| /g, ' '), ...(FINALIDADE_ACERTADA[n] ? { resumo: true as const } : {}) };
+}
+
 /** O que os trechos dos 666 ebós dizem que cada um faz, pelo número. */
 export function finalidadesDoLivro(livro: string): Map<number, string> {
   const achadas = new Map<number, string>();

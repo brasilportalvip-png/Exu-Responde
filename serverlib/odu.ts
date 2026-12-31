@@ -94,8 +94,11 @@ const CUIDADOS: Array<[RegExp, string]> = [
   [/osso[^.]*humano|cr[aâ]nio humano|(osso|p[oó]) de (leri )?egun|leri egun|terra d[ae] sepultura/i, 'Mexer em sepultura ou tirar osso ou terra dela é crime: isso é parte do awo que assenta, não se faz por conta própria.'],
   [/vidro mo[ií]do/i, 'Vidro moído corta por dentro: não encoste na boca, no olho nem na comida.'],
   [/comigo-ningu|mamona|trombeta|espirradeira|cr[oó]ton|cansan[cç][aã]o|aristolochia/i, 'Tem planta aí que queima a pele ou envenena: não se bebe e não se põe em olho nem em ferida.'],
+  [/(comida|bebida|caf[eé]|suco|vinho|sopa)[^.;]{0,40}\b(d[aeo]s? (pessoa|homem|mulher|marido|esposa|rival|inimig[oa]|amad[oa])|del[ea])\b|d[eê](-lhe)? (de|para el[ea]|[àa]o? (pessoa|homem|marido|mulher))[^.;]{0,12} (beber|comer|tomar)/i, 'Não ponha nada na comida nem na bebida de outra pessoa sem ela saber: pode fazer mal a ela, e é crime.'],
   [/\bbeb(e|er|ida)\b|toma(m)?-se (?!banho)|\btomar (?!banho)|tomad[oa]|para comer|comid[oa] pel|ch[aá]\b|sopa|garrafada|doses/i, 'O que for de beber ou comer, mostre antes a um médico, ainda mais se for grávida, criança ou quem toma remédio.'],
 ];
+/** Os avisos que cabem nestes textos do livro, sem repetir. */
+export const avisosDe = (textos: string[]) => CUIDADOS.filter(([rx]) => textos.some((t) => rx.test(t))).map(([, aviso]) => aviso);
 const FRACAS = new Set('para com sem dos das deste desta odu trabalho trabalhos ebo pelo pela uma que contra quando atras dar das dos nao por com sem seu sua este'.split(' '));
 
 export interface Trabalho { titulo: string; texto: string; assentamento?: boolean }
@@ -206,7 +209,7 @@ export function escreverTrabalhos(texto: string, livro: string, odu: string, per
   let usado = 0;
   const inteiros = (escolhidos.length ? escolhidos : todos.filter((t) => !t.assentamento)).filter((t, i) => (usado += t.titulo.length + t.texto.length) <= ESPACO || i === 0);
   const soNome = todos.filter((t) => !inteiros.includes(t));
-  const cuidados = CUIDADOS.filter(([rx]) => inteiros.some((t) => rx.test(`${t.titulo}. ${t.texto}`))).map(([, aviso]) => aviso);
+  const cuidados = avisosDe(inteiros.map((t) => `${t.titulo}. ${t.texto}`));
   return antesDaPergunta(texto, [
     !inteiros.length ? '' : `**${inteiros.length === 1 ? 'O trabalho' : 'Os trabalhos'} de ${odu}, como está no livro**\n${inteiros.map((t) => (semNome(t) ? `- ${t.texto}` : `- **${t.titulo}:** ${t.texto}`)).join('\n')}`,
     cuidados.length ? `**Cuidado:** ${cuidados.join(' ')}` : '',
@@ -456,7 +459,7 @@ export function montarOdu(texto: string, livro: string, odu: string, p: PedidoDo
   const { itans, trabalhos, itanPedido, trabalhoPedido, leva, ebo, partes, avulsas, paraIsto } = escolhas(livro, odu, p);
   const candidatos = paraEscolher(itans);
   const escolhido = candidatos[Number(/\[\[?\s*ITAN\s*n?[ºo.]?\s*(\d+)/i.exec(texto)?.[1] || 0) - 1];
-  const fala = p.livre ? semEnfeite(texto.replace(/^.*\[\[?\s*(?:ITAN|TRABALHO|PONTO)[^\]\n]*\]?\]?.*$/gim, '').replace(/\n{3,}/g, '\n\n').trim(), livro) : '';
+  const fala = p.livre ? semEnfeite(texto.replace(/^.*\[\[?\s*(?:ITAN|TRABALHO|PONTO|LIVRO)[^\]\n]*\]?\]?.*$/gim, '').replace(/\n{3,}/g, '\n\n').trim(), livro) : '';
   // Sem número, ou com um que não existe: o que mais tem a ver com a pergunta e a fala, entre os que cabem.
   const ditas = new Set(palavrasDe(`${p.pergunta || ''} ${fala}`));
   const nota = (i: Itan) => palavrasDe(i.titulo).filter((w) => ditas.has(w)).length + (i.titulo ? 1 : 0) + (i.texto.length > 300 ? 1 : 0);

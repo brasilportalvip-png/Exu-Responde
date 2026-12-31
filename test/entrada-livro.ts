@@ -1,4 +1,4 @@
-export { abrirMesa, finalidadeDoLivro, lerComLivro, pecasDaMesa, pecasQueFaltam, pediuJogo } from "../serverlib/leitura";
+export { abrirMesa, lerComLivro, pecasDaMesa, pecasQueFaltam, pediuJogo } from "../serverlib/leitura";
 export { nomeDaOutraPessoa, perfilNatal, instanteDoNascimento } from "../serverlib/pessoa";
 export { ligarBanco } from "../serverlib/_firebaseAdmin";
 export { isCrisisMessage, perguntaSobreSuicidio } from "../serverlib/services/careService";
@@ -17,3 +17,4 @@ export { eboPeloNumero, ebosPedidos, numerosDoOdu } from "../serverlib/services/
 export { continuaOdu, escreverPreceitos, escreverTrabalhos, montarOdu, pedeOduDaVida, pedeTrabalho, trabalhosDoCapitulo } from "../serverlib/odu";
 export { oduDasMaos } from "../src/oraculos/omoOdu";
 export { ifaOdu } from "../src/oraculos/ifaEngine";
+export * as fala from "../serverlib/fala";
