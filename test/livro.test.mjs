@@ -370,3 +370,24 @@ test("Para que serve o ebó numerado: vale a palavra do livro", () => {
   assert.equal(L.finalidadeDoLivro(escrito, livro), saiu);
   assert.equal(L.finalidadeDoLivro(escrito, ""), escrito);
 });
+
+test("Odù pelo número: ensina, com os ebós do livro, sem abrir jogo", () => {
+  const plano = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  for (const q of ["odu 7 o que diz e ebos para positivo", "me fala do odu número 7", "7º odu", "sete búzios abertos, o que quer dizer?"]) {
+    const m = L.abrirMesa(q, natal, FUSO);
+    assert.equal(m.pecas.length, 0, q);
+    assert.equal(m.raw, undefined, q);
+    assert.equal(plano(m.rotulo), "Odi", q);
+    assert.match(m.regra, /Nenhum jogo foi feito[\s\S]*na ordem de chegada de Ifá, o 7º é/, q);
+  }
+  assert.equal(plano(L.abrirMesa("odu 7 de ifá, o que ele ensina?", natal, FUSO).rotulo), "Obara Meji");
+  for (const q of ["qual ebó para dinheiro?", "o que o livro diz de ebó para amor", "quais os odus?"]) assert.equal(L.pediuJogo(q), false, q);
+  for (const q of ["jogue os búzios e me diga o ebó", "tire as cartas para mim", "qual o meu odu?"]) assert.equal(L.pediuJogo(q), true, q);
+});
+
+test("Cada pergunta e a sua resposta são uma conversa; a saudação fica de fora", () => {
+  const f = (id, sender) => ({ id, userId: "u", sender, text: "x", timestamp: "2026-12-31T10:00:00.000Z" });
+  const c = L.conversasDe([f("msg_init", "exu"), f("msg_u_1", "user"), f("msg_b_1", "exu"), f("exu_welcome_1", "exu"), f("msg_u_2", "user"), f("msg_u_3", "user"), f("msg_b_3", "exu")]);
+  assert.deepEqual(c.map((x) => x.ids), [["msg_init"], ["msg_u_1", "msg_b_1"], ["msg_u_2"], ["msg_u_3", "msg_b_3"]]);
+  assert.match(L.saudacaoDeExu({ name: "flavio costa" }, []), /Flavio/);
+});

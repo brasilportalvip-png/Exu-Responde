@@ -82,6 +82,9 @@ export function pediuJogo(mensagem: string): boolean {
   const t = plano(mensagem);
   if (FALA_DO_JOGO_ANTERIOR.test(t) || QUER_APRENDER.test(t)) return false;
   if (requestedOracle(mensagem) === 'tarot') return CITA_CARTAS.test(t) && PEDE_JOGO.test(t);
+  // Pediu ebó, banho ou reza: é o livro que responde. Só se joga se ela pedir o jogo com todas as letras.
+  if (/\b(quais|quantos|todos|lista)\b.*\bodus\b/.test(t)) return false;
+  if (PEDE_RECEITA.test(t) && !/\b(jog\w*|lanc\w*|tir(a|e|ar)|abr(a|e|ir)|bot(a|e|ar)|consult\w*|leitura|cai\w*|sai\w*|(meu|minha) (odu|anjo|numerologia|mapa|signo))\b/.test(t)) return false;
   return PEDE_JOGO.test(t);
 }
 
@@ -135,7 +138,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
     return {
       pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), { query: mensagem, titulo: '', frase: mensagem, take: 5 }, ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
-      regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.`,
+      regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.${citado.contagem ? ` ${citado.contagem}` : ''}`,
     };
   }
   const previsao = !pediuJogo(mensagem) && pediuPrevisao(mensagem);

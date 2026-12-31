@@ -220,6 +220,9 @@ function createMockFirestore(): Firestore {
         update(ref: any, data: Record<string, any>) {
           ops.push(() => ref.update(data));
         },
+        delete(ref: any) {
+          ops.push(() => ref.delete());
+        },
         async commit() {
           for (const op of ops) {
             await op();
@@ -1875,6 +1878,9 @@ type PersistedMessage = {
   mesa?: string[];
 };
 
+/** Duas pessoas no mesmo milésimo de segundo não dividem o número da mensagem. */
+const novoIdDeMensagem = (de: "u" | "b") => `msg_${de}_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+
 async function persistMessages(messages: PersistedMessage[]): Promise<void> {
   if (messages.length === 0) {
     return;
@@ -2555,6 +2561,48 @@ app.get("/api/user/profile", requireFirebaseAuth, async (req, res) => {
     return res.json({ user: contaPublica(snapshot.id, snapshot.data() || {}), chats });
   } catch (error) {
     return sendPortalAccountError(res, error);
+  }
+});
+
+// Exclui conversas da própria pessoa: as escolhidas (`ids`), as antigas (`antesDe`) ou todas. Créditos e compras não mudam.
+app.post("/api/user/messages/delete", requireFirebaseAuth, requirePortalUser, async (req, res) => {
+  const userId = (req as any).portalUser.id as string;
+  const { ids: escolhidas, antesDe, todas } = req.body || {};
+  const ids = Array.isArray(escolhidas) ? [...new Set<string>(escolhidas.map(String))] : [];
+  const limite = typeof antesDe === "string" && !Number.isNaN(Date.parse(antesDe)) ? Date.parse(antesDe) : null;
+  const idsValidos = ids.length > 0 && ids.length <= 400 && ids.every((id) => /^(?!\.{1,2}$|__.*__$)[^/]{1,200}$/.test(id));
+  if ([idsValidos, limite !== null, todas === true].filter(Boolean).length !== 1) {
+    return res.status(400).json({ error: "Escolha quais conversas excluir." });
+  }
+  try {
+    if (!await checkDurableRateLimit(`excluir_conversas_${userId}`, 40, 60 * 1000)) {
+      return res.status(429).json({ error: "Muitos pedidos de uma vez. Aguarde um minuto." });
+    }
+    const docs = idsValidos
+      ? (await Promise.all(ids.map((id) => firestore.collection("messages").doc(id).get()))).filter((d) => d.exists)
+      : (await firestore.collection("messages").where("userId", "==", userId).get()).docs
+        .filter((d) => limite === null || new Date(d.data()?.timestamp || 0).getTime() < limite);
+    if (docs.some((d) => d.data()?.userId !== userId)) return res.status(404).json({ error: "Conversa não encontrada." });
+
+    // A cópia guardada para não cobrar duas vezes também perde a resposta; fica só a marca de que a consulta foi feita.
+    const saem = new Set(docs.map((d) => d.id));
+    const copias = (await firestore.collection("idempotency_keys").where("userId", "==", userId).get()).docs.filter((d) => {
+      const guardada = d.data()?.persistedResponse;
+      return saem.has(guardada?.userMessage?.id) || saem.has(guardada?.exuMessage?.id);
+    });
+    const passos = [
+      ...copias.map((d) => (lote: any) => lote.update(d.ref, { persistedResponse: { success: true, excluida: true } })),
+      ...docs.map((d) => (lote: any) => lote.delete(d.ref)),
+    ];
+    for (let i = 0; i < passos.length; i += 400) {
+      const lote = firestore.batch();
+      passos.slice(i, i + 400).forEach((passo) => passo(lote));
+      await lote.commit();
+    }
+    return res.json({ success: true, deleted: docs.length });
+  } catch (error) {
+    console.error("[CONVERSAS] Falha ao excluir:", error);
+    return res.status(500).json({ error: "Não foi possível excluir agora. Tente de novo." });
   }
 });
 
@@ -4878,8 +4926,8 @@ app.post(
 const dorRecente = async () => (await loadRecentUserMessages(user.id, 160)).some((m) => m.sender === "user" && Date.now() - new Date(m.timestamp).getTime() < 30 * 864e5 && isCrisisMessage(m.text));
 if (isCrisisMessage(String(text)) || (perguntaSobreSuicidio(String(text)) && (await dorRecente()))) {
   const quando = new Date().toISOString();
-  const pergunta: PersistedMessage = { id: "msg_u_" + Date.now(), userId: user.id, sender: "user", text, timestamp: quando };
-  const cuidado: PersistedMessage = { id: "msg_b_" + (Date.now() + 1), userId: user.id, sender: "exu", text: careReply(String(text)), timestamp: quando };
+  const pergunta: PersistedMessage = { id: novoIdDeMensagem("u"), userId: user.id, sender: "user", text, timestamp: quando };
+  const cuidado: PersistedMessage = { id: novoIdDeMensagem("b"), userId: user.id, sender: "exu", text: careReply(String(text)), timestamp: quando };
   await persistMessages([pergunta, cuidado]).catch((e) => console.warn("[CHAT] Falha ao guardar a conversa de cuidado:", e));
   return res.json({ success: true, userMessage: pergunta, exuMessage: cuidado, creditsLeft: user.credits, xpAwarded: 0, newLevel: user.level });
 }
@@ -4925,8 +4973,8 @@ if (isOnlySocialMessage) {
         : "Vá com firmeza. Quando precisar, volte à porteira e chame por Exu.";
 
   const now = new Date().toISOString();
-  const userMsgId = "msg_u_" + Date.now();
-  const botMsgId = "msg_b_" + (Date.now() + 1);
+  const userMsgId = novoIdDeMensagem("u");
+  const botMsgId = novoIdDeMensagem("b");
 
   const userMessage: PersistedMessage = {
     id: userMsgId,
@@ -5008,13 +5056,13 @@ if (consultationType === "outros") {
     return res.json({
       success: true,
       userMessage: {
-        id: "msg_u_" + Date.now(),
+        id: novoIdDeMensagem("u"),
         sender: "user",
         text,
         timestamp: new Date().toISOString()
       },
       exuMessage: {
-        id: "msg_b_" + (Date.now() + 1),
+        id: novoIdDeMensagem("b"),
         sender: "exu",
         text:
           "Antes de abrir esse caminho amoroso, preciso olhar os dois lados da encruzilhada. Me diga o nome completo da outra pessoa, a data de nascimento e, se souber, a hora de nascimento. Com isso eu comparo os caminhos afetivos de vocês e faço uma leitura mais firme.",
@@ -5031,13 +5079,13 @@ if (consultationType === "outros") {
     return res.json({
       success: true,
       userMessage: {
-        id: "msg_u_" + Date.now(),
+        id: novoIdDeMensagem("u"),
         sender: "user",
         text,
         timestamp: new Date().toISOString()
       },
       exuMessage: {
-        id: "msg_b_" + (Date.now() + 1),
+        id: novoIdDeMensagem("b"),
         sender: "exu",
         text:
           "Para analisar com firmeza a energia dessa sociedade ou parceria de negócios, informe o nome completo do seu sócio/parceiro e a data de nascimento dele. Assim abro os caminhos da prosperidade e verifico a idoneidade dessa aliança.",
@@ -5501,8 +5549,8 @@ OBEDEÇA RIGOROSAMENTE O TIPO DE RESPOSTA acima. O que vale é o conteúdo dos t
   }
 
   // Save conversation log in Firestore
-  const userMsgId = "msg_u_" + Date.now();
-  const botMsgId = "msg_b_" + (Date.now() + 1);
+  const userMsgId = novoIdDeMensagem("u");
+  const botMsgId = novoIdDeMensagem("b");
   const messageTimestamp = new Date().toISOString();
 
   const userMessage: PersistedMessage = {

@@ -169,3 +169,29 @@ test("Cérebro: visitante e cliente ficam de fora; administrador entra e envia p
   const grande = await adm.pedir("/api/rag", { action: "nenhuma", enchimento: "a".repeat(3_000_000) });
   assert.equal(grande.status, 400, "passa do limite comum de 256 KB e chega ao Cérebro");
 });
+
+test("A pessoa exclui uma conversa, as antigas ou todas; as de outra pessoa ficam, e os créditos não mudam", async () => {
+  const p = await pessoa({ credits: 30 }); const outra = await pessoa();
+  const pares = [];
+  for (const text of ["ele volta para mim?", "vou conseguir o emprego?", "e a minha casa nova?"]) { const { dados } = await p.pedir("/api/chat", { text }); pares.push([dados.userMessage.id, dados.exuMessage.id]); }
+  const { dados: dela } = await outra.pedir("/api/chat", { text: "ela me ama?" });
+  const excluir = (corpo) => p.pedir("/api/user/messages/delete", corpo);
+  const guardadas = async (q) => (await q.pedir("/api/user/profile", undefined, "GET")).dados.chats.map((c) => c.id);
+  const saldo = await p.creditos();
+  assert.equal((await excluir({ ids: pares[1] })).dados.deleted, 2);
+  assert.deepEqual((await guardadas(p)).sort(), [...pares[0], ...pares[2]].sort());
+  const copias = (await banco.collection("idempotency_keys").get()).docs.map((d) => JSON.stringify(d.data()));
+  assert.ok(!copias.some((c) => c.includes(pares[1][1])), "a cópia da resposta também sai");
+  assert.ok(copias.some((c) => c.includes(pares[0][1])));
+  assert.equal((await excluir({ ids: [pares[0][0], dela.exuMessage.id] })).status, 404);
+  for (const corpo of [{}, { ids: [] }, { ids: ["a/b"] }, { ids: [".."] }, { antesDe: "ontem" }, { todas: true, ids: pares[0] }]) assert.equal((await excluir(corpo)).status, 400, JSON.stringify(corpo));
+  await banco.collection("messages").doc(pares[0][0]).update({ timestamp: "2026-01-01T10:00:00.000Z" });
+  await banco.collection("messages").doc(pares[0][1]).update({ timestamp: "2026-01-01T10:00:00.000Z" });
+  assert.equal((await excluir({ antesDe: "2026-01-02T00:00:00.000Z" })).dados.deleted, 2);
+  assert.deepEqual((await guardadas(p)).sort(), [...pares[2]].sort());
+  assert.equal((await excluir({ todas: true })).dados.deleted, 2);
+  assert.deepEqual(await guardadas(p), []);
+  assert.equal((await guardadas(outra)).length, 2);
+  assert.equal(await p.creditos(), saldo);
+  assert.equal((await fetch(`${base}/api/user/messages/delete`, { method: "POST" })).status, 401);
+});
