@@ -19,8 +19,10 @@ export interface BookQuestion {
   line?: RegExp;
   /** Lê o capítulo inteiro com esse nome e escolhe as partes úteis para consulta. */
   wholeChapter?: boolean;
+  /** Junto com wholeChapter: vai o capítulo inteiro, na ordem do livro, sem escolher partes. */
+  inteiro?: boolean;
   /** Lê a seção inteira cujo título começa assim (ex.: "13 —"), dentro do capítulo certo. */
-  wholeSection?: { chapter: RegExp; start: RegExp; keep?: RegExp; radius?: number; /** Capítulos numerados em sequência ("7º Odu"): parte do vizinho mais perto. */ numero?: number };
+  wholeSection?: { chapter: RegExp; start: RegExp; keep?: RegExp; /** Só estas linhas do trecho. */ linhas?: RegExp; radius?: number; /** Capítulos numerados em sequência ("7º Odu"): parte do vizinho mais perto. */ numero?: number };
   /** Pergunta livre num jogo de odù: não traz o capítulo de outro odù. */
   onlyOdus?: string[];
   /** Palavras do pedido: se são o título de um capítulo, lê esse capítulo desde o começo. */
@@ -38,7 +40,7 @@ const TOTAL_MS = 22_000; // as duas tentativas somadas
 /** Tempo que sobra para escrever a leitura: a Vercel encerra em 60 s e ainda é preciso devolver os créditos se falhar. */
 export const writingTime = (startedAt: number) => Math.min(42_000, Math.max(15_000, 54_000 - (Date.now() - startedAt)));
 const MAX_QUESTIONS = 45; // a consulta completa junta todos os jogos: nenhum pode ficar de fora
-const MAX_PASSAGES = 60;
+const MAX_PASSAGES = 90; // o maior capítulo de odù tem 66 trechos
 const PASSAGE_CHARS = 1_800; // o fragmento inteiro, sem cortar o livro
 
 const plain = (t: string) => normalizeText(t).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -91,6 +93,8 @@ export function oracleBookQuestions(raw: OracleRawResult, question: string): Boo
     if (!name) continue;
     const names = [name, ...(TAROT_ALIASES[plain(name)] || []), ...(/^pajem /i.test(name) ? [name.replace(/^pajem/i, 'Valete')] : [])];
     list.push({ query: `${names.join(' ')} tradução representa em resumo carta tarô`, names, topic: /tar[oô]|cartas|arcano/i, take: 1 });
+    // A ficha do Louco é maior que as outras: vai a seção inteira.
+    if (/louco/i.test(name)) list.push({ query: 'As 78 cartas e as suas traduções O Louco', names: [name], wholeSection: { chapter: /^As 78 cartas e as suas/i, start: /^0 — O Louco/i, radius: 60 }, take: 4 });
   }
   if (raw.buzios) {
     const alias = ODU_NAMES[raw.buzios.openCount];
@@ -137,8 +141,16 @@ export function oracleBookQuestions(raw: OracleRawResult, question: string): Boo
     const name = p.card?.name;
     if (!name) continue;
     const names = [name, ...(CIGANO_ALIASES[plain(name)] || [])];
-    list.push({ query: `${names.join(' ')} nome sentido brasileiro original carta comum principal`, names, topic: /36 cartas|cigano|lenormand|sentidos ampliados/i, take: 1 });
+    list.push({ query: `${names.join(' ')} nome sentido brasileiro original carta comum principal`, names, topic: /36 cartas|lenormand/i, take: 1 });
   }
+  // O livro traz cada carta duas vezes: na tabela e nos sentidos ampliados, com o amor, o trabalho e as vizinhas.
+  const numeros = (raw.baralhoCigano?.cards || []).map((p) => p.card?.number).filter(Boolean);
+  if (numeros.length) list.push({
+    query: 'Os sentidos ampliados de cada carta do baralho cigano',
+    wholeSection: { chapter: /^Os sentidos ampliados de cada carta/i, start: /./, linhas: new RegExp(`^\\s*•?\\s*(${numeros.join('|')})\\s+\\p{Lu}`, 'u') },
+    take: 12,
+  });
+  if (raw.baralhoCigano?.cards?.length) support.push(chapterOf('As leis da leitura em par em linha cartas que tocam', /^As leis da leitura/i, 2), chapterOf('O tempo pelas cartas prazos', /^O tempo pelas cartas/i, 1));
   for (const p of raw.baralhoTradicional?.cards || []) {
     const [rank, suit] = String(p.card?.name || '').split(/ de /i);
     if (!suit) continue;
@@ -170,7 +182,8 @@ export function oracleBookQuestions(raw: OracleRawResult, question: string): Boo
     support.push(chapterOf('Os planetas (os astros) o que representa domicílio exaltação exílio queda', /^Os planetas/i, 2));
   }
   if (raw.buziosSegundaCaida) list.push(...oracleBookQuestions({ buzios: raw.buziosSegundaCaida }, ''));
-  if (raw.ifa) list.push({ query: `O que ${raw.ifa.name} diz na consulta`, names: [raw.ifa.name], wholeChapter: true, take: 12 });
+  // O capítulo do odù que saiu vai inteiro, e só ele: o Méjì de cada perna é outro odù.
+  if (raw.ifa) list.push({ query: `O que ${raw.ifa.name} diz na consulta`, names: [raw.ifa.name], wholeChapter: true, inteiro: true, take: 80 });
   if (raw.ceu) {
     list.push({ query: `${raw.ceu.phase} fase da Lua o que se faz`, names: [raw.ceu.phase], topic: /fases da lua/i, take: 1 });
     list.push({ query: `Lua em ${raw.ceu.moonSign} como sente o que a acalma signo Sol Ascendente`, names: [raw.ceu.moonSign], topic: /lua e o ascendente|lua em cada signo|lua nos signos/i, take: 1 });
@@ -238,9 +251,10 @@ async function chapterPassages(hits: RagSearchHit[], q: BookQuestion): Promise<P
     hits.find((h) => names.some((n) => has(plain(h.section), n)));
   if (!found) return pickPassages(hits, { ...q, topic: /diz na consulta|resumo|mist[eé]rio/i, take: 3 });
   const index = Number(/_c(\d+)$/.exec(found.chunkId)?.[1] || 0);
+  const raio = q.inteiro ? 80 : 60;
   const around = isCloudBrain()
-    ? await cloudAround(found.bookId, index, 60)
-    : loadBookChunks(found.bookId).slice(Math.max(0, index - 60), index + 61);
+    ? await cloudAround(found.bookId, index, raio)
+    : loadBookChunks(found.bookId).slice(Math.max(0, index - raio), index + raio + 1);
   // Título perdido no meio do capítulo (falha do PDF): vale se alguma parte dele cita o nome certo.
   const stray = new Set(around.filter((c) => names.some((n) => has(plain(c.section), n))).map((c) => c.chapter));
   const own = (c: { chapter: string }) => c.chapter === found.chapter || names.includes(headingName(c.chapter));
@@ -257,20 +271,20 @@ async function chapterPassages(hits: RagSearchHit[], q: BookQuestion): Promise<P
   while (to < around.length - 1 && after(around[to + 1])) to++;
   const chapter = around.slice(from, to + 1);
   const titleOf = (c: { chapter: string; section: string }) => (numbered(c.chapter) ? c.chapter.replace(/^\d+(-\w)?\.\s/, '') : c.section);
-  const picked = CHAPTER_PARTS.flatMap((part, i) => chapter.filter((c) => part.test(titleOf(c))).slice(0, PARTES_INTEIRAS.has(i) ? 3 : 1));
+  const picked = q.inteiro ? chapter : CHAPTER_PARTS.flatMap((part, i) => chapter.filter((c) => part.test(titleOf(c))).slice(0, PARTES_INTEIRAS.has(i) ? 3 : 1));
   return [...new Set(picked)]
     .map((c) => ({
       chunkId: c.chunkId,
       citationLabel: `[${c.bookTitle} | ${c.chapter} › ${c.section} | ${c.pageStart ? `p. ${c.pageStart}` : 'p. não informada'}]`,
       text: oneLine(c.text).slice(0, PASSAGE_CHARS),
     }))
-    .filter((p) => p.text.length >= 25)
+    .filter((p) => p.text.length >= (q.inteiro ? 8 : 25))
     .slice(0, q.take);
 }
 
 /** A seção inteira, na ordem do livro. Se o livro não tiver, volta para a busca comum. */
 async function sectionPassages(hits: RagSearchHit[], q: BookQuestion): Promise<Passage[]> {
-  const { chapter, start, keep, numero } = q.wholeSection!;
+  const { chapter, start, keep, linhas, numero } = q.wholeSection!;
   let { radius = 35 } = q.wholeSection!;
   const ordem = (h: { chapter: string }) => Number(/^(\d+)º/.exec(h.chapter)?.[1] || 0);
   const longe = (h: { chapter: string }) => Math.abs(ordem(h) - (numero || 0));
@@ -283,7 +297,8 @@ async function sectionPassages(hits: RagSearchHit[], q: BookQuestion): Promise<P
     ? await cloudAround(found.bookId, index, radius)
     : loadBookChunks(found.bookId).slice(Math.max(0, index - radius), index + radius + 1);
   const passages = around
-    .filter((c) => chapter.test(c.chapter) && start.test(c.section) && (!keep || keep.test(c.text)))
+    .map((c) => (linhas ? { ...c, text: c.text.split('\n').filter((l) => linhas.test(l)).join('\n') } : c))
+    .filter((c) => c.text && chapter.test(c.chapter) && start.test(c.section) && (!keep || keep.test(c.text)))
     .slice(0, q.take)
     .map((c) => ({
       chunkId: c.chunkId,

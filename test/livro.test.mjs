@@ -428,3 +428,34 @@ test("a lista dos ebós do odù sai inteira, na ordem, e sem asterisco solto", (
   assert.equal(L.abrirMesa('me fala do odu odi e seu ebo', natal, 'America/Sao_Paulo').ebosDe, 7);
   for (const q of ['qual ebó do odu odi para dinheiro?', 'me fala do odu odi']) assert.equal(L.abrirMesa(q, natal, 'America/Sao_Paulo').ebosDe, undefined, q);
 });
+
+const CAPITULO = [
+  '# Ìrosùn Òtúrúpọ̀n (Irosotrupon)', 'Sinal no opelê: perna direita Ìrosùn, perna esquerda Òtúrúpọ̀n.',
+  '## 1. Reza do odù', 'Reza de ensaio, com palavras de teste.',
+  '## 2. O que Ìrosùn Òtúrúpọ̀n diz na consulta', '• Primeira fala de ensaio do odù.',
+  '## 3. O que nasceu neste odù', '• Nasceu a coisa de ensaio.',
+  '## 4. Preceitos', '• Preceito de ensaio, só para teste.',
+  '## 6. Amuleto de defesa (atrás da porta)', 'Material de ensaio dentro de um pano vermelho.',
+  '## 7. Resumo para a leitura', '• Conselho central: conselho de ensaio.',
+  '# Ọ̀yẹ̀kú Ogbè (Oyekunilogbe)', '## 2. O que Ọ̀yẹ̀kú Ogbè diz na consulta', '• Fala de viagem e de demora.',
+  '## 6. Trabalhos de Ọ̀yẹ̀kú Ogbè', '1. Pó para conseguir coisas boas. Modo de ensaio um.\n\n2. Banho. Modo de ensaio dois.\n\n3. Para agradar Ọ̀ṣun. Modo de ensaio três.',
+  '# Os sentidos ampliados de cada carta', '• 4 A Casa — Sentido de ensaio da casa.\n\n• 14 A Raposa — Sentido de ensaio da raposa.',
+].join('\n\n');
+
+test("O odù da vida sai das oito mãos, como no exemplo do livro", () => {
+  assert.equal(L.oduDasMaos([3, 6, 8, 7, 9, 13, 15, 2]).name, "Ìká Òdí");
+  for (const q of ["qual meu odu verdadeiro e qual ebo fazer", "Qual é o meu odù de nascimento?", "qual odu me rege?", "qual o meu odu"]) assert.equal(L.pedeOduDaVida(q), true, q);
+  for (const q of ["qual meu odu de hoje", "consulte o Ifá para mim", "me fala do odu 7", "ebó de Odi"]) assert.equal(L.pedeOduDaVida(q), false, q);
+});
+
+test("O capítulo do odù chega inteiro, e nenhum trabalho dele fica de fora", async () => {
+  L.__useCloudForTests(L.fakeFirestore());
+  await L.cloudIngest([{ title: "Livro da casa", tradition: "Umbanda", content: CAPITULO }]);
+  for (let i = 0; i < 50; i++) if ((await L.cloudPrepare()).done) break;
+  const livro = await L.getBookContext(L.oracleBookQuestions({ ifa: L.ifaOdu(4, 11) }, ""));
+  for (const t of ["Reza de ensaio", "Nasceu a coisa", "Amuleto de defesa", "pano vermelho"]) assert.ok(livro.includes(t), t);
+  assert.match(L.completarTrabalhos("Leitura dele.\n\nO que você teme?", livro, "Ìrosùn Òtúrúpọ̀n"), /Amuleto de defesa[\s\S]*pano vermelho[\s\S]*O que você teme\?$/);
+  const carta = await L.getBookContext(L.oracleBookQuestions({ baralhoCigano: { cards: [{ card: { number: 4, name: "A Casa" } }] } }, ""));
+  assert.ok(carta.includes("Sentido de ensaio da casa") && !carta.includes("ensaio da raposa"));
+  L.__useCloudForTests(null);
+});

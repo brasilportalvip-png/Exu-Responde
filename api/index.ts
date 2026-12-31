@@ -65,7 +65,8 @@ import { cerebroHandler } from "../serverlib/cerebro.js";
 import { nomeDaOutraPessoa, perfilNatal, type PerfilNatal } from "../serverlib/pessoa.js";
 import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from "../serverlib/presenca.js";
 import { perguntasLivres } from "../serverlib/services/bookSubjects.js";
-import { abrirMesa, lerComLivro, pecasDaMesa, type Peca } from "../serverlib/leitura.js";
+import { abrirMesa, lerComLivro, pecasDaMesa, querOduDaVida, type Peca } from "../serverlib/leitura.js";
+import { oduDaVida } from "../serverlib/odu.js";
 import { oracleBookQuestions } from "../serverlib/services/bookContextService.js";
 import { careReply, FECHO_DE_CUIDADO, isCrisisMessage, perguntaSobreSuicidio } from "../serverlib/services/careService.js";
 import { throwBuzios } from "../src/oraculos/buziosEngine.js";
@@ -2101,7 +2102,7 @@ Ano pessoal: **${p.personalYear}**
 
 ## 3. Seu orixá e seu odù
 
-Isso não sai de conta de nome e data. Odù se tira no jogo, e orixá de cabeça se confirma no jogo com quem tem fundamento. Quando quiser, peça aqui: **"consulte o Ifá para mim"** ou **"jogue os búzios"**.
+Isso não sai de conta de nome e data. Odù se tira no jogo, e orixá de cabeça se confirma no jogo com quem tem fundamento. Quando quiser, pergunte aqui: **"qual é o meu odù de nascimento?"**, **"consulte o Ifá para mim"** ou **"jogue os búzios"**.
 
 ---
 
@@ -2387,7 +2388,7 @@ ${formatSpiritualProfileForPrompt(newUser)}
 - O signo solar, a Lua do nascimento e o elemento com mais astros, só com o que está no cálculo acima.
 
 ### ODÙ E ORIXÁ
-- Explique em duas frases que o odù de nascimento e o orixá de cabeça só aparecem no jogo, e convide a pedir: "consulte o Ifá para mim" ou "jogue os búzios".
+- Explique em duas frases que o odù de nascimento e o orixá de cabeça só aparecem no jogo, e convide a pedir: "qual é o meu odù de nascimento?", que se acha com oito mãos de búzios, ou "consulte o Ifá para mim".
 
 ### RESUMO DOS DESTINOS
 - Quem é a pessoa e seus caminhos
@@ -5311,7 +5312,7 @@ if (matchedArticles.length > 0) {
     ? { fullName: user.birthName || user.name || "", birthDate: user.birthDate, birthTime: user.birthTime || null, timezone: liturgy.timeZone }
     : null;
   // Jogo só quando a pessoa pede, e feito de verdade; pergunta comum procura a resposta no livro.
-  const mesa = abrirMesa(String(text), natal, liturgy.timeZone);
+  const mesa = abrirMesa(String(text), natal, liturgy.timeZone, querOduDaVida(String(text)) ? await oduDaVida(firestore, user.id) : undefined);
   const falasGuardadas = await loadRecentUserMessages(user.id, 160);
   const perguntasDela = falasGuardadas.filter((m) => m.sender === "user");
   const perguntaAnterior = perguntasDela[perguntasDela.length - 1]?.text;
@@ -5499,6 +5500,7 @@ OBEDEÇA RIGOROSAMENTE O TIPO DE RESPOSTA acima. O que vale é o conteúdo dos t
       perguntas: mesa.perguntas,
       pecas: mesa.pecas,
       ebosDe: mesa.ebosDe,
+      trabalhosDe: mesa.trabalhosDe,
       temperatura: modo === "receita" ? 0.3 : modo === "ensino" ? 0.5 : 0.8,
       maxTokens: modo === "vida" ? 3200 : 5000,
       inicio: comeco,
