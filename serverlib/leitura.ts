@@ -7,7 +7,7 @@ import { oracleBookQuestions, requireBookContext, type BookQuestion } from './se
 import { citadosNoLivro, receitaPara } from './citados.js';
 import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
 import { perguntaSobreSuicidio } from './services/careService.js';
-import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, ebosDoOdu, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres } from './services/bookSubjects.js';
+import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, eboPeloNumero, ebosDoOdu, ebosPedidos, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres, regraDoEbo } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
@@ -133,6 +133,8 @@ const REGRA_DE_QUEM_PARTIU = `ASSUNTO DESTA PERGUNTA: quem tirou a própria vida
 
 export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: string): Mesa {
   const citado = namedOdu(mensagem);
+  const ebos = pediuJogo(mensagem) ? [] : ebosPedidos(mensagem);
+  if (ebos.length) return { pecas: [], perguntas: [...ebos.map(eboPeloNumero), CUIDADOS_DO_EBO], regra: `${SEM_JOGO} ${regraDoEbo(ebos)}` };
   if (citado && !/\b(jog|lanc|consult)\w*/.test(plano(mensagem))) {
     const abertos = abertosDo(citado.raw);
     const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
