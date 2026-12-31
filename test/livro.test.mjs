@@ -470,9 +470,11 @@ test("os trabalhos do odù saem todos, e o pedido pelo nome vem inteiro", () => 
     linha("Subtítulo solto", "7. Resumo para a leitura", "• Ire: viagem, casa própria. • Osogbo: prisão, traição. • Conselho: esperar."),
   ].join("\n");
   const todos = L.montarOdu("Perigo iminente. Fala da viagem.\n\n[[ITAN 1]]", livro, "Ọ̀yẹ̀kú Ogbè", { abertura: "Abertura.", leitura: true, ebo: true, pergunta: "qual ebó fazer" });
-  for (const t of ["Abertura.", "**Ire:** viagem, casa própria.", "sentença:** prisão, traição.", "Itan de Ọ̀yẹ̀kú Ogbè, como está no livro: O barco de ensaio", "duas canoas", "Explicação de ensaio:", "Modo um.", "Modo dois", "Pólvora queima", "Èṣù Fulano."]) assert.ok(todos.includes(t), t);
+  for (const t of ["Abertura.", "O que Ọ̀yẹ̀kú Ogbè diz na consulta, como está no livro", "- Fala de ensaio.", "**Ire:** viagem, casa própria.", "sentença:** prisão, traição.", "Itan de Ọ̀yẹ̀kú Ogbè, como está no livro: O barco de ensaio", "duas canoas", "Explicação de ensaio:", "Modo um.", "Modo dois", "Pólvora queima", "Èṣù Fulano."]) assert.ok(todos.includes(t), t);
   assert.ok(!/Carga de ensaio|iminente|ITAN 1/.test(todos) && todos.endsWith("proteção?"));
   assert.ok(L.escreverTrabalhos("Certo.", livro, "Ọ̀yẹ̀kú Ogbè", "trabalho Exu Fulano Oyeku Ogbe").includes("Carga de ensaio."));
+  assert.equal(L.continuaOdu("Inimigo", todos), "Ebó de Ọ̀yẹ̀kú Ogbè para Inimigo");
+  assert.equal(L.continuaOdu("meu amor vai voltar?", todos), "meu amor vai voltar?");
   const comPreceitos = L.escreverPreceitos("Fala.\n\nQuer?", linha("Ọ̀yẹ̀kú Ogbè (x)", "5. Preceitos", "• O awo não come. • Regra dois."), "Ọ̀yẹ̀kú Ogbè");
   assert.match(comPreceitos, /\n- O awo não come\.\n- Regra dois\.\n\nQuer\?$/);
   assert.ok(L.pedeTrabalho("qual ebó fazer?") && !L.pedeTrabalho("vou arrumar trabalho? joga ifá") && !L.pedeTrabalho("me ensina a reza de Osa Meji"));

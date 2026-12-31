@@ -66,7 +66,7 @@ import { nomeDaOutraPessoa, perfilNatal, type PerfilNatal } from "../serverlib/p
 import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from "../serverlib/presenca.js";
 import { perguntasLivres } from "../serverlib/services/bookSubjects.js";
 import { abrirMesa, lerComLivro, pecasDaMesa, querOduDaVida, type Peca } from "../serverlib/leitura.js";
-import { oduDaVida } from "../serverlib/odu.js";
+import { continuaOdu, oduDaVida } from "../serverlib/odu.js";
 import { oracleBookQuestions } from "../serverlib/services/bookContextService.js";
 import { careReply, FECHO_DE_CUIDADO, isCrisisMessage, perguntaSobreSuicidio } from "../serverlib/services/careService.js";
 import { throwBuzios } from "../src/oraculos/buziosEngine.js";
@@ -5312,8 +5312,10 @@ if (matchedArticles.length > 0) {
     ? { fullName: user.birthName || user.name || "", birthDate: user.birthDate, birthTime: user.birthTime || null, timezone: liturgy.timeZone }
     : null;
   // Jogo só quando a pessoa pede, e feito de verdade; pergunta comum procura a resposta no livro.
-  const mesa = abrirMesa(String(text), natal, liturgy.timeZone, querOduDaVida(String(text)) ? await oduDaVida(firestore, user.id) : undefined);
   const falasGuardadas = await loadRecentUserMessages(user.id, 160);
+  // "Inimigo", "o que mais o livro ensina sobre isso?": depois de um odù, a pergunta é sobre ele.
+  const pedido = continuaOdu(String(text), [...falasGuardadas].reverse().find((m) => m.sender !== "user")?.text);
+  const mesa = abrirMesa(pedido, natal, liturgy.timeZone, querOduDaVida(pedido) ? await oduDaVida(firestore, user.id) : undefined);
   const perguntasDela = falasGuardadas.filter((m) => m.sender === "user");
   const perguntaAnterior = perguntasDela[perguntasDela.length - 1]?.text;
   // "E agora?" sozinho não acha nada no livro: a busca leva junto o assunto anterior.
@@ -5504,7 +5506,7 @@ OBEDEÇA RIGOROSAMENTE O TIPO DE RESPOSTA acima. O que vale é o conteúdo dos t
       resumoDe: mesa.resumoDe,
       preceitosDe: mesa.preceitosDe,
       abertura: mesa.abertura,
-      pergunta: String(text),
+      pergunta: pedido,
       temperatura: modo === "receita" ? 0.3 : modo === "ensino" ? 0.5 : 0.8,
       maxTokens: modo === "vida" ? 3200 : 5000,
       inicio: comeco,
