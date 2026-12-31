@@ -14,6 +14,6 @@ export { __useCloudForTests, cloudIngest, cloudPending, cloudPrepare } from "../
 export { fakeFirestore } from "./fakeFirestore";
 export { completarEbos } from "../serverlib/ebos";
 export { eboPeloNumero, ebosPedidos, numerosDoOdu } from "../serverlib/services/bookSubjects";
-export { completarResumo, escreverTrabalhos, pedeOduDaVida, pedeTrabalho, trabalhosDoCapitulo } from "../serverlib/odu";
+export { completarResumo, escreverPreceitos, escreverTrabalhos, pedeOduDaVida, pedeTrabalho, trabalhosDoCapitulo } from "../serverlib/odu";
 export { oduDasMaos } from "../src/oraculos/omoOdu";
 export { ifaOdu } from "../src/oraculos/ifaEngine";
