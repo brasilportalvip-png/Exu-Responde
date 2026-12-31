@@ -195,3 +195,15 @@ test("A pessoa exclui uma conversa, as antigas ou todas; as de outra pessoa fica
   assert.equal(await p.creditos(), saldo);
   assert.equal((await fetch(`${base}/api/user/messages/delete`, { method: "POST" })).status, 401);
 });
+
+test("Qual meu odù verdadeiro: oito mãos, uma vez só, guardadas na conta", async () => {
+  const p = await pessoa();
+  const nome = () => /O ỌMỌ ODÙ DELA É (.+?)\. Não/.exec(pedidos.at(-1))?.[1];
+  const a = await p.pedir("/api/chat", { text: "qual meu odu verdadeiro e qual ebo fazer" });
+  assert.equal(a.status, 200, JSON.stringify(a.dados));
+  const primeiro = nome();
+  assert.ok(primeiro);
+  await p.pedir("/api/chat", { text: "qual é o meu odù de nascimento?" });
+  assert.equal(nome(), primeiro);
+  assert.equal(await p.creditos(), 0);
+});
