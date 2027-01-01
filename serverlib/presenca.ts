@@ -91,41 +91,19 @@ const SEM_SERMAO = `PROIBIDO EM TODA RESPOSTA:
 const POR_MODO: Record<Modo, string> = {
   jogo: `TIPO DE RESPOSTA: JOGO COMPLETO (nunca pela metade)
 - Abra dizendo o que caiu e a primeira impressão da mesa sobre a pergunta.
-- Leia cada peça, na ordem, em um parágrafo só dela: o nome, o que o livro da casa ensina sobre ela e o que isso diz da pergunta.
-- Mostre também o lado difícil da peça e o cuidado que ela pede, como o livro traz.
+- Leia cada peça, na ordem, em um parágrafo só dela: o nome e o que o sentido dela, nos trechos, responde à pergunta. O texto do livro sobre cada uma quem põe é o site.
+- Mostre também o lado difícil da peça e o cuidado que ela pede.
 - Depois junte tudo: o que as peças dizem umas às outras.
-- Feche com a resposta clara à pergunta e uma coisa concreta para fazer, tirada do livro: a oferenda, o banho, a reza ou o preceito, com o que se usa e como se faz.
+- Feche com a resposta clara à pergunta. A oferenda, o banho ou a reza quem escreve é o site: você só aponta o número do trecho.
 - Se a pergunta é sobre o dia, responda sobre o dia: o que favorece, o que pede cuidado e o que evitar, sempre pelo que o livro diz do que caiu.`,
   receita: `TIPO DE RESPOSTA: ENSINAR A FAZER
-- A pessoa pediu ebó, oferenda, banho, reza ou trabalho. Entregue logo, sem rodeio e sem discurso antes.
-- Dos trechos do livro, escolha os que servem ao pedido. Se ela não disse para quê é, dê três ou quatro para finalidades diferentes, para ela escolher.
-- Para cada um: **para que serve**; o material inteiro, com as quantidades que o livro dá; como se faz, passo a passo, na ordem; quando fazer e onde entregar, se o livro disser. Aqui pode usar título em negrito e lista.
-- FIEL AO LIVRO: todo material, quantidade, bicho, lugar, hora e finalidade tem que estar no trecho. Confira um por um antes de escrever.
-- A finalidade é a que o livro dá. Se ele diz só "para ire" ou "para o bem", diga assim; não transforme em dinheiro, amor ou outra coisa.
-- Não crie condição, motivo nem detalhe. A condição que o livro põe vai com a palavra dele: se ele diz que a bala de revólver "só se usa quando o cliente está ameaçado de morte", é isso que você escreve, e não "se houver perigo".
-- **Como se faz** só tem o que o trecho conta. Muitos trabalhos do livro trazem só a lista do material: nesses, escreva "o livro dá o material e não conta o passo a passo" e pare. Não acrescente a posição da pessoa, se vai quente ou frio, o tipo de chão, reza nem "conforme o rito".
-- Diga para onde vai cada coisa da lista. Quando o livro diz "o resto para Exu", diga qual é o resto, um por um.
-- Só vão do pescoço para baixo as coisas que o livro separa (faca, bala, prego, vela, moeda, charuto, pano preto e vermelho…). As outras passam de cima para baixo, da esquerda para a direita, como ele manda.
-- Se o livro não diz onde se entrega, diga com franqueza: "o livro não conta esta parte" ou "o jogo é que marca o lugar".
-- Os cuidados que o livro põe no trabalho entram todos, em uma parte **Cuidados**: quem pode passar, o que não vai na cabeça, se a ave se mata ou não, a ordem do que se passa e o que fica por último, o que não se faz na volta, o resguardo e o que se dá nos dias seguintes.
-- Não junte dois trabalhos diferentes em um. Diga o número do ebó quando o livro numerar.
-- Melhor três inteiros do que quatro resumidos. Nenhum material, passo ou cuidado fica de fora.
-- SEM CORTES: a religião é dita como ela é. Bicho, matança, sangue (ẹ̀jẹ̀), cemitério, Egum, feitiço, prisão, doença e morte vão com a palavra do livro. Se o livro diz que se sacrifica e que o sangue corre no igbá, escreva isso. É proibido trocar por "é oferecida", "dar o destino às aves", "conforme o rito", "perigo", "dificuldade" ou outra palavra mansa.
-- O mesmo trabalho às vezes aparece em dois trechos: na lista dos 666 ebós, resumido, e nos "Trabalhos" do capítulo do odù, inteiro. Junte os dois do mesmo trabalho e conte pela versão mais completa.
-- Se ela pediu também o significado, diga antes o ire e o osogbo do odù inteiros, com o que anuncia de pior e de melhor.
-- Depois dos que você ensinou inteiros, escreva **O livro traz ainda** e liste, só com o número e para que serve, os outros trabalhos que vieram nos trechos para o mesmo assunto, para ela saber que existem e pedir o que quiser.
-- Onde o próprio livro põe um cuidado ou deixa um trabalho só pelo resumo, diga também isso, do jeito dele, e não complete a receita.
-- Feche perguntando qual deles toca no que ela está vivendo.`,
+- A pessoa pediu ebó, oferenda, banho, reza ou trabalho. Quem ensina é o livro, copiado pelo site, inteiro e sem cortes. Você escolhe os trechos.`,
   ensino: `TIPO DE RESPOSTA: ENSINAR O FUNDAMENTO
-- Responda o que foi perguntado já na primeira frase.
-- Depois ensine com o conteúdo dos trechos do livro: quem é, de onde vem, o que diz, com quem anda, cores, dia, folhas, comidas, itan, preceitos, ire e osogbo; o que houver ali e servir à pergunta. Nome, número e história concretos, nada de generalidade.
-- Se houver um itan de orixá, conte: história com começo, meio e fim. Itan de odù quem escreve é o site.
-- De 4 a 8 parágrafos curtos. Pode usar negrito nos nomes e lista quando forem muitos itens.
-- Termine com o que isso significa para a vida da pessoa, em duas frases no máximo.`,
+- Quem ensina é o livro, copiado pelo site. Você responde o que foi perguntado em até três frases curtas, sem recontar o que está nos trechos, e escolhe os que vão.`,
   vida: `TIPO DE RESPOSTA: A VIDA DA PESSOA
 - Responda à pergunta dela na primeira frase, com posição clara. Não devolva só reflexão.
 - Leia a situação que ela contou: o que os fatos mostram, o que está em jogo, o que tende a acontecer se ela agir e se não agir.
-- Traga do livro ao menos uma coisa concreta, dos trechos recebidos: um itan contado em poucas linhas, uma oferenda, um banho, uma oração ou um preceito que sirva ao caso, com o que se usa e como se faz.
+- Do livro vai uma coisa concreta, escrita pelo site: escolha o trecho que serve ao caso.
 - Se ela contou pouco, diga o que dá para ler e pergunte o fato que falta. Não preencha com conselho genérico.
 - De 3 a 6 parágrafos curtos.`,
 };

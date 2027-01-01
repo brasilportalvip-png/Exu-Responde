@@ -6,12 +6,13 @@ import type { NatalData, OracleRawResult } from '../src/types/spiritual.js';
 import { oracleBookQuestions, requireBookContext, type BookQuestion } from './services/bookContextService.js';
 import { citadosNoLivro, receitaPara } from './citados.js';
 import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
-import { perguntaSobreSuicidio } from './services/careService.js';
+import { isCrisisMessage, perguntaSobreSuicidio } from './services/careService.js';
 import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, eboPeloNumero, ebosDoOdu, ebosPedidos, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres, regraDoEbo } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
 import { dispensaEscolha, ENTRADAS_DO_ODU_DA_VIDA, FIEL_AO_ODU, mesaDoOduDaVida, moldeDoOdu, montarOdu, pedeOduDaVida, pedeTrabalho, REGRA_DO_OPELE, type PedidoDoOdu } from './odu.js';
 import type { OmoOdu } from '../src/oraculos/omoOdu.js';
-import { completarEbos, finalidadesDoLivro, querTodosOsEbos } from './ebos.js';
+import { querTodosOsEbos } from './ebos.js';
+import { ebosInteiros, limparFala, moldeDaFala, montarFala, type ModoDaFala, type PedidoDaFala } from './fala.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
 
@@ -30,7 +31,7 @@ export function pecasQueFaltam(texto: string, pecas: Peca[]): Peca[] {
 const NOMES_DOS_BUZIOS = ['Òpìrà', 'Okanran', 'Ejioko', 'Etaogundá', 'Irossun', 'Oxé', 'Obará', 'Odi', 'Ejionilé', 'Ossá', 'Ofun', 'Owarin', 'Ejilaxeborá', 'Ejiologbon', 'Iká', 'Obeogundá', 'Aláfia'];
 const OUTROS_NOMES: Record<string, string[]> = {
   'a sacerdotisa': ['A Papisa'], 'o hierofante': ['O Papa', 'O Sumo Sacerdote'], 'os enamorados': ['Os Namorados', 'O Enamorado', 'Os Amantes'], 'o eremita': ['O Ermitão'],
-  'a torre': ['A Casa de Deus'], 'a serpente': ['A Cobra'], 'o cao': ['O Cachorro'], 'os ratos': ['O Rato'], 'os caminhos': ['O Caminho'],
+  'a torre': ['A Casa de Deus'], 'a serpente': ['A Cobra'], 'o cao': ['O Cachorro'], 'os ratos': ['O Rato'], kether: ['Keter'], chokmah: ['Chokhmah'], tiphareth: ['Tiferet'], malkuth: ['Malkhut'], 'os caminhos': ['O Caminho'],
 };
 const carta = (casa: string, nome: string): Peca => ({ titulo: `${casa}: ${nome}`, nomes: [nome, ...(OUTROS_NOMES[plano(nome)] || []), ...(/^pajem /i.test(nome) ? [nome.replace(/^pajem/i, 'Valete')] : [])] });
 
@@ -45,8 +46,8 @@ export function pecasDaMesa(raw: OracleRawResult): Peca[] {
   }
   if (raw.ifa) p.push({ titulo: `Odù ${raw.ifa.name}`, nomes: [raw.ifa.name] });
   for (const { letter } of raw.letras || []) p.push({ titulo: `Letra ${letter.name}`, nomes: [letter.name] });
-  if (raw.anjos) p.push({ titulo: `Anjo da guarda: ${raw.anjos.guardiao.name}`, nomes: [raw.anjos.guardiao.name] }, { titulo: `Anjo mensageiro: ${raw.anjos.mensageiro.name}`, nomes: [raw.anjos.mensageiro.name] });
-  if (raw.daimon) p.push({ titulo: raw.daimon.name, nomes: [raw.daimon.name] }, { titulo: `Anjo ${raw.daimon.balancingAngel.name}`, nomes: [raw.daimon.balancingAngel.name] });
+  if (raw.anjos) p.push({ titulo: `Anjo da guarda: ${raw.anjos.guardiao.name}`, nomes: [raw.anjos.guardiao.name, `Gênio: ${raw.anjos.guardiao.number}`] }, { titulo: `Anjo mensageiro: ${raw.anjos.mensageiro.name}`, nomes: [raw.anjos.mensageiro.name, `Gênio: ${raw.anjos.mensageiro.number}`] });
+  if (raw.daimon) p.push({ titulo: raw.daimon.name, nomes: [raw.daimon.name, `Nº: ${raw.daimon.number}`] }, { titulo: `Anjo ${raw.daimon.balancingAngel.name}`, nomes: [raw.daimon.balancingAngel.name, `Gênio: ${raw.daimon.balancingAngel.number}`] });
   if (raw.moedas?.hexagram) {
     const { hexagram: h, second, changing } = raw.moedas;
     const nome = (x: any) => [String(x.name).replace(/\s*\(.*$/, ''), `hexagrama ${x.number}`];
@@ -67,8 +68,8 @@ export function pecasDaMesa(raw: OracleRawResult): Peca[] {
   }
   if (raw.cabala?.sephirahName) {
     const s = String(raw.cabala.sephirahName).replace(/\s*\(.*$/, '');
-    p.push({ titulo: `Sefirá ${s}`, nomes: [s] });
-    if (raw.cabala.guardianAngel?.name) p.push({ titulo: `Anjo ${raw.cabala.guardianAngel.name}`, nomes: [raw.cabala.guardianAngel.name] });
+    p.push({ titulo: `Sefirá ${s}`, nomes: [s, ...(OUTROS_NOMES[plano(s)] || [])] });
+    if (raw.cabala.guardianAngel?.name) p.push({ titulo: `Anjo ${raw.cabala.guardianAngel.name}`, nomes: [raw.cabala.guardianAngel.name, `Gênio: ${raw.cabala.guardianAngel.number}`] });
   }
   if (raw.astrology?.sunSign) p.push({ titulo: `Sol em ${raw.astrology.sunSign}`, nomes: [raw.astrology.sunSign] });
   if (raw.ceu) p.push({ titulo: raw.ceu.phase, nomes: [raw.ceu.phase] }, { titulo: `Lua em ${raw.ceu.moonSign}`, nomes: [raw.ceu.moonSign] });
@@ -121,6 +122,8 @@ export interface Mesa {
   rotulo?: string;
   /** Pediu os ebós deste odù (1 a 16 búzios): a resposta cita todos. */
   ebosDe?: number;
+  /** Ebós pedidos pelo número do livro. */
+  ebos?: number[];
   /** Pediu ebó e este odù saiu no jogo ou foi citado: o site escreve os trabalhos do capítulo dele, com as palavras do livro. */
   trabalhosDe?: string;
   /** O ire e o osogbo deste odù saem inteiros. */
@@ -160,7 +163,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
   }
   const citado = namedOdu(mensagem);
   const ebos = pediuJogo(mensagem) ? [] : ebosPedidos(mensagem);
-  if (ebos.length) return { pecas: [], perguntas: [...ebos.map(eboPeloNumero), CUIDADOS_DO_EBO], regra: `${SEM_JOGO} ${regraDoEbo(ebos)}` };
+  if (ebos.length) return { ebos, pecas: [], perguntas: [...ebos.map(eboPeloNumero), CUIDADOS_DO_EBO], regra: `${SEM_JOGO} ${regraDoEbo(ebos)}` };
   if (citado && (PEDE_ITAN.test(plano(mensagem)) || /^trabalho\b/.test(plano(mensagem)) || !/\b(jog|lanc|consult)\w*/.test(plano(mensagem)))) {
     const abertos = abertosDo(citado.raw);
     const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
@@ -202,28 +205,9 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
   }
   const jogo: ChatDraw = drawForChat(mensagem, natal || { fullName: '', birthDate: '', birthTime: null, timezone: fuso }, fuso);
   return {
-    raw: jogo.raw, pecas: pecasDaMesa(jogo.raw), perguntas: oracleBookQuestions(jogo.raw, mensagem), rotulo: jogo.label, ...(jogo.raw.ifa ? { resumoDe: jogo.raw.ifa.name, ...(querEbo ? { trabalhosDe: jogo.raw.ifa.name } : {}) } : {}),
+    raw: jogo.raw, pecas: pecasDaMesa(jogo.raw), perguntas: [...oracleBookQuestions(jogo.raw, mensagem), ...(jogo.raw.ifa ? [] : receitaPara(temaDe(mensagem)))], rotulo: jogo.label, ...(jogo.raw.ifa ? { resumoDe: jogo.raw.ifa.name, ...(querEbo ? { trabalhosDe: jogo.raw.ifa.name } : {}) } : {}),
     regra: `O jogo foi feito de verdade para esta pergunta. Interprete EXATAMENTE o que saiu, citando pelo nome cada peça, sem deixar nenhuma de fora e sem inventar outra.\n${METHOD_NOTES[jogo.type] || ''}${jogo.type === 'ifa_256' ? `\n${REGRA_DO_OPELE}` : ''}\nO QUE SAIU:\n${JSON.stringify(jogo.raw)}`,
   };
-}
-
-/** "Para que serve" dos ebós numerados sai com as palavras do livro, não com as de quem escreve. */
-export function finalidadeDoLivro(texto: string, livro: string): string {
-  const doLivro = finalidadesDoLivro(livro);
-  if (!doLivro.size) return texto;
-  let atual: number | undefined;
-  return texto.split('\n').map((linha) => {
-    // O começo fica; as marcas de negrito ou itálico em volta de "para que serve" são refeitas, para não sobrar asterisco na tela.
-    const serve = /^(\s*(?:[*•-]\s+|\d+[.)]\s+)?)(.*?)[*_]*para que serve[\s*_:]*(\S.*)$/i.exec(linha);
-    // O número só vale no título do trabalho, não no meio de uma explicação.
-    const titulo = /^[\s#*•\d.)-]{0,8}eb[oó]\s*(?:n[º°o.]{1,2}\s*)?(\d{1,3})\b/i.exec(linha);
-    if (titulo) atual = Number(titulo[1]);
-    else if (!serve && /^\s*(#{1,4}\s|\*\*[^*:]+\*\*\s*$)/.test(linha)) atual = undefined;
-    const certa = serve && atual ? doLivro.get(atual) : undefined;
-    if (!serve || !certa) return linha;
-    atual = undefined;
-    return `${serve[1]}${serve[2]}**Para que serve:** ${certa[0].toUpperCase()}${certa.slice(1)}.`;
-  }).join('\n');
 }
 
 /** A Vercel encerra em 60 s; depois da escrita ainda é preciso gravar a resposta ou devolver os créditos. */
@@ -235,6 +219,9 @@ export async function lerComLivro(p: {
   pedido: string;
   perguntas: BookQuestion[];
   pecas?: Peca[];
+  /** O tipo da resposta: diz o que o site escreve e o que sobra para quem fala. */
+  modo?: ModoDaFala;
+  ebos?: number[];
   ebosDe?: number;
   trabalhosDe?: string;
   resumoDe?: string;
@@ -253,16 +240,26 @@ export async function lerComLivro(p: {
   const livro = p.perguntas.length ? await requireBookContext(p.perguntas) : '';
   // O que é do odù e do livro sai do site, palavra por palavra; quem escreve só liga isso à pessoa.
   const odu = p.resumoDe || p.trabalhosDe;
-  // Jogo feito para uma pergunta da vida, lista dos 666 e hora de dor pedem fala. No resto o livro responde sozinho.
-  const livre = Boolean(p.pecas?.length && !p.preceitosDe) || Boolean(p.ebosDe) || horaDeAcolher(p.pergunta || '');
+  // Jogo feito para uma pergunta da vida e hora de dor pedem fala. No resto o livro responde sozinho.
+  const livre = Boolean(p.pecas?.length && !p.preceitosDe) || horaDeAcolher(p.pergunta || '');
   const doOdu: PedidoDoOdu = { livre, frase: p.frase, oferta: p.oferta, abertura: p.abertura, leitura: Boolean(p.resumoDe), vida: Boolean(p.preceitosDe), ebo: Boolean(p.trabalhosDe), pergunta: p.pergunta };
-  const base = `${p.pedido}\n${livro}${odu ? moldeDoOdu(livro, odu, doOdu) : ''}`;
-  const resta = () => LIMITE_MS - (Date.now() - p.inicio);
-  const escrever = async (extra: string, tempo: number) =>
-    (await escreverLeitura({ ai: p.ai, systemInstruction: p.sistema, prompt: base + extra, tempoTotalMs: tempo, maxTokens: p.maxTokens ?? 2500, temperatura: p.trabalhosDe || p.resumoDe ? 0.2 : p.temperatura })).texto;
-
   const pecas = p.pecas || [];
-  let texto = odu && dispensaEscolha(livro, odu, doOdu) ? '' : await escrever('', Math.max(12_000, resta() - (pecas.length ? 6_000 : 0)));
+  // Fora do odù é igual: receita e "o livro diz" saem do site. Só na hora da dor quem fala é ele, do começo ao fim.
+  const dor = perguntaSobreSuicidio(p.pergunta || '') || isCrisisMessage(p.pergunta || '');
+  const fala: PedidoDaFala | undefined = !odu && !p.ebosDe && !dor && p.modo ? { modo: p.modo, pergunta: p.pergunta, pecas, ebos: p.ebos, acolher: horaDeAcolher(p.pergunta || ''), frase: p.frase, oferta: p.oferta } : undefined;
+  const base = `${p.pedido}\n${livro}${odu ? moldeDoOdu(livro, odu, doOdu) : fala ? moldeDaFala(livro, fala) : ''}`;
+  const resta = () => LIMITE_MS - (Date.now() - p.inicio);
+  const soAponta = p.trabalhosDe || p.resumoDe || p.modo === 'receita';
+  const escrever = async (extra: string, tempo: number) =>
+    (await escreverLeitura({ ai: p.ai, systemInstruction: p.sistema, prompt: base + extra, tempoTotalMs: tempo, maxTokens: p.maxTokens ?? 2500, temperatura: soAponta ? 0.2 : Math.min(p.temperatura ?? 0.6, 0.6) })).texto;
+
+  // Lista de ebós e ebó pelo número: o livro já é a resposta.
+  const pronto = Boolean(p.ebosDe) || Boolean(fala?.ebos?.length && montarFala('', livro, fala).trim()) || Boolean(odu && dispensaEscolha(livro, odu, doOdu));
+  let texto = pronto ? '' : await escrever('', Math.max(12_000, resta() - (pecas.length ? 6_000 : 0)));
+  if (p.ebosDe) {
+    const lista = ebosInteiros(livro, p.ebosDe);
+    return odu ? montarOdu(lista, livro, odu, { ...doOdu, livre: true }) : [lista, p.oferta || ''].filter(Boolean).join('\n\n');
+  }
   // O nome do odù da vida já está na abertura.
   let faltam = pecasQueFaltam(`${p.abertura || ''}\n${texto}`, pecas);
   if (faltam.length && resta() > 5_000) {
@@ -273,13 +270,27 @@ VOCÊ JÁ ESCREVEU ESTA LEITURA, MAS DEIXOU PEÇAS DE FORA:
 ${texto}
 """
 Faltou ler: ${faltam.map((f) => f.titulo).join('; ')}.
-Escreva agora só a continuação, com a mesma voz e em texto corrido, sem saudação, sem repetir o que já foi dito e sem se desculpar. Diga o nome de cada uma destas peças e o que ela traz para a pergunta, pelo que o livro ensina.`, resta()).catch(() => '');
+Escreva agora só a continuação, com a mesma voz e em texto corrido, sem saudação, sem repetir o que já foi dito e sem se desculpar. Diga o nome de cada uma destas peças e o que ela traz para a pergunta, só com o sentido que está nos trechos.`, resta()).catch(() => '');
     if (mais.trim()) texto = `${texto}\n\n${mais.trim()}`;
-    faltam = pecasQueFaltam(`${p.abertura || ''}\n${texto}`, pecas);
   }
-  texto = finalidadeDoLivro(texto, livro);
-  if (p.ebosDe) texto = completarEbos(texto, livro, p.ebosDe);
-  if (odu) texto = montarOdu(texto, livro, odu, doOdu);
+  const contexto = `${p.pergunta || ''} ${pecas.map((x) => `${x.titulo} ${x.nomes.join(' ')}`).join(' ')}`;
+  if (fala && fala.modo !== 'receita' && !pronto) {
+    const limpa = limparFala(texto, livro, contexto);
+    // Escreveu receita ou citação de cabeça e sobrou pouco: escreve de novo, uma vez.
+    if (limpa.length < texto.length * 0.6 && resta() > 9_000) {
+      const outra = await escrever(`
+
+VOCÊ ESCREVEU ISTO, E O SITE APAGOU BOA PARTE porque havia receita, citação ou "o livro ensina":
+"""
+${texto}
+"""
+Escreva a resposta inteira de novo, só com a sua leitura, sem nada disso. A última linha continua sendo a do trecho apontado.`, resta()).catch(() => '');
+      if (limparFala(outra, livro, contexto).length > limpa.length) texto = outra;
+    }
+  }
+  if (odu) texto = montarOdu(doOdu.livre && !dor ? limparFala(texto, livro, contexto) : texto, livro, odu, doOdu);
+  else if (fala) texto = montarFala(texto, livro, fala);
   else if (p.oferta) texto = `${texto}\n\n${p.oferta}`;
+  faltam = pecasQueFaltam(`${p.abertura || ''}\n${texto}`, pecas);
   return faltam.length ? `${texto}\n\nNa mesa também saiu: ${faltam.map((f) => f.titulo).join('; ')}.` : texto;
 }

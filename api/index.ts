@@ -5501,6 +5501,8 @@ OBEDEÇA RIGOROSAMENTE O TIPO DE RESPOSTA acima. O que vale é o conteúdo dos t
       pedido: userMessagePayload,
       perguntas: mesa.perguntas,
       pecas: mesa.pecas,
+      modo,
+      ebos: mesa.ebos,
       ebosDe: mesa.ebosDe,
       trabalhosDe: mesa.trabalhosDe,
       resumoDe: mesa.resumoDe,
