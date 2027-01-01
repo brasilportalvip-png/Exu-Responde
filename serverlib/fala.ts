@@ -1,8 +1,9 @@
 /** Fora do odù vale a mesma regra: o que é do livro quem escreve é o site, copiado palavra por palavra.
  * O oráculo aponta o número do trecho e lê a vida de quem pergunta. Receita e "o livro diz" escritos por ele não saem. */
 import { completarEbos, partesDoEbo } from './ebos.js';
-import { avisosDe } from './odu.js';
-import { numerosDoOdu } from './services/bookSubjects.js';
+import { avisosDe, trabalhosDoCapitulo } from './odu.js';
+import { nomeDoTipo, quantoServe, serveAoAssunto, serveAoTipo, tiposPedidos } from './pedido.js';
+import { numerosDoOdu, PEDE_RECEITA } from './services/bookSubjects.js';
 
 const plano = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const semArtigo = (t: string) => plano(t.replace(/^(o|a|os|as) /i, ''));
@@ -28,7 +29,7 @@ export interface PedidoDaFala {
 const TAMANHO = 9_000;
 interface Trecho { capitulo: string; secao: string; texto: string }
 /** Um pedaço do livro que se pode pôr na resposta. */
-export interface Bloco { titulo: string; texto: string; receita: boolean; ebo?: number }
+export interface Bloco { titulo: string; texto: string; receita: boolean; ebo?: number; capitulo?: string }
 
 const LINHA = /^\d+\. \[(?:[^|\]]*\| )*?([^|\]]*?)(?: › ([^|\]]*?))? \| [^\]|]*\]: "([\s\S]*)"$/;
 /** O livro foi guardado em pedaços, e o começo de um pode repetir o fim do outro. */
@@ -113,10 +114,12 @@ function repartir(t: Trecho): Bloco[] {
   if (receita && itens.length > 1 && nomes.filter(Boolean).length === itens.length && itens.every((x) => x.length > 90)) return itens.map((x, i) => ({ titulo: nomes[i], texto: x.slice(nomes[i].length + 1).trim(), receita: true }));
   return [{ titulo, texto: t.texto, receita }];
 }
+/** Dentro de "Oríkìs, rezas e cantigas" a seção tem só o nome do orixá: quem diz que é reza é o capítulo. */
+const rotulo = (b: Bloco) => `${b.titulo}${/\b(rezas|cantigas|ora[cç][oõ]es|preces|or[ií]k[iì]s?)/i.test((b.capitulo || '').normalize('NFC')) && !/^Mais eb|odù/i.test(b.capitulo || '') ? ' (reza)' : ''}`;
 /** Tudo o que veio do livro para esta pergunta, em pedaços inteiros. */
 export function blocosDoLivro(livro: string): Bloco[] {
   const vistos = new Set<string>();
-  const todos = trechosDoLivro(livro).flatMap(repartir).filter((b) => (b.ebo || /^Sonho com /.test(b.titulo) || b.texto.length >= 40) && !vistos.has(b.texto) && Boolean(vistos.add(b.texto)));
+  const todos = trechosDoLivro(livro).flatMap((t) => repartir(t).map((b) => ({ ...b, capitulo: t.capitulo }))).filter((b) => (b.ebo || /^Sonho com /.test(b.titulo) || b.texto.length >= 40) && !vistos.has(b.texto) && Boolean(vistos.add(b.texto)));
   // Pedaço que começa no meio da frase não se entrega como se fosse inteiro.
   const inteiros = todos.filter((b) => b.ebo || /^Sonho com /.test(b.titulo) || !/^(?:\p{Ll}|Como se faz\b)/u.test(b.texto));
   return inteiros.length ? inteiros : todos;
@@ -289,14 +292,25 @@ const RESUMO = 130;
 const numerada = (blocos: Bloco[]) => blocos.map((b, i) => `${i + 1}. ${b.titulo}: ${b.texto.slice(0, RESUMO)}`).join('\n');
 /** O que se pode apontar: no jogo e na vida, só o que se faz; no ensino, tudo. */
 const seFaz = (b: Bloco) => b.receita && b.titulo !== b.titulo.toUpperCase() && (/\bMaterial[.:]/.test(b.texto) || /ora[cç]|reza|prece/i.test(b.titulo) || (COISA.test(b.texto) && FAZER.test(b.texto)));
+/** Banho é banho: se a pessoa disse o que quer e o livro tem, a lista só traz isso, e o que serve à finalidade dela vem primeiro. */
+function doQuePediu(blocos: Bloco[], p: PedidoDaFala): Bloco[] {
+  const tipos = tiposPedidos(p.pergunta);
+  if (!tipos.length) return blocos;
+  const servem = blocos.map((b) => ({ b, n: Math.max(...tipos.map((t) => quantoServe(p.pergunta!, t, rotulo(b), b.texto))) })).filter((x) => x.n).sort((a, b) => b.n - a.n).map((x) => x.b);
+  return servem.length ? servem : blocos;
+}
 function paraEscolher(livro: string, p: PedidoDaFala): Bloco[] {
   if (doSite(p)) return [];
   const blocos = blocosDoLivro(livro);
   const usados = p.pecas?.length ? new Set(trechosDoLivro(livro).filter((t) => p.pecas!.some((x) => sobreAPeca([t], x))).map(tituloDo)) : new Set<string>();
-  if (p.acolher && (p.modo === 'jogo' || p.modo === 'vida')) return blocos.filter((b) => /prece|ora[cç]|consol/i.test(b.titulo) && !/\bMaterial[.:]/.test(b.texto)).slice(0, 12);
-  if (p.modo === 'jogo') return blocos.filter((b) => seFaz(b) && !b.ebo && !usados.has(b.titulo) && b.texto.length <= 2_500 && !/^O jogo de b|^Os ebós de odù$|^Preces? /i.test(b.titulo)).slice(0, 12);
-  return blocos.filter((b) => !usados.has(b.titulo)).slice(0, 60);
+  if (p.acolher && !tiposPedidos(p.pergunta).length && (p.modo === 'jogo' || p.modo === 'vida')) return blocos.filter((b) => /prece|ora[cç]|consol/i.test(b.titulo) && !/\bMaterial[.:]/.test(b.texto)).slice(0, 12);
+  if (p.modo === 'jogo') return doQuePediu(blocos.filter((b) => (seFaz(b) || (b.titulo !== b.titulo.toUpperCase() && tiposPedidos(p.pergunta).some((t) => serveAoTipo(t, rotulo(b), '') === 2))) && !b.ebo && !usados.has(b.titulo) && b.texto.length <= (tiposPedidos(p.pergunta).length ? 4_500 : 2_500) && !/^O jogo de b|^Os ebós de odù$|^Preces? p[eo]l[oa]s? (?:mort|agoniz)/i.test(b.titulo)), p).slice(0, 12);
+  const livres = blocos.filter((b) => !usados.has(b.titulo));
+  return (p.modo === 'receita' ? doQuePediu(livres, p) : livres).slice(0, 60);
 }
+
+/** No meio do jogo ela pediu também o que fazer: isso não pode ficar sem resposta. */
+const pediuReceita = (p: PedidoDaFala) => p.modo === 'jogo' && (tiposPedidos(p.pergunta).length > 0 || (!p.acolher && PEDE_RECEITA.test(plano(p.pergunta || ''))));
 
 /** Vai no fim do pedido e vale acima de tudo: o que o site escreve e o que sobra para quem fala. */
 export function moldeDaFala(livro: string, p: PedidoDaFala): string {
@@ -327,7 +341,7 @@ ${trechos}`;
 O QUE O SITE ESCREVE E VOCÊ NÃO (isto vale acima de qualquer outra regra desta conversa)
 ${p.modo === 'jogo' ? 'O site põe, logo abaixo da sua fala, o que o livro diz de cada coisa que saiu. A sua fala é a leitura: o que isso responde à pergunta dela. Cite pelo nome tudo o que saiu, use só o sentido que está nos trechos, diga o lado bom e o difícil, junte tudo e dê a resposta clara.' : 'A sua fala é a leitura da vida dela: responda na primeira frase, com posição clara, e leia o que ela contou.'}
 ${regras}
-${lista.length ? `- Na última linha, sozinha, aponte UM trecho que sirva ao caso dela, assim: [[LIVRO 1]]. Se nenhum serve mesmo, escreva [[LIVRO 0]].
+${lista.length ? `${pediuReceita(p) ? '- Ela pediu o que fazer. Na última linha, sozinha, aponte o trecho que serve ao que ela pediu e à finalidade dela, assim: [[LIVRO 1]]. Se pediu mais de uma coisa, aponte um de cada: [[LIVRO 1, 2]].' : '- Na última linha, sozinha, aponte UM trecho que sirva ao caso dela, assim: [[LIVRO 1]]. Se nenhum serve mesmo, escreva [[LIVRO 0]].'}
 TRECHOS:
 ${trechos}` : ''}`;
 }
@@ -342,7 +356,7 @@ export function montarFala(texto: string, livro: string, p: PedidoDaFala): strin
   const lista = paraEscolher(livro, p);
   const marca = /\[\[?\s*LIVROS?([^\]\n]*)/i.exec(texto)?.[1];
   const numeros = [...new Set([...(marca || '').matchAll(/\d+/g)].map((m) => Number(m[0])))];
-  let escolhidos = numeros.map((n) => lista[n - 1]).filter(Boolean).slice(0, p.modo === 'receita' ? 4 : p.modo === 'ensino' ? 5 : 1);
+  let escolhidos = numeros.map((n) => lista[n - 1]).filter(Boolean).slice(0, p.modo === 'receita' ? 4 : p.modo === 'ensino' ? 5 : Math.max(1, tiposPedidos(p.pergunta).length));
   if (p.ebos?.length) escolhidos = p.ebos.map((n) => blocosDoLivro(livro).find((b) => b.ebo === n)).filter((b): b is Bloco => Boolean(b));
   // Não apontou nada: o que mais tem a ver com a pergunta. Quem disse "nenhum serve" é respeitado.
   const daPergunta = palavras(p.pergunta || '');
@@ -351,6 +365,19 @@ export function montarFala(texto: string, livro: string, p: PedidoDaFala): strin
     const ordem = [...lista].map((b) => ({ b, n: nota(b) })).sort((a, b) => b.n - a.n);
     escolhidos = p.modo === 'receita' ? ordem.filter((x) => x.b.receita && (x.n > 0 || !ordem[0].n)).slice(0, 2).map((x) => x.b) : p.modo === 'ensino' ? lista.slice(0, 3) : [];
   }
+  // Pediu banho e reza: vai um de cada, mesmo que ele só tenha apontado um, ou nenhum.
+  const tipos = p.ebos?.length || doSite(p) || (p.modo !== 'jogo' && p.modo !== 'receita') ? [] : tiposPedidos(p.pergunta);
+  if (p.modo === 'jogo' && pediuReceita(p) && !tipos.length && !escolhidos.length && lista[0]) escolhidos = [lista[0]];
+  for (const t of tipos) {
+    if (escolhidos.some((b) => serveAoTipo(t, rotulo(b), b.texto))) continue;
+    const falta = lista.map((b) => ({ b, n: quantoServe(p.pergunta!, t, rotulo(b), b.texto) })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.b;
+    if (falta) escolhidos.push(falta);
+  }
+  const semEste = tipos.filter((t) => !escolhidos.some((b) => serveAoTipo(t, rotulo(b), b.texto)));
+  // Tem o tipo, mas nenhum com a finalidade dela: o site avisa em vez de fingir que serve.
+  const deOutroFim = tipos.filter((t) => !semEste.includes(t) && !escolhidos.some((b) => serveAoTipo(t, rotulo(b), b.texto) && serveAoAssunto(p.pergunta!, t, rotulo(b), b.texto)));
+  const perto = deOutroFim.length ? `Procurei no livro e não achei ${deOutroFim.map(nomeDoTipo).join(' nem ')} só para isso. O mais perto que ele traz é o que está abaixo.` : '';
+  const naoTem = semEste.length ? `Procurei no livro e não achei ${semEste.map(nomeDoTipo).join(' nem ')} para isso.${escolhidos.length ? ' O que ele traz para o seu caso está abaixo, inteiro.' : ''}` : perto;
   let usado = 0;
   const cabem = escolhidos.filter((b, i) => (usado += b.texto.length) <= TAMANHO || i === 0);
   const sobram = escolhidos.filter((b) => !cabem.includes(b));
@@ -371,9 +398,34 @@ export function montarFala(texto: string, livro: string, p: PedidoDaFala): strin
   return [
     p.frase || '',
     corpo || (cabem.length || daMesa.length || pergunta || p.ebos?.length ? '' : NADA),
-    ...(p.modo === 'receita' || p.modo === 'ensino' ? [...doLivro, mesaEscrita] : [mesaEscrita, ...doLivro]),
+    ...(p.modo === 'receita' || p.modo === 'ensino' ? [naoTem, ...doLivro, mesaEscrita] : [mesaEscrita, naoTem, ...doLivro]),
     sobram.length ? `**O livro traz ainda:** ${sobram.map((b) => b.titulo).join('; ')}. Para receber um deles inteiro, escreva o nome.` : '',
     p.oferta || '',
     p.oferta ? '' : pergunta,
   ].filter(Boolean).join('\n\n');
+}
+
+/** Pediu banho no jogo de Ifá e o capítulo do odù não traz banho: o site busca no resto do livro e diz que veio de lá. */
+export function completarPedido(texto: string, livro: string, odu: string, pergunta = '', oferta = ''): string {
+  const escritos = [...texto.matchAll(/^- \*\*([^*]+):\*\* (.+)$/gm)].filter((m) => texto.lastIndexOf('\n**Os trabalhos de ', m.index) >= 0);
+  const faltam = tiposPedidos(pergunta).filter((t) => !escritos.some((m) => serveAoTipo(t, m[1], m[2])));
+  if (!faltam.length) return texto;
+  const blocos = blocosDoLivro(livro).filter((b) => !b.ebo && b.texto.length <= 4_000 && !texto.includes(naTela(b.texto)));
+  const dele = (b: Bloco) => b.titulo.includes(odu);
+  const trabalhos = trabalhosDoCapitulo(livro, odu).map((x): Bloco => ({ titulo: `${x.titulo.replace(/:$/, '')}: ${odu}`, texto: x.texto, receita: true }));
+  const achados = faltam.flatMap((t) => {
+    const doCapitulo = t === 'reza' ? blocos.find((b) => dele(b) && serveAoTipo(t, rotulo(b), '') === 2) : trabalhos.find((b) => serveAoTipo(t, rotulo(b), b.texto));
+    if (doCapitulo) return [{ t, b: doCapitulo }];
+    const melhor = blocos.filter((b) => !dele(b)).map((b) => ({ b, n: quantoServe(pergunta, t, rotulo(b), b.texto) })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0];
+    return melhor ? [{ t, b: melhor.b }] : [];
+  });
+  if (!achados.length) return texto;
+  const deFora = achados.filter((x) => !dele(x.b)).map((x) => nomeDoTipo(x.t));
+  const avisos = avisosDe(achados.map(({ b }) => `${b.titulo}. ${b.texto}`)).filter((a) => !texto.includes(a));
+  const mais = [
+    deFora.length ? `Nos trabalhos do capítulo de ${odu} não vem ${deFora.join(' nem ')}. Em outra parte, o livro traz:` : '',
+    ...achados.map(({ b }) => escreverBloco(b)),
+    avisos.length ? `**Cuidado:** ${avisos.join(' ')}` : '',
+  ].filter(Boolean).join('\n\n');
+  return oferta && texto.endsWith(oferta) ? `${texto.slice(0, -oferta.length)}${mais}\n\n${oferta}` : `${texto}\n\n${mais}`;
 }

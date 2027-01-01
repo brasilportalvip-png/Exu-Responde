@@ -526,3 +526,79 @@ test('ebó pelo número e lista do odù saem inteiros, na ordem, com as palavras
   const citados = [...lista.matchAll(/^- \**Ebó (\d+)/gm)].map((m) => Number(m[1]));
   assert.deepEqual(citados, Array.from({ length: 37 }, (_, i) => 245 + i));
 });
+
+const DE_TIPOS = [
+  '1. [Casa — Parte IX | Os axés da casa › Axé de ensaio para união de casal | p. 1]: "• Material: um pote de teste, mel e fitas. Ponha o mel no pote e amarre com as fitas; deixe numa praça."',
+  '2. [Casa — Parte IX | Os banhos de ensaio › Banho de ensaio para o amor | p. 2]: "• Material: pétalas de teste e canela. Ferva a água, junte as pétalas de teste e jogue do pescoço para baixo."',
+  '3. [Casa — Parte IX | As rezas de ensaio › Reza de ensaio para a casa | p. 3]: "• Diga três vezes as palavras de teste, com a mão no peito, antes de dormir e ao levantar."',
+  '4. [Casa — Parte XII | As 78 cartas e as suas traduções › XXI — O Mundo | p. 4]: "• Rege: Ensaio • Em resumo: Realização de teste. • Conselho: siga de teste."',
+].join('\n');
+const MESA = [{ titulo: 'Coringa: O Mundo', nomes: ['O Mundo'] }];
+
+test('pediu banho no jogo, recebe banho; pediu banho e reza, recebe um de cada', () => {
+  const banho = 'Tire o tarot para mim: meu amor esfriou. O que eu faço, e qual banho o livro manda fazer?';
+  assert.doesNotMatch(F.moldeDaFala(DE_TIPOS, { modo: 'jogo', pergunta: banho, pecas: MESA }), /\d\. Axé de ensaio/);
+  for (const marca of ['[[LIVRO 1]]', '[[LIVRO 0]]', '[[LIVRO 99]]', '']) {
+    const r = F.montarFala(`O Mundo fecha um ciclo.\n${marca}`, DE_TIPOS, { modo: 'jogo', pergunta: banho, pecas: MESA });
+    tem(r, '**Banho de ensaio para o amor, com as palavras do livro**');
+    assert.doesNotMatch(r, /pote de teste|Procurei no livro/);
+  }
+  const dois = F.montarFala('O Mundo fecha um ciclo.\n[[LIVRO 1]]', DE_TIPOS, { modo: 'jogo', pergunta: 'tire as cartas para mim: qual banho e qual reza para a minha casa?', pecas: MESA });
+  tem(dois, '**Banho de ensaio para o amor');
+  tem(dois, '**Reza de ensaio para a casa');
+  // Doença não tira da pessoa o que ela pediu com todas as letras.
+  tem(F.montarFala('O Mundo fecha um ciclo.\n[[LIVRO 0]]', DE_TIPOS, { modo: 'jogo', pergunta: 'tire as cartas para mim: qual banho para a minha saúde?', pecas: MESA, acolher: true }), '**Banho de ensaio');
+});
+
+test('o que o livro não tem é dito com franqueza, e quem não pediu receita não recebe à força', () => {
+  const r = F.montarFala('[[LIVRO 1]]', DE_TIPOS, { modo: 'receita', pergunta: 'me ensina uma defumação para união' });
+  assert.match(r, /^Procurei no livro e não achei uma defumação para isso\. O que ele traz para o seu caso está abaixo, inteiro\.\n\n\*\*/);
+  assert.doesNotMatch(F.montarFala('O Mundo fecha um ciclo.\n[[LIVRO 0]]', DE_TIPOS, { modo: 'jogo', pergunta: 'tire as cartas para mim: meu amor volta?', pecas: MESA }), /Banho de ensaio|Axé de ensaio|Procurei/);
+});
+
+test('entende o que foi pedido, e procura no livro a seção certa', () => {
+  assert.deepEqual(L.tiposPedidos('qual banho e qual vela eu faço?'), ['banho', 'vela']);
+  assert.deepEqual(L.tiposPedidos('me ensina uma reza'), ['reza']);
+  assert.deepEqual(L.tiposPedidos('a minha reza foi ouvida?'), []);
+  assert.deepEqual(L.tiposPedidos('meu amor volta?'), []);
+  const nomes = (t) => L.doTipoPedido(t).filter((q) => q.exato).map((q) => q.query);
+  tem(nomes('qual banho para trazer meu amor?').join('|'), 'amor');
+  assert.match(nomes('qual banho para ganhar dinheiro?')[0], /financeira/);
+  assert.match(nomes('uma reza contra inveja')[0], /perigo|mau-olhado/);
+  assert.deepEqual(L.doTipoPedido('meu amor volta?'), []);
+});
+
+test('resposta que é só o número do trecho é resposta, e não vazio', async () => {
+  const ai = (text) => ({ models: { generateContent: async () => ({ text, candidates: [{ finishReason: 'STOP' }] }) } });
+  const p = { systemInstruction: 's', prompt: 'p', tempoTotalMs: 9_000 };
+  assert.equal((await L.escreverLeitura({ ...p, ai: ai('[[LIVRO 2]]') })).texto, '[[LIVRO 2]]');
+  await assert.rejects(L.escreverLeitura({ ...p, ai: ai('ok') }));
+});
+
+test('mandou jogar e também quer aprender: joga', () => {
+  assert.equal(L.pediuJogo('Tire o tarot para mim e me ensina um banho para amor'), true);
+  assert.equal(L.pediuJogo('me ensina como jogar búzios'), false);
+});
+
+test('no Ifá, o que o capítulo do odù não traz vem de outra parte do livro, e o convite não se repete', () => {
+  const livro = `${DE_TIPOS}\n5. [Casa — Parte I | Ogbè Ensaio (Ogbensaio) › 5. Trabalhos | p. 5]: "• Casa de teste: um coco na porta."`;
+  const escrito = '**Os trabalhos de Ogbè Ensaio, como está no livro**\n- **Casa de teste:** um coco na porta.\n\nCONVITE';
+  const r = F.completarPedido(escrito, livro, 'Ogbè Ensaio', 'consulte o Ifá para mim: qual banho para o amor?', 'CONVITE');
+  tem(r, 'Nos trabalhos do capítulo de Ogbè Ensaio não vem um banho. Em outra parte, o livro traz:\n\n**Banho de ensaio para o amor, com as palavras do livro**');
+  assert.equal(String(r.split('CONVITE').length), '2');
+  fim(r, 'CONVITE');
+  assert.equal(F.completarPedido(escrito, livro, 'Ogbè Ensaio', 'consulte o Ifá para mim sobre amor', 'CONVITE'), escrito);
+});
+
+test('o nome citado conta: reza de um orixá não vira reza de outro nome parecido', () => {
+  const livro = [
+    '1. [Casa — Parte I | Ìká Ògúndá › 1. Reza do odù | p. 1]: "Palavras de teste do odù, ditas de pé, três vezes, com a mão no peito e a porta aberta."',
+    '2. [Casa — Parte V | Oríkìs, rezas e cantigas do terreiro › Ògún | p. 2]: "Palavras de teste do orixá, ditas de joelhos, sete vezes, com a mão no chão e a luz acesa."',
+    '3. [Casa — Parte IX | Os banhos de ensaio › Banho de ensaio para o amor | p. 3]: "• Ferva pétalas de teste e jogue do pescoço para baixo, numa noite de lua crescente."',
+    '4. [Casa — Parte IX | Os banhos de ensaio › Banho de Maria Padilha de ensaio para atrair | p. 4]: "• Ferva rosas de teste e jogue do pescoço para baixo, numa segunda-feira de lua cheia."',
+  ].join('\n');
+  const pede = (pergunta) => F.montarFala('[[LIVRO 1]]', livro, { modo: 'receita', pergunta });
+  assert.match(pede('reza de Ogum'), /^\*\*Ògún, com as palavras do livro\*\*/);
+  assert.match(pede('banho de Maria Padilha para amor'), /^\*\*Banho de Maria Padilha de ensaio/);
+  assert.match(pede('Maria Padilha, qual banho para amor?'), /^\*\*Banho de ensaio para o amor/);
+});

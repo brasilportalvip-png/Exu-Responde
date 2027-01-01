@@ -91,7 +91,8 @@ export async function escreverLeitura(p: {
         const texto = String(resposta?.text || '').trim();
         const fim = resposta?.candidates?.[0]?.finishReason;
         const cortado = Boolean(fim && !/STOP|UNSPECIFIED/.test(String(fim)));
-        if (texto.length > 20 && !cortado) return { texto, modelo: model, falhas };
+        // Pedido de receita: a resposta certa é só o número do trecho, "[[LIVRO 2]]", e é curta mesmo.
+        if ((texto.length > 20 || /\[\[?\s*\p{Lu}+[^\]]*\d/u.test(texto)) && !cortado) return { texto, modelo: model, falhas };
         falhas.push({ model, reason: cortado ? `CORTADO_${fim}` : 'VAZIO' });
         if (!cortado || espaco > 1) break;
         espaco = 4;

@@ -18,3 +18,5 @@ export { continuaOdu, escreverPreceitos, escreverTrabalhos, montarOdu, pedeOduDa
 export { oduDasMaos } from "../src/oraculos/omoOdu";
 export { ifaOdu } from "../src/oraculos/ifaEngine";
 export * as fala from "../serverlib/fala";
+export { doTipoPedido, tiposPedidos } from "../serverlib/pedido";
+export { escreverLeitura } from "../serverlib/services/geminiService";
