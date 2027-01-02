@@ -9,6 +9,8 @@ import { deepQuery, loadBookChunks, loadCatalog, normalizeText } from './ragServ
 export interface BookQuestion {
   query: string;
   take: number;
+  /** Só serve a seção com este nome, igual: sem ela, não vem nada no lugar. */
+  exato?: boolean;
   /** Nomes do que saiu, como os livros costumam escrever (carta, odù, signo...). */
   names?: string[];
   /** Assunto esperado no título; desempata a "Estrela" do tarô e a dos Reis Magos. */
@@ -316,6 +318,13 @@ async function sectionPassages(hits: RagSearchHit[], q: BookQuestion): Promise<P
 
 /** Escolhe os trechos sobre o que saiu e, em listas, recorta só a linha certa. */
 export function pickPassages(hits: RagSearchHit[], q: BookQuestion): Passage[] {
+  if (q.exato) {
+    const nome = (t: string) => plain(t.replace(/^\s*\d+\.\s/, ''));
+    const alvo = nome(q.names?.[0] || q.query);
+    return hits.filter((h) => nome(h.section) === alvo || (/^(abertura|introdu)/i.test(h.section) && nome(h.chapter) === alvo))
+      .sort((a, b) => Number(/_c(\d+)$/.exec(a.chunkId)?.[1]) - Number(/_c(\d+)$/.exec(b.chunkId)?.[1])).slice(0, q.take)
+      .map((h) => ({ chunkId: h.chunkId, citationLabel: h.citationLabel, text: comParagrafos(h.excerpt).slice(0, PASSAGE_CHARS + 300) }));
+  }
   const names = (q.names || []).map(bare).filter(Boolean);
   const numeric = names.length > 0 && names.every((n) => /^\d+$/.test(n));
   if (names.length === 0) {

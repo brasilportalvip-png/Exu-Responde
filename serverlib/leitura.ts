@@ -5,6 +5,7 @@ import { drawForChat, namedOdu, PEDE_ITAN, requestedOracle, type ChatDraw } from
 import type { NatalData, OracleRawResult } from '../src/types/spiritual.js';
 import { oracleBookQuestions, requireBookContext, type BookQuestion } from './services/bookContextService.js';
 import { citadosNoLivro, receitaPara } from './citados.js';
+import { doTipoPedido, tiposPedidos } from './pedido.js';
 import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
 import { isCrisisMessage, perguntaSobreSuicidio } from './services/careService.js';
 import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, eboPeloNumero, ebosDoOdu, ebosPedidos, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres, regraDoEbo } from './services/bookSubjects.js';
@@ -12,7 +13,7 @@ import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
 import { dispensaEscolha, ENTRADAS_DO_ODU_DA_VIDA, FIEL_AO_ODU, mesaDoOduDaVida, moldeDoOdu, montarOdu, pedeOduDaVida, pedeTrabalho, REGRA_DO_OPELE, type PedidoDoOdu } from './odu.js';
 import type { OmoOdu } from '../src/oraculos/omoOdu.js';
 import { querTodosOsEbos } from './ebos.js';
-import { ebosInteiros, limparFala, moldeDaFala, montarFala, type ModoDaFala, type PedidoDaFala } from './fala.js';
+import { completarPedido, ebosInteiros, limparFala, moldeDaFala, montarFala, type ModoDaFala, type PedidoDaFala } from './fala.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
 
@@ -81,10 +82,15 @@ const QUER_APRENDER = /\b(o que (e|sao|significa\w*|quer dizer)|para que serve|c
 const PEDE_JOGO = /\b(jog(a|ue|ar|o|ada)|lanc(a|e|ar|o)|tir(a|e|ar|o|ada|agem)|abr(a|e|ir)|bot(a|e|ar)|p(oe|onha|or)|faz|faca|fazer|le|ler|leia|leitura|consult\w*|calcul\w*|sorte\w*|quero|queria|gostaria|preciso|mostr\w+|revel\w+|ve|veja|ver|diz\w*|diga|qual|quais|sai\w*|cai\w*|meus?|minhas?)\b/;
 const CITA_CARTAS = /\b(taro(t|s)?|arcanos?)\b|\b(jog\w*|tir\w*|abr\w*|bot\w*|poe|ponha|le|ler|leia|leitura d\w*|pux\w*|sorte\w*) (\w+ ){0,3}cartas?\b|\b(faca|abra|quero|queria) (um jogo|uma tiragem)\b|\bjog(a|ue) (pra|para) mim\b/;
 
+const MANDOU_JOGAR = /^(?:\w+ ){0,4}?(?:tir[ae]|jog(?:a|ue)|abr[ae]|lanc[ae]|bot[ae]|consult[ae]) (?:\w+ ){0,3}(?:taro\w*|cartas?|buzios?|ifa|opele|baralho|moedas|dados|letras|daimons?)\b.*\b(?:para|pra) mim\b/;
+
 /** A pessoa pediu mesmo um jogo? Só então se joga; pergunta comum não ganha carta que ninguém pediu. */
 export function pediuJogo(mensagem: string): boolean {
   const t = plano(mensagem);
-  if (FALA_DO_JOGO_ANTERIOR.test(t) || QUER_APRENDER.test(t)) return false;
+  if (FALA_DO_JOGO_ANTERIOR.test(t)) return false;
+  // "Tire o tarot para mim e me ensina um banho": mandou jogar; o ensino vem junto.
+  if (MANDOU_JOGAR.test(t)) return true;
+  if (QUER_APRENDER.test(t)) return false;
   if (requestedOracle(mensagem) === 'tarot') return CITA_CARTAS.test(t) && PEDE_JOGO.test(t);
   // Pediu ebó, banho ou reza: é o livro que responde. Só se joga se ela pedir o jogo com todas as letras.
   if (/\b(quais|quantos|todos|lista)\b.*\bodus\b/.test(t)) return false;
@@ -158,7 +164,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const raw = { ifa };
     return {
       raw, pecas: pecasDaMesa(raw), rotulo: ifa.name, resumoDe: ifa.name, preceitosDe: ifa.name, abertura, regra, ...(querEbo ? { trabalhosDe: ifa.name } : {}),
-      perguntas: [...oracleBookQuestions(raw, ''), ...ENTRADAS_DO_ODU_DA_VIDA],
+      perguntas: [...oracleBookQuestions(raw, ''), ...ENTRADAS_DO_ODU_DA_VIDA, ...doTipoPedido(mensagem)],
     };
   }
   const citado = namedOdu(mensagem);
@@ -190,13 +196,15 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const certos = citadosNoLivro(mensagem, orixaCitado(mensagem));
     const f = plano(mensagem);
     const daVida = !certos.length && !PEDE_RECEITA.test(f) && !PEDE_ENSINO.test(f) && !horaDeAcolher(mensagem);
+    // Disse o que quer (banho, reza, vela…): abre o que o livro tem disso para o assunto dela.
+    certos.push(...doTipoPedido(mensagem));
     // Pediu para aprender um assunto que é título de capítulo: esse capítulo vem do começo.
     const pedido = palavrasDoPedido(f.replace(CHAMADO, ''));
     // E o título que estiver escrito na pergunta abre sempre.
     const capitulo: BookQuestion[] = [{ query: pedido || f, titulo: PEDE_ENSINO.test(f) || PEDE_RECEITA.test(f) ? pedido : '', frase: mensagem, take: 5 }];
     const sonho = coisasDoSonho(mensagem);
     if (sonho.length) capitulo.unshift({ query: sonho.join(' '), sonho, take: 6 });
-    return { pecas: [], perguntas: [...certos, ...capitulo, ...perguntasLivres(mensagem), ...(daVida ? receitaPara(temaDe(mensagem)) : [])], regra: SEM_JOGO, ensina: certos.length > 0 };
+    return { pecas: [], perguntas: [...certos, ...capitulo, ...perguntasLivres(mensagem), ...(daVida ? receitaPara(temaDe(mensagem)) : [])], regra: SEM_JOGO, ensina: certos.length > 0 && !tiposPedidos(mensagem).length };
   }
   const tipo = requestedOracle(mensagem);
   const precisaNascimento = ['numerology', 'cabala', 'astrology', 'anjos_72'].includes(tipo);
@@ -205,7 +213,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
   }
   const jogo: ChatDraw = drawForChat(mensagem, natal || { fullName: '', birthDate: '', birthTime: null, timezone: fuso }, fuso);
   return {
-    raw: jogo.raw, pecas: pecasDaMesa(jogo.raw), perguntas: [...oracleBookQuestions(jogo.raw, mensagem), ...(jogo.raw.ifa ? [] : receitaPara(temaDe(mensagem)))], rotulo: jogo.label, ...(jogo.raw.ifa ? { resumoDe: jogo.raw.ifa.name, ...(querEbo ? { trabalhosDe: jogo.raw.ifa.name } : {}) } : {}),
+    raw: jogo.raw, pecas: pecasDaMesa(jogo.raw), perguntas: [...oracleBookQuestions(jogo.raw, mensagem), ...doTipoPedido(mensagem), ...(jogo.raw.ifa ? [] : receitaPara(temaDe(mensagem)))], rotulo: jogo.label, ...(jogo.raw.ifa ? { resumoDe: jogo.raw.ifa.name, ...(querEbo ? { trabalhosDe: jogo.raw.ifa.name } : {}) } : {}),
     regra: `O jogo foi feito de verdade para esta pergunta. Interprete EXATAMENTE o que saiu, citando pelo nome cada peça, sem deixar nenhuma de fora e sem inventar outra.\n${METHOD_NOTES[jogo.type] || ''}${jogo.type === 'ifa_256' ? `\n${REGRA_DO_OPELE}` : ''}\nO QUE SAIU:\n${JSON.stringify(jogo.raw)}`,
   };
 }
@@ -288,8 +296,10 @@ Escreva a resposta inteira de novo, só com a sua leitura, sem nada disso. A úl
       if (limparFala(outra, livro, contexto).length > limpa.length) texto = outra;
     }
   }
-  if (odu) texto = montarOdu(doOdu.livre && !dor ? limparFala(texto, livro, contexto) : texto, livro, odu, doOdu);
-  else if (fala) texto = montarFala(texto, livro, fala);
+  if (odu) {
+    texto = montarOdu(doOdu.livre && !dor ? limparFala(texto, livro, contexto) : texto, livro, odu, doOdu);
+    if (pecas.length && !dor) texto = completarPedido(texto, livro, odu, p.pergunta, p.oferta);
+  } else if (fala) texto = montarFala(texto, livro, fala);
   else if (p.oferta) texto = `${texto}\n\n${p.oferta}`;
   faltam = pecasQueFaltam(`${p.abertura || ''}\n${texto}`, pecas);
   return faltam.length ? `${texto}\n\nNa mesa também saiu: ${faltam.map((f) => f.titulo).join('; ')}.` : texto;

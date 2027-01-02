@@ -79,7 +79,7 @@ export function perguntasDoOrixa(f: string): BookQuestion[] {
 }
 
 /** Pedido de fazer: ebó, banho, oferenda, reza. No livro, a receita vem como "Para quê" e "O que se faz", ou "Material" e "Como se faz". */
-export const PEDE_RECEITA = /\b(ebos?|oferendas?|oferecer|agrad(o|ar)|pades?|banhos?|defum\w+|assentar|limpar|simpatias?|trabalhos? (de|para|pra|espiritual)|feiticos?|amarrac\w+|magias?|rezas?|orac(ao|oes)|velas?|firmeza|firmar|assentamento|limpeza|descarrego)\b/;
+export const PEDE_RECEITA = /\b(ebos?|oferendas?|oferecer|agrad(o|ar)|pades?|banhos?|defum\w+|assentar|limpar|simpatias?|trabalhos? (de|para|pra|espiritual)|feiticos?|amarrac\w+|magias?|rezas?|orac(ao|oes)|preces?|velas?|incensos?|patuas?|amuletos?|talisma\w*|garrafadas?|po (de|para|pra|do|magico)|firmeza|firmar|assentamento|limpeza|descarrego)\b/;
 /** Pergunta de fundamento: a pessoa quer aprender o que o livro ensina. */
 export const PEDE_ENSINO = /\b(o que (e|sao|significa\w*|quer dizer)|quem (e|foi|sao|eram)|como (se )?(faz|fazer|faco|cuida\w*|usa\w*|joga\w*|firma\w*)|qual (e )?(o|a) (dia|cor|folha|comida|saudacao|historia|significado)|quais|expli\w+|ensin\w+|fale (de|do|da|sobre)|historia|itans?|lendas?|qualidades?|falanges?|significado|odus?|orixas?|preceitos?|quizilas?|folhas?|pontos? cantados?|livro)\b/;
 
